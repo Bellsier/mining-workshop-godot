@@ -127,8 +127,8 @@ async function main() {
       assert.equal(before.height, after.height);
       assert.notDeepEqual(before.data, after.data);
       const comparison = new PNG({ width: before.width * 2, height: before.height });
-      before.bitblt(comparison, 0, 0, before.width, before.height, 0, 0);
-      after.bitblt(comparison, 0, 0, after.width, after.height, before.width, 0);
+      PNG.bitblt(before, comparison, 0, 0, before.width, before.height, 0, 0);
+      PNG.bitblt(after, comparison, 0, 0, after.width, after.height, before.width, 0);
       await writeFile(path.join(output, view.name + '-comparison.png'), PNG.sync.write(comparison));
       console.log('Matched real capture PASS: ' + view.name);
     }
