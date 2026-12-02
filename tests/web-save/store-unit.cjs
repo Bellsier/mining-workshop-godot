@@ -291,7 +291,9 @@ async function main() {
   const { server, origin } = await serve();
   try {
     for (const engine of engines) {
-      const browser = await playwright[engine].launch({ headless: true });
+      const browser = await playwright[engine].launch({
+        headless: true, executablePath: engine === 'chromium' ? process.env.SAVE_QA_CHROMIUM : undefined,
+      });
       report.engines[engine] = browser.version();
       try {
         for (const [name, run] of Object.entries(cases)) {

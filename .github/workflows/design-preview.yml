@@ -60,12 +60,14 @@ jobs:
           qa web-design godot --headless --path . --export-release Web "$RUNNER_TEMP/web/design/index.html"
           cp "$RUNNER_TEMP/web/design/"* "$output/web/"
           cp tests/visual/serve-preview.cjs "$output/web/"
-      - name: Install Chromium on the runner
+      - name: Set up browser checks with the runner's Chrome
         id: web_setup
         working-directory: tests/visual
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          chrome="$(command -v google-chrome)"
+          "$chrome" --version
+          printf 'VISUAL_QA_CHROMIUM=%s\nSAVE_QA_CHROMIUM=%s\n' "$chrome" "$chrome" >> "$GITHUB_ENV"
       - name: Verify same-origin save isolation and capture matched views
         working-directory: tests/visual
         run: node design-preview.cjs "$RUNNER_TEMP/web" "$RUNNER_TEMP/delivery/comparison"
@@ -84,7 +86,6 @@ jobs:
           WEB_SAVE_QA_DATABASE: mining-workshop-godot-village-design-preview
         run: |
           npm ci
-          npx playwright install chromium
           export SAVE_QA_WEB="$RUNNER_TEMP/web/design"
           export SAVE_QA_OUTPUT="$RUNNER_TEMP/delivery/save-qa"
           node store-unit.cjs

@@ -104,7 +104,10 @@ async function capture(browser, origin, variant, view) {
 async function main() {
   await mkdir(output, { recursive: true });
   const server = await serve(path.resolve(web));
-  const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({
+    headless: true, executablePath: process.env.VISUAL_QA_CHROMIUM,
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
   try {
     await verifyIsolation(browser, server.origin);
     for (const view of [
