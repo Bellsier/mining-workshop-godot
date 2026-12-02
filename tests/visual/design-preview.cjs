@@ -109,7 +109,13 @@ async function main() {
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
   try {
-    await verifyIsolation(browser, server.origin);
+    let isolationFailure;
+    try {
+      await verifyIsolation(browser, server.origin);
+    } catch (error) {
+      isolationFailure = error;
+      console.error('Web save isolation failed:', error);
+    }
     for (const view of [
       { name: 'desktop-day', viewport: { width: 960, height: 540 }, clock: 0 },
       { name: 'desktop-dusk', viewport: { width: 960, height: 540 }, clock: 240000 },
@@ -126,6 +132,7 @@ async function main() {
       await writeFile(path.join(output, view.name + '-comparison.png'), PNG.sync.write(comparison));
       console.log('Matched real capture PASS: ' + view.name);
     }
+    if (isolationFailure) throw isolationFailure;
   } finally {
     await browser.close();
     server.close();

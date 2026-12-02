@@ -69,9 +69,11 @@ jobs:
           "$chrome" --version
           printf 'VISUAL_QA_CHROMIUM=%s\nSAVE_QA_CHROMIUM=%s\n' "$chrome" "$chrome" >> "$GITHUB_ENV"
       - name: Verify same-origin save isolation and capture matched views
+        id: matched
         working-directory: tests/visual
-        run: node design-preview.cjs "$RUNNER_TEMP/web" "$RUNNER_TEMP/delivery/comparison"
+        run: node design-preview.cjs "$RUNNER_TEMP/web" "$RUNNER_TEMP/delivery/comparison" 2>&1 | tee "$RUNNER_TEMP/delivery/comparison-run.log"
       - name: Run existing visual and interaction scenarios on the design build
+        if: ${{ !cancelled() && steps.web_setup.outcome == 'success' }}
         working-directory: tests/visual
         env:
           WEB_SAVE_QA_DATABASE: mining-workshop-godot-village-design-preview
@@ -79,8 +81,21 @@ jobs:
           VISUAL_QA_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           VISUAL_QA_WEB="$RUNNER_TEMP/web/design" VISUAL_QA_OUTPUT="$RUNNER_TEMP/delivery/visual-qa" npm test
+      - name: Encrypt interim build and capture evidence
+        if: ${{ !cancelled() && steps.web_setup.outcome == 'success' }}
+        run: |
+          (cd "$RUNNER_TEMP/delivery" && zip -qr "$RUNNER_TEMP/interim.zip" .)
+          node tests/visual/preview-package.cjs encrypt tests/visual/preview-recipient.pem "$RUNNER_TEMP/interim.zip" "$RUNNER_TEMP/evidence.encrypted"
+      - name: Upload interim encrypted capture evidence
+        if: ${{ !cancelled() && steps.web_setup.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: village-preview-capture-evidence
+          path: ${{ runner.temp }}/evidence.encrypted
+          retention-days: 7
       - name: Run browser save integrity and recovery regressions
         if: ${{ !cancelled() && steps.web_setup.outcome == 'success' }}
+        timeout-minutes: 12
         working-directory: tests/web-save
         env:
           WEB_SAVE_QA_DATABASE: mining-workshop-godot-village-design-preview
