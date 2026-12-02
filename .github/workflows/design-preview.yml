@@ -40,18 +40,18 @@ jobs:
           baseline="$RUNNER_TEMP/baseline"
           output="$RUNNER_TEMP/delivery"
           export XDG_DATA_HOME="$RUNNER_TEMP/profile"
-          mkdir -p "$output"/{web,windows,comparison} "$RUNNER_TEMP/web/baseline" "$RUNNER_TEMP/web/design"
+          mkdir -p "$XDG_DATA_HOME" "$output"/{web,windows,comparison} "$RUNNER_TEMP/web/baseline" "$RUNNER_TEMP/web/design"
           git worktree add --detach "$baseline" b0b494b060408753d63b04271891e6084b1da4a5
           qa() { tools/run_godot_qa.sh 120 "$RUNNER_TEMP/$1.log" '-' "${@:2}"; }
           qa import-baseline godot --headless --path "$baseline" --editor --import
           qa import-design godot --headless --path . --editor --import
-          qa baseline-desktop godot --headless --path "$baseline" --fixed-fps 60 --quit-after 420
+          qa baseline-desktop xvfb-run -a godot --audio-driver Dummy --path "$baseline" --fixed-fps 60 --quit-after 420
           original="$XDG_DATA_HOME/godot/app_userdata/Mining Workshop - Godot trial/workshop_save.json"
           preview="$XDG_DATA_HOME/godot/app_userdata/Mining Workshop - Village Design Preview/workshop_save.json"
           test -s "$original"
           cp "$original" "$RUNNER_TEMP/original-save.json"
           test ! -e "$preview"
-          qa design-desktop godot --headless --path . --fixed-fps 60 --quit-after 420
+          qa design-desktop xvfb-run -a godot --audio-driver Dummy --path . --fixed-fps 60 --quit-after 420
           test -s "$preview"
           cmp "$original" "$RUNNER_TEMP/original-save.json"
           echo 'Desktop save isolation PASS (separate files, baseline byte-for-byte unchanged)'
@@ -91,3 +91,46 @@ jobs:
           name: village-preview-encrypted
           path: ${{ runner.temp }}/preview.encrypted
           retention-days: 7
+
+  windows-startup:
+    if: github.head_ref == 'design/village-workshop-preview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Export and start the Windows executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = 'https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable'
+          $archive = 'Godot_v4.4.1-stable_win64.exe.zip'
+          $root = Join-Path $env:RUNNER_TEMP 'windows-preview'
+          $templates = Join-Path $env:APPDATA 'Godot/export_templates/4.4.1.stable'
+          New-Item -ItemType Directory -Path $root, $templates -Force | Out-Null
+          curl.exe -fsSL --retry 3 "$release/$archive" -o "$root/engine.zip"
+          if ($LASTEXITCODE) { throw 'Cannot download Godot for Windows' }
+          Expand-Archive -LiteralPath "$root/engine.zip" -DestinationPath $root
+          curl.exe -fsSL --retry 3 "$release/Godot_v4.4.1-stable_export_templates.tpz" -o "$root/templates.tpz"
+          if ($LASTEXITCODE) { throw 'Cannot download export templates' }
+          tar.exe -xf "$root/templates.tpz" -C $templates --strip-components 1 templates/windows_release_x86_64.exe
+          if ($LASTEXITCODE) { throw 'Cannot extract Windows export template' }
+          $godot = Join-Path $root 'Godot_v4.4.1-stable_win64_console.exe'
+          function Invoke-GodotCheck([string] $binary, [string[]] $arguments, [string] $log) {
+            $started = Start-Process -FilePath $binary -ArgumentList $arguments -PassThru -Wait -NoNewWindow
+            if (-not (Test-Path -LiteralPath $log)) { throw "No Godot log: $log" }
+            Get-Content -LiteralPath $log
+            if ($started.ExitCode -ne 0 -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR:|Parse Error:|^ERROR:')) {
+              throw "Godot check failed: $log"
+            }
+          }
+          $import = Join-Path $root 'import.log'
+          Invoke-GodotCheck $godot @('--headless', '--editor', '--import', '--log-file', $import) $import
+          $export = Join-Path $root 'export.log'
+          $game = Join-Path $root 'MiningWorkshopPreview.exe'
+          Invoke-GodotCheck $godot @('--headless', '--export-release', '"Windows Desktop"', $game, '--log-file', $export) $export
+          $smoke = Join-Path $root 'startup.log'
+          Invoke-GodotCheck $game @('--headless', '--fixed-fps', '60', '--quit-after', '120', '--log-file', $smoke) $smoke
+          if (-not (Select-String -LiteralPath $smoke -SimpleMatch 'Godot Engine v4.4.1')) { throw 'Windows startup marker missing' }
+          Write-Output 'Windows executable startup PASS'
