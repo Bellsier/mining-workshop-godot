@@ -122,8 +122,8 @@ func _occluder_list(village: Dictionary) -> Array:
 	var out: Array = []
 	var boxes := WorldData.obstacle_boxes()
 	var base := to_px(world.base.x, world.base.y)
-	out.append({"rect": Rect2(base + Vector2(-32, -54), Vector2(64, 58)), "foot": base.y + float(boxes.base.maxY) * UNIT,
-		"draw": _draw_cabin.bind(base), "name": [base + Vector2(0, -60), "공방"]})
+	out.append({"rect": Rect2(base + Vector2(-32, -58), Vector2(66, 62)), "foot": base.y + float(boxes.base.maxY) * UNIT,
+		"draw": _draw_cabin.bind(base), "name": [base + Vector2(0, -64), "공방"]})
 	for w_index in world.workshops.size():
 		var w: Dictionary = world.workshops[w_index]
 		var at := to_px(w.x, w.y)
@@ -271,22 +271,40 @@ func name_faint(index: int) -> bool:
 ## The workshop cabin (web tdBaseSprite) and its name.
 func _draw_cabin(base: Vector2) -> void:
 	var cabin := Sprites.base()
-	_c.draw_texture(cabin, Sprites.origin(cabin, base, Sprites.ANCHOR.base))
-
-
+	var origin := Sprites.origin(cabin, base, Sprites.ANCHOR.base)
+	var roof := PackedVector2Array([
+		origin + Vector2(11, 5), origin + Vector2(19, -4),
+		origin + Vector2(56, -4), origin + Vector2(53, 5),
+	])
+	_c.draw_colored_polygon(roof, Color8(62, 72, 70))
+	_c.draw_line(roof[1], roof[2], Color8(133, 151, 133), 2.0)
+	_c.draw_colored_polygon(PackedVector2Array([
+		origin + Vector2(57, 26), origin + Vector2(66, 18),
+		origin + Vector2(66, 47), origin + Vector2(57, 54),
+	]), Color8(99, 76, 60))
+	for y in range(28, 51, 5):
+		_c.draw_line(origin + Vector2(57, y), origin + Vector2(66, y - 7), Color8(76, 60, 50))
+	_c.draw_texture(cabin, origin)
 
 func _draw_ground(village: Dictionary) -> void:
 	if not village.get("district") is Dictionary:
+		_draw_workshop_shadow()
 		return
 	var parts := Layout.district_parts(village.district)
 	var road_half: float = Layout.V().DISTRICT.ROAD_HALF
-	var dirt := Color8(176, 140, 96)
-	for road: Dictionary in _roads():
-		var pts: Array = road.points
-		for i in pts.size() - 1:
-			draw_line(to_px(pts[i].x, pts[i].y), to_px(pts[i + 1].x, pts[i + 1].y), dirt, road_half * 2.0 * UNIT)
-		for p: Dictionary in pts:
-			draw_circle(to_px(p.x, p.y), road_half * UNIT, dirt)
+	var roads := _roads()
+	_draw_road_surface(roads, road_half * UNIT, Color8(120, 108, 78))
+	_draw_road_surface(roads, road_half * UNIT - 3.0, Color8(169, 146, 107))
+	for road: Dictionary in roads:
+		var points: Array = road.points
+		for i in points.size() - 1:
+			var start := to_px(points[i].x, points[i].y)
+			var end := to_px(points[i + 1].x, points[i + 1].y)
+			var normal := (end - start).normalized().orthogonal()
+			for distance in range(6, int(start.distance_to(end)) - 4, 9):
+				var offset := float((distance * 7) % 13 - 6)
+				var at := start.move_toward(end, distance) + normal * offset
+				draw_rect(Rect2(at.floor(), Vector2(3, 1)), Color8(127, 110, 82, 120))
 	var plaza: Dictionary = parts.plaza
 	draw_circle(to_px(plaza.x, plaza.y), plaza.r * UNIT, Color8(196, 170, 128))
 	draw_arc(to_px(plaza.x, plaza.y), plaza.r * UNIT, 0.0, TAU, 40, Color8(150, 122, 86), 2.0)
@@ -296,8 +314,31 @@ func _draw_ground(village: Dictionary) -> void:
 	draw_rect(Rect2(board + Vector2(-7, -18), Vector2(14, 8)), Color8(236, 220, 184))
 	draw_rect(Rect2(board + Vector2(-1, -8), Vector2(2, 8)), Color8(96, 70, 44))
 	var g: Dictionary = parts.garden
-	draw_rect(Rect2(to_px(g.x - g.hw, g.y - g.hh), Vector2(g.hw * 2.0, g.hh * 2.0) * UNIT), Color8(92, 150, 78))
-	draw_rect(Rect2(to_px(g.x - g.hw, g.y - g.hh), Vector2(g.hw * 2.0, g.hh * 2.0) * UNIT), Color8(70, 116, 60), false, 2.0)
+	var lawn := Rect2(to_px(g.x - g.hw, g.y - g.hh), Vector2(g.hw * 2.0, g.hh * 2.0) * UNIT)
+	draw_rect(lawn, Color8(89, 130, 83))
+	draw_rect(lawn, Color8(57, 86, 58), false, 2.0)
+	for x in range(8, int(lawn.size.x) - 6, 12):
+		for y in [4.0, lawn.size.y - 5.0]:
+			var flower := (lawn.position + Vector2(x, y)).floor()
+			draw_rect(Rect2(flower, Vector2(3, 2)), Color8(184, 197, 118))
+			draw_rect(Rect2(flower + Vector2(1, -1), Vector2(1, 1)), Color8(246, 211, 150))
+	_draw_workshop_shadow()
+
+
+func _draw_workshop_shadow() -> void:
+	var workshop := to_px(world.base.x, world.base.y)
+	draw_set_transform(workshop + Vector2(5, 2), 0.0, Vector2(1.0, 0.35))
+	draw_circle(Vector2.ZERO, 34.0, Color8(39, 42, 32, 82))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_road_surface(roads: Array, radius: float, color: Color) -> void:
+	for road: Dictionary in roads:
+		var points: Array = road.points
+		for i in points.size() - 1:
+			draw_line(to_px(points[i].x, points[i].y), to_px(points[i + 1].x, points[i + 1].y), color, radius * 2.0)
+		for point: Dictionary in points:
+			draw_circle(to_px(point.x, point.y), radius, color)
 
 
 func _draw_hut(w: Dictionary, index: int) -> void:

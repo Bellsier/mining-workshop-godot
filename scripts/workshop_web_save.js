@@ -11,10 +11,10 @@
  */
 (globalThis.miningWorkshopSave = (() => {
   "use strict";
-  const database = "mining-workshop-godot";
+  const database = "mining-workshop-godot-village-design-preview";
   const store = "saves";
   const slot = "slot:main";
-  const lockName = "mining-workshop-godot:" + slot;
+  const lockName = database + ":" + slot;
   // timeoutMs may be lowered by tests; the game uses the default.
   const state = { legacyKeys: [], lockHeld: false, lastDurability: null, hideHooks: false, timeoutMs: 10000 };
 
