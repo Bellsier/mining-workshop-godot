@@ -7,6 +7,7 @@
 - Claude는 `crown-chime-ai`의 HintComposer, 추론·취소, 출력 검증, 모의 서버 시험과 모델 품질 측정을 담당한다.
 - Codex/Work는 공방의 표시 데이터 선별, 기존 안내 폴백, 수첩 UI와 시각·입력 QA를 담당한다. 별도 Codex 코드 세션과 Godot 호스트 연결 작업을 조율한다.
 - AI의 현행 별도 프로토타입은 Godot 4.3이며, 공방은 4.4 GL Compatibility다. Claude가 공유한 로컬 4B 실측은 첫 글자 1~5초, 일반 응답 7~12초, 캐시 없는 첫 호출 최대 약 20초 수준이다. 초안은 단일 요청만 허용한다.
+- Claude는 [AI Draft PR #6](https://github.com/Bellsier/crown-chime-ai/pull/6)의 `83a4a57`에서 Godot 4.3·4.4.1 CI가 모두 통과했다고 보고했다. 계약 `54e1684`의 호스트 경로는 `res://scripts/ai/expedition_hint_adapter.gd`다. 어댑터 이식은 공방 코드 담당이 맡으며, 수첩의 표시와 취소 조작은 기존 탐사 UI에 남긴다.
 
 ## 데이터 경계
 
