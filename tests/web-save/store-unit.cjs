@@ -10,6 +10,7 @@ const { createServer } = require('node:http');
 const playwright = require('playwright');
 
 const moduleSource = require('node:fs').readFileSync(path.join(__dirname, '..', '..', 'scripts', 'workshop_web_save.js'), 'utf8');
+const database = process.env.WEB_SAVE_QA_DATABASE || 'mining-workshop-godot';
 const out = path.resolve(process.env.SAVE_QA_OUTPUT || path.join(__dirname, 'results'));
 const engines = (process.env.SAVE_QA_BROWSERS || 'chromium').split(',').map(s => s.trim()).filter(Boolean);
 const report = { status: 'RUNNING', engines: {}, cases: [] };
@@ -24,7 +25,7 @@ async function serve() {
 }
 
 // In-page helpers: promise wrappers around the module and a raw reader.
-function pageHelpers() {
+function pageHelpers(database) {
   const api = () => globalThis.miningWorkshopSave;
   globalThis.qa = {
     load: (keys = []) => new Promise(r => api().load(JSON.stringify(keys), (...a) => r(a))),
@@ -33,7 +34,7 @@ function pageHelpers() {
     claim: (wait) => new Promise(r => api().claim(wait, s => r(s))),
     persist: (ask) => new Promise(r => api().persist(ask, (...a) => r(a))),
     raw: (op, key, value) => new Promise((resolve, reject) => {
-      const open = indexedDB.open('mining-workshop-godot', 1);
+      const open = indexedDB.open(database, 1);
       open.onupgradeneeded = () => open.result.createObjectStore('saves');
       open.onerror = () => reject(open.error);
       open.onsuccess = () => {
@@ -247,7 +248,7 @@ async function openPage(context, origin) {
   const page = await context.newPage();
   await page.goto(origin + '/');
   await page.addScriptTag({ content: moduleSource });
-  await page.evaluate(pageHelpers);
+  await page.evaluate(pageHelpers, database);
   return page;
 }
 

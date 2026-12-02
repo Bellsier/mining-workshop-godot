@@ -13,6 +13,7 @@ const playwright = require('playwright');
 const store = require('./store.cjs');
 
 const engine = process.env.SAVE_QA_BROWSER || 'chromium';
+const database = process.env.WEB_SAVE_QA_DATABASE || 'mining-workshop-godot';
 const out = path.resolve(process.env.SAVE_QA_OUTPUT || path.join(__dirname, 'results'), engine);
 const results = { status: 'RUNNING', engine, sha: process.env.GITHUB_SHA || null, cases: [] };
 const originFixture = '/__qa_fixture';
@@ -46,14 +47,14 @@ async function serve() {
 }
 
 // Hold, abort or refuse the game's real transactions. These hooks never alter the game data.
-function installFaults(options) {
+function installFaults({ database, options }) {
   const put = IDBObjectStore.prototype.put;
   // commits: what each committed targeted write held (its mark), in order, and the save state the game showed at
   // that moment (the game's own complete handler runs first and updates it), so a check is not raced by later commits.
   window.qaWrites = { puts: 0, targets: [], fail: 0, quota: 0, delays: {}, released: {}, attempted: 0, aborted: 0, committed: 0, commits: [] };
   const transaction = IDBDatabase.prototype.transaction;
   IDBDatabase.prototype.transaction = function (stores, mode, txOptions) {
-    if (this.name === 'mining-workshop-godot' && mode === 'readwrite' && window.qaWrites.forceRelaxed) {
+    if (this.name === database && mode === 'readwrite' && window.qaWrites.forceRelaxed) {
       return transaction.call(this, stores, mode, { ...txOptions, durability: 'relaxed' });
     }
     return transaction.call(this, stores, mode, txOptions);
@@ -63,7 +64,7 @@ function installFaults(options) {
     const open = IDBFactory.prototype.open;
     window.qaOpenAttempts = 0;
     IDBFactory.prototype.open = function (name, version) {
-      if (name !== 'mining-workshop-godot') return open.call(this, name, version);
+      if (name !== database) return open.call(this, name, version);
       window.qaOpenAttempts++;
       const fake = { error: new DOMException('qa open failure', 'UnknownError') };
       setTimeout(() => fake.onerror?.(new Event('error')), 20);
@@ -72,7 +73,7 @@ function installFaults(options) {
   }
   IDBObjectStore.prototype.put = function (value, key) {
     const tx = this.transaction;
-    if (tx.db.name !== 'mining-workshop-godot' || key !== 'slot:main') return put.call(this, value, key);
+    if (tx.db.name !== database || key !== 'slot:main') return put.call(this, value, key);
     const fault = window.qaWrites;
     fault.puts++;
     // A write is picked by what it saves: 'iron:<n>' (the inventory's iron) or 'torches:<n>' (torches in the world).
@@ -339,7 +340,7 @@ async function runCase(browser, origin, [name, run], mobile = false, needsFixtur
   const context = await browser.newContext({ ...device, viewport, screen: viewport, deviceScaleFactor: 1 });
   const entry = { id, viewport, status: 'RUNNING', console: [], checks: [] };
   results.cases.push(entry);
-  await context.addInitScript(installFaults, faults);
+  await context.addInitScript(installFaults, { database, options: faults });
   await context.addInitScript(keepErrorStacks);
   const page = await context.newPage();
   page.setDefaultTimeout(18000);
