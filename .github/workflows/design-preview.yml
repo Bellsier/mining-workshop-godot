@@ -1,0 +1,93 @@
+name: Village design preview QA
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.head_ref == 'design/village-workshop-preview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Godot and export templates on the runner
+        run: |
+          release=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
+          archive=Godot_v4.4.1-stable_linux.x86_64.zip
+          templates="$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          mkdir -p "$templates"
+          curl -fsSL --retry 3 "$release/$archive" -o "$RUNNER_TEMP/$archive"
+          unzip -q "$RUNNER_TEMP/$archive" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/${archive%.zip}" "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          curl -fsSL --retry 3 "$release/Godot_v4.4.1-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -qj "$RUNNER_TEMP/templates.tpz" 'templates/web_nothreads_*.zip' 'templates/windows_release_x86_64.exe' -d "$templates"
+      - name: Export baseline and design and check desktop save separation
+        run: |
+          baseline="$RUNNER_TEMP/baseline"
+          output="$RUNNER_TEMP/delivery"
+          export XDG_DATA_HOME="$RUNNER_TEMP/profile"
+          mkdir -p "$output"/{web,windows,comparison} "$RUNNER_TEMP/web/baseline" "$RUNNER_TEMP/web/design"
+          git worktree add --detach "$baseline" b0b494b060408753d63b04271891e6084b1da4a5
+          qa() { tools/run_godot_qa.sh 120 "$RUNNER_TEMP/$1.log" '-' "${@:2}"; }
+          qa import-baseline godot --headless --path "$baseline" --editor --import
+          qa import-design godot --headless --path . --editor --import
+          qa baseline-desktop godot --headless --path "$baseline" --fixed-fps 60 --quit-after 420
+          original="$XDG_DATA_HOME/godot/app_userdata/Mining Workshop - Godot trial/workshop_save.json"
+          preview="$XDG_DATA_HOME/godot/app_userdata/Mining Workshop - Village Design Preview/workshop_save.json"
+          test -s "$original"
+          cp "$original" "$RUNNER_TEMP/original-save.json"
+          test ! -e "$preview"
+          qa design-desktop godot --headless --path . --fixed-fps 60 --quit-after 420
+          test -s "$preview"
+          cmp "$original" "$RUNNER_TEMP/original-save.json"
+          echo 'Desktop save isolation PASS (separate files, baseline byte-for-byte unchanged)'
+          qa web-baseline godot --headless --path "$baseline" --export-release Web "$RUNNER_TEMP/web/baseline/index.html"
+          qa web-design godot --headless --path . --export-release Web "$RUNNER_TEMP/web/design/index.html"
+          qa windows godot --headless --path . --export-release 'Windows Desktop' "$output/windows/MiningWorkshopPreview.exe"
+          test -s "$output/windows/MiningWorkshopPreview.exe"
+          file "$output/windows/MiningWorkshopPreview.exe" | grep -F 'PE32+'
+          cp "$RUNNER_TEMP/web/design/"* "$output/web/"
+          cp tests/visual/serve-preview.cjs "$output/web/"
+      - name: Install Chromium on the runner
+        working-directory: tests/visual
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Verify same-origin save isolation and capture matched views
+        working-directory: tests/visual
+        run: node design-preview.cjs "$RUNNER_TEMP/web" "$RUNNER_TEMP/delivery/comparison"
+      - name: Run existing visual and interaction scenarios on the design build
+        working-directory: tests/visual
+        env:
+          WEB_SAVE_QA_DATABASE: mining-workshop-godot-village-design-preview
+          VISUAL_QA_SHA: ${{ github.sha }}
+          VISUAL_QA_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          VISUAL_QA_WEB="$RUNNER_TEMP/web/design" VISUAL_QA_OUTPUT="$RUNNER_TEMP/delivery/visual-qa" npm test
+      - name: Encrypt preview files for personal delivery
+        if: ${{ !cancelled() }}
+        run: |
+          if [ ! -s "$RUNNER_TEMP/delivery/web/index.wasm" ]; then exit 0; fi
+          (cd "$RUNNER_TEMP/delivery" && zip -qr "$RUNNER_TEMP/preview.zip" .)
+          node tests/visual/preview-package.cjs encrypt tests/visual/preview-recipient.pem "$RUNNER_TEMP/preview.zip" "$RUNNER_TEMP/preview.encrypted"
+      - name: Upload encrypted files
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: village-preview-encrypted
+          path: ${{ runner.temp }}/preview.encrypted
+          retention-days: 7
