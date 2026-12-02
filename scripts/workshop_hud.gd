@@ -380,13 +380,20 @@ func _process(_delta: float) -> void:
 func _build_bar(surface: Control) -> void:
 	_save_indicator = _label("", 10)
 	_save_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_save_indicator.add_theme_color_override("font_outline_color", Color("211c18"))
-	_save_indicator.add_theme_constant_override("outline_size", 4)
+	_save_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_save_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_save_indicator.clip_text = true
+	_save_indicator.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var status_background := _box(Color("292521"), Color("80664e"), 4)
+	status_background.set_content_margin(SIDE_TOP, 0)
+	status_background.set_content_margin(SIDE_BOTTOM, 0)
+	_save_indicator.add_theme_stylebox_override("normal", status_background)
+	_save_indicator.hide()
 	surface.add_child(_save_indicator)
 	_save_indicator.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_save_indicator.offset_left = -200
 	_save_indicator.offset_right = -5
 	_save_indicator.offset_top = 4
+	_save_indicator.offset_bottom = 20
 	_bar = PanelContainer.new()
 	surface.add_child(_bar)
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -1867,6 +1874,12 @@ func _show_save_status(status: String) -> void:
 	for indicator in [_save_indicator, _panel_save_indicator]:
 		indicator.text = label
 		indicator.add_theme_color_override("font_color", Color("ffc18c") if attention else PAPER)
+	_save_indicator.visible = not label.is_empty()
+	var status_font := _save_indicator.get_theme_font("font")
+	var status_size := _save_indicator.get_theme_font_size("font_size")
+	var text_width := status_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, status_size).x
+	var padding := _save_indicator.get_theme_stylebox("normal").get_minimum_size().x
+	_save_indicator.offset_left = _save_indicator.offset_right - minf(ceilf(text_width + padding), 195.0)
 	# Keep the import UI and its draft visible until the transaction answers.
 	_overlay.process_mode = Node.PROCESS_MODE_DISABLED if status == "importing" else Node.PROCESS_MODE_INHERIT
 	_update_recovery()
