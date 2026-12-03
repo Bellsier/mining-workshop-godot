@@ -1,14 +1,15 @@
 // Test fixtures and readback only. Production commits come from the game.
 const SLOT = 'slot:main';
+const DEFAULT_DATABASE = process.env.WEB_SAVE_QA_DATABASE || 'mining-workshop-godot';
 
 // Raw access to the game's store. Writes are only allowed from the isolated fixture page.
-function raw(page, op, key, value) {
-  return page.evaluate(({ op, key, value }) => new Promise((resolve, reject) => {
+function raw(page, op, key, value, database = DEFAULT_DATABASE) {
+  return page.evaluate(({ op, key, value, database }) => new Promise((resolve, reject) => {
     if (op === 'put' && (location.hostname !== '127.0.0.1' || location.pathname !== '/__qa_fixture')) {
       reject(Error('Fixture writes require the isolated test page'));
       return;
     }
-    const request = indexedDB.open('mining-workshop-godot', 1);
+    const request = indexedDB.open(database, 1);
     request.onupgradeneeded = () => request.result.createObjectStore('saves');
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
@@ -21,21 +22,21 @@ function raw(page, op, key, value) {
         tx.onabort = () => { db.close(); reject(tx.error || Error('Fixture transaction aborted')); };
       } catch (error) { db.close(); reject(error); }
     };
-  }), { op, key, value: value === undefined ? null : value });
+  }), { op, key, value: value === undefined ? null : value, database });
 }
 
 // The active save as { key, revision, version, state, migratedFrom } (undefined when there is none).
-async function read(page) {
-  const record = await raw(page, 'get', SLOT);
+async function read(page, database) {
+  const record = await raw(page, 'get', SLOT, undefined, database);
   if (!record) return undefined;
   return { key: SLOT, revision: record.revision, ...JSON.parse(record.text) };
 }
 
 // Replace the active save's state for a scenario (the game must not be running in this page).
-async function replace(page, state) {
-  const current = await raw(page, 'get', SLOT);
+async function replace(page, state, database) {
+  const current = await raw(page, 'get', SLOT, undefined, database);
   const revision = (current?.revision || 'none') + '-qa';
-  await raw(page, 'put', SLOT, { revision, text: JSON.stringify({ version: 1, state }) });
+  await raw(page, 'put', SLOT, { revision, text: JSON.stringify({ version: 1, state }) }, database);
   return revision;
 }
 

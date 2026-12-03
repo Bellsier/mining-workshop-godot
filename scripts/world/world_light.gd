@@ -200,7 +200,7 @@ static func light_list(world_state: RefCounted, village: Dictionary, garden_carr
 			"strength": 0.12 + 0.68 * k, "glow": 0.4 + 0.9 * k})
 		out.append({"kind": "aura", "x": at.x, "y": at.y - 0.15, "r": 0.8, "rgb": Color8(255, 236, 190), "strength": 0.6})
 	var b: Vector2i = world_state.base
-	out.append({"kind": "lamp", "x": b.x + 0.62, "y": b.y - 0.3, "r": 1.6 * flicker(now_ms, 1), "rgb": WARM, "strength": 0.9})
+	out.append({"kind": "lamp", "x": b.x - 0.36, "y": b.y - 0.26, "r": 1.25 * flicker(now_ms, 1), "rgb": Color8(255, 184, 104), "strength": 0.9})
 	for i in 2:
 		out.append({"kind": "window", "x": b.x + [-0.24, 0.26][i], "y": b.y - 0.3, "r": 0.55, "rgb": WARM, "strength": 0.5 * flicker(now_ms, 3 + i)})
 	for i in world_state.workshops.size():
