@@ -343,11 +343,20 @@ func _draw_road_surface(roads: Array, radius: float, color: Color) -> void:
 
 func _draw_hut(w: Dictionary, index: int) -> void:
 	var at := to_px(w.x, w.y)
-	_c.draw_rect(Rect2(at + Vector2(-16, -20), Vector2(32, 14)), Color8(126, 98, 70))
-	_c.draw_colored_polygon(PackedVector2Array([at + Vector2(-19, -19), at + Vector2(0, -31), at + Vector2(19, -19)]), Color8(92, 116, 140))
-	_c.draw_rect(Rect2(at + Vector2(-4, -13), Vector2(8, 7)), Color8(62, 44, 30))
-	# the forge window glows
-	_c.draw_rect(Rect2(at + Vector2(-13, -16), Vector2(5, 4)), Color8(255, 160, 80))
+	_c.draw_rect(Rect2(at + Vector2(-16, -20), Vector2(32, 14)), Color("af8d69"))
+	_c.draw_rect(Rect2(at + Vector2(-16, -9), Vector2(32, 3)), Color("736b60"))
+	_c.draw_colored_polygon(PackedVector2Array([
+		at + Vector2(-19, -19), at + Vector2(-8, -31),
+		at + Vector2(9, -31), at + Vector2(19, -19),
+	]), Color("647b80"))
+	_c.draw_line(at + Vector2(-8, -30), at + Vector2(9, -30), Color("9ca9a0"))
+	_c.draw_rect(Rect2(at + Vector2(-19, -20), Vector2(38, 2)), Color("415358"))
+	_c.draw_rect(Rect2(at + Vector2(-5, -15), Vector2(10, 9)), Color("584838"))
+	_c.draw_rect(Rect2(at + Vector2(-4, -14), Vector2(7, 8)), Color("766049"))
+	_c.draw_rect(Rect2(at + Vector2(-14, -17), Vector2(7, 6)), Color("564940"))
+	_c.draw_rect(Rect2(at + Vector2(-13, -16), Vector2(5, 4)), Color("f4b371"))
+	_c.draw_rect(Rect2(at + Vector2(8, -15), Vector2(5, 6)), Color("737d7a"))
+	_c.draw_rect(Rect2(at + Vector2(9, -14), Vector2(2, 1)), Color("a0c8ad"))
 
 
 
@@ -379,11 +388,39 @@ func _draw_facility(key: String, site: Dictionary, stage: int) -> void:
 
 func _draw_house(door: Dictionary) -> void:
 	var at := to_px(door.x, door.y)
-	_c.draw_rect(Rect2(at + Vector2(-32, -46), Vector2(64, 40)), Color8(214, 186, 150))
-	_c.draw_colored_polygon(PackedVector2Array([at + Vector2(-36, -45), at + Vector2(0, -64), at + Vector2(36, -45)]), Color8(160, 82, 64))
-	_c.draw_rect(Rect2(at + Vector2(-5, -18), Vector2(10, 12)), Color8(92, 62, 40))
-	_c.draw_rect(Rect2(at + Vector2(-24, -34), Vector2(10, 8)), Color8(255, 220, 150))
-	_c.draw_rect(Rect2(at + Vector2(14, -34), Vector2(10, 8)), Color8(255, 220, 150))
+	_c.draw_rect(Rect2(at + Vector2(-32, -46), Vector2(64, 40)), Color("c4aa82"))
+	for y in range(-43, -12, 5):
+		_c.draw_rect(Rect2(at + Vector2(-31, y), Vector2(62, 1)), Color("a28a68"))
+	_c.draw_rect(Rect2(at + Vector2(-31, -44), Vector2(3, 31)), Color("e1c49b"))
+	_c.draw_rect(Rect2(at + Vector2(26, -44), Vector2(6, 31)), Color("947f69"))
+	_c.draw_rect(Rect2(at + Vector2(-32, -13), Vector2(64, 7)), Color("726f65"))
+	for x in range(-30, 31, 8):
+		_c.draw_rect(Rect2(at + Vector2(x, -11), Vector2(6, 1)), Color("9c9685"))
+	_c.draw_colored_polygon(PackedVector2Array([
+		at + Vector2(-36, -45), at + Vector2(-8, -64),
+		at + Vector2(10, -64), at + Vector2(36, -45),
+	]), Color("526f60"))
+	_c.draw_colored_polygon(PackedVector2Array([
+		at + Vector2(10, -64), at + Vector2(36, -45), at + Vector2(18, -45),
+	]), Color("3b514b"))
+	for row in range(1, 5):
+		var y := -64 + row * 4
+		_c.draw_line(at + Vector2(-8 - row * 5, y), at + Vector2(10 + row * 5, y), Color("718575"))
+	_c.draw_rect(Rect2(at + Vector2(-36, -46), Vector2(72, 2)), Color("384c43"))
+	for x in [-24, 14]:
+		var window_at := at + Vector2(x, -34)
+		_c.draw_rect(Rect2(window_at - Vector2.ONE, Vector2(12, 10)), Color("665748"))
+		_c.draw_rect(Rect2(window_at, Vector2(10, 8)), Color("ffdb96"))
+		_c.draw_rect(Rect2(window_at + Vector2(4, 0), Vector2(1, 8)), Color("92744e"))
+		_c.draw_rect(Rect2(window_at + Vector2(0, 3), Vector2(10, 1)), Color("92744e"))
+	_c.draw_rect(Rect2(at + Vector2(-6, -20), Vector2(12, 14)), Color("625447"))
+	_c.draw_rect(Rect2(at + Vector2(-4, -18), Vector2(8, 12)), Color("8e765c"))
+	_c.draw_rect(Rect2(at + Vector2(2, -12), Vector2(1, 1)), Color("f0c478"))
+	_c.draw_rect(Rect2(at + Vector2(-20, -10), Vector2(11, 2)), Color("caa777"))
+	_c.draw_rect(Rect2(at + Vector2(-19, -8), Vector2(2, 2)), Color("605347"))
+	_c.draw_rect(Rect2(at + Vector2(-12, -8), Vector2(2, 2)), Color("605347"))
+	_c.draw_rect(Rect2(at + Vector2(17, -10), Vector2(6, 4)), Color("ae765b"))
+	_c.draw_rect(Rect2(at + Vector2(18, -13), Vector2(4, 3)), Color("789064"))
 
 
 
