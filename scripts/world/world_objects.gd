@@ -377,12 +377,21 @@ func _draw_facility(key: String, site: Dictionary, stage: int) -> void:
 		_c.draw_rect(Rect2(at + Vector2(w / 2.0 - 3, -26), Vector2(3, 20)), Color8(120, 92, 60))
 		_c.draw_rect(Rect2(at + Vector2(-w / 2.0, -28), Vector2(w, 3)), Color8(120, 92, 60))
 	else:
-		var wall := Color8(196, 176, 140) if key == "museum" else Color8(170, 132, 96)
-		var roof := Color8(130, 70, 60) if key == "museum" else Color8(90, 110, 80)
+		var museum := key == "museum"
+		var wall := Color("c4b08c") if museum else Color("aa8460")
+		var roof := Color("855b55") if museum else Color("5d7665")
 		var h: float = (b.maxY - b.minY) * UNIT + 4.0
 		_c.draw_rect(Rect2(at + Vector2(-w / 2.0, -6 - h), Vector2(w, h)), wall)
+		_c.draw_rect(Rect2(at + Vector2(-w / 2.0, -9), Vector2(w, 3)), Color("716d64"))
+		_c.draw_rect(Rect2(at + Vector2(w / 2.0 - 4, -6 - h), Vector2(4, h - 3)), wall.darkened(0.18))
 		_c.draw_colored_polygon(PackedVector2Array([at + Vector2(-w / 2.0 - 3, -5 - h), at + Vector2(0, -16 - h), at + Vector2(w / 2.0 + 3, -5 - h)]), roof)
+		_c.draw_line(at + Vector2(-w / 2.0 - 2, -6 - h), at + Vector2(w / 2.0 + 2, -6 - h), roof.darkened(0.29), 2)
 		_c.draw_rect(Rect2(at + Vector2(-4, -13), Vector2(8, 7)), Color8(62, 44, 30))
+		var display_y := -6.0 - h * 0.58
+		for side in [-1.0, 1.0]:
+			var panel := at + Vector2(w * 0.26 * side - 3.0, display_y)
+			_c.draw_rect(Rect2(panel, Vector2(6, 5)), Color("58584f"))
+			_c.draw_rect(Rect2(panel + Vector2(1, 1), Vector2(4, 3)), Color("dbbd83") if museum else Color("91b1a0"))
 
 
 
