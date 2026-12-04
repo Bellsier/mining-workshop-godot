@@ -310,8 +310,19 @@ func _draw() -> void:
 func _draw_peak(at: Vector2, size: float) -> void:
 	var w := 34.0 * size
 	var h := 40.0 * size
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-w / 2, 8), at + Vector2(0, 8 - h), at + Vector2(w / 2, 8)]), Color8(95, 90, 85))
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-w / 5, 8 - h * 0.6), at + Vector2(0, 8 - h), at + Vector2(w / 5, 8 - h * 0.6)]), Color8(232, 236, 240))
+	var crown := at + Vector2(0, 8 - h)
+	var ridge := at + Vector2(w * 0.08, 8 - h * 0.45)
+	var foot := at + Vector2(w * 0.02, 8)
+	draw_colored_polygon(PackedVector2Array([
+		crown, at + Vector2(-w * 0.29, 8 - h * 0.49), at + Vector2(-w / 2, 8), foot, ridge,
+	]), Color("807c71"))
+	draw_colored_polygon(PackedVector2Array([
+		crown, ridge, foot, at + Vector2(w / 2, 8), at + Vector2(w * 0.29, 8 - h * 0.48),
+	]), Color("5c6360"))
+	draw_colored_polygon(PackedVector2Array([
+		crown, at + Vector2(-w * 0.20, 8 - h * 0.60), at + Vector2(-w * 0.08, 8 - h * 0.65),
+		at + Vector2(w * 0.08, 8 - h * 0.61), at + Vector2(w * 0.20, 8 - h * 0.60),
+	]), Color("d8ded8"))
 
 ## web tdOreSprite: a mossy rock while hidden (with a "?" to say something is there), the ore's colours once
 ## found, a staked flag once secured; a ring round the one in reach.

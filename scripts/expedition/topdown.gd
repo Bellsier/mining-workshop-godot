@@ -41,8 +41,7 @@ func _draw() -> void:
 			var cell_rect := Rect2(ORIGIN + Vector2(tile) * CELL, Vector2.ONE * CELL)
 			match kind:
 				"#":
-					draw_rect(cell_rect, stone.darkened(0.68))
-					draw_rect(Rect2(cell_rect.position + Vector2(1, 1), Vector2(CELL - 2, CELL - 5)), stone.darkened(0.48))
+					_draw_wall(cell_rect, tile, stone)
 				"G":
 					var open: bool = progress.has(room.gate)
 					draw_rect(cell_rect, floor_color if open else stone.lightened(0.17))
@@ -73,10 +72,34 @@ func _draw() -> void:
 	var p := _at(pos)
 	if region == "swamp" and not progress.has("swamp_open"):
 		_draw_fog(p)
-	draw_circle(p + Vector2(0, 5), 7.0, Color("#293039"))
+	draw_set_transform(p + Vector2(0, 5), 0.0, Vector2(1.0, 0.42))
+	draw_circle(Vector2.ZERO, 7.0, Color(0.10, 0.13, 0.15, 0.68))
+	draw_set_transform(Vector2.ZERO)
 	draw_texture_rect_region(PLAYER, Rect2(p - Vector2(8, 18), Vector2(16, 24)), Rect2(0, facing * 24, 16, 24))
 	if not target().is_empty():
 		draw_arc(p, 11, 0, TAU, 20, Color("#f6cd90"), 1)
+
+func _draw_wall(cell: Rect2, tile: Vector2i, stone: Color) -> void:
+	var at := cell.position
+	draw_rect(cell, stone.darkened(0.72))
+	draw_rect(Rect2(at + Vector2(1, 1), Vector2(CELL - 2, CELL - 7)), stone.darkened(0.49))
+	draw_rect(Rect2(at + Vector2(1, 1), Vector2(CELL - 2, 1)), stone.darkened(0.26))
+	draw_rect(Rect2(at + Vector2(2, CELL - 6), Vector2(CELL - 4, 2)), stone.darkened(0.60))
+	var x := 4 + (tile.x * 7 + tile.y * 11) % 11
+	match region:
+		"forest":
+			draw_rect(Rect2(at + Vector2(x, 5), Vector2(7, 3)), Color("668267"))
+			draw_rect(Rect2(at + Vector2(x + 1, 8), Vector2(2, 5)), Color("59735b"))
+		"swamp":
+			draw_rect(Rect2(at + Vector2(x, 10), Vector2(8, 2)), Color("557977"))
+			draw_rect(Rect2(at + Vector2(x + 3, 13), Vector2(5, 1)), Color("75a39a"))
+		"crystal":
+			var facet := at + Vector2(x, 12)
+			draw_colored_polygon(PackedVector2Array([
+				facet + Vector2(-3, 3), facet + Vector2(0, -6),
+				facet + Vector2(4, -3), facet + Vector2(4, 3),
+			]), Color("8b9acf"))
+			draw_line(facet + Vector2(0, -5), facet + Vector2(1, 2), Color("c2daec"))
 
 func _draw_beams(sites: Dictionary) -> void:
 	var focus := _at(Vector2i(6, 3))
