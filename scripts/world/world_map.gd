@@ -123,6 +123,18 @@ func _fill_seeded_near(at: Vector2) -> void:
 	if not state.is_seeded():
 		return
 	state.ensure_area(Rect2(at - Vector2(10, 10), Vector2(20, 20)))
+	var first := Vector2i(((at - Vector2(10, 10)) / 8.0).floor())
+	var last := Vector2i(((at + Vector2(10, 10)) / 8.0).floor())
+	var visible := Rect2i(first, last - first + Vector2i.ONE)
+	for key: Vector2i in _filled_chunks.keys():
+		if visible.has_point(key):
+			continue
+		_filled_chunks.erase(key)
+		for y in range(key.y * 32, (key.y + 1) * 32):
+			for x in range(key.x * 32, (key.x + 1) * 32):
+				var cell := Vector2i(x, y)
+				if not Rect2i(-48, -48, 96, 96).has_point(cell) and not Rect2i(40, -4, 18, 6).has_point(cell):
+					ground.erase_cell(cell)
 	for cy in range(int(floor((at.y - 10) / 8.0)), int(floor((at.y + 10) / 8.0)) + 1):
 		for cx in range(int(floor((at.x - 10) / 8.0)), int(floor((at.x + 10) / 8.0)) + 1):
 			var key := Vector2i(cx, cy)

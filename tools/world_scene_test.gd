@@ -12,6 +12,16 @@ func _run() -> void:
 	map._fill_seeded_near(Vector2(16,0))
 	var readable: bool = map.get_node("WorldUI/Region").get_theme_font("font").resource_path == "res://fonts/Galmuri9.ttf" and map.get_node("WorldUI/Toast").get_theme_font("font").resource_path == "res://fonts/Galmuri9.ttf"
 	var before: int = map.ground.get_cell_source_id(Vector2i(64,0))
+	map._fill_seeded_near(Vector2(-20, -20))
+	if map.ground.get_cell_source_id(Vector2i(64, 0)) != -1 or map.ground.get_cell_source_id(Vector2i.ZERO) == -1:
+		printerr("WORLD SCENE FAIL evicted terrain or legacy center")
+		quit(1)
+		return
+	map._fill_seeded_near(Vector2(16, 0))
+	if map.ground.get_cell_source_id(Vector2i(64, 0)) != before:
+		printerr("WORLD SCENE FAIL re-entry lost terrain")
+		quit(1)
+		return
 	map._refresh_terrain()
 	map._fill_seeded_near(Vector2(16,0))
 	var after: int = map.ground.get_cell_source_id(Vector2i(64,0))
