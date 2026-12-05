@@ -1,0 +1,35 @@
+extends SceneTree
+## Compare the same route in a 256 and 1024 tile world with identical seed and camera.
+const World := preload("res://scripts/world/world_state.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var game := root.get_node("Game")
+	for tiles: int in [256, 1024]:
+		var state := World.new_game(42, true, 12345)
+		state.seeded["size"] = tiles
+		game.workshop._restore({"world": state.to_dict()})
+		change_scene_to_file("res://scenes/world/world_map.tscn")
+		await process_frame
+		await process_frame
+		var map = current_scene.get_node("World")
+		var times: Array[int] = []
+		var maximum_chunks := 0
+		var peak_static := 0
+		for x: int in [0, 4, 8, 12, 16, 20, 24, 20, 16, 12, 8, 4, 0]:
+			map.player.position = Vector2(x * 64, 0)
+			var start := Time.get_ticks_usec()
+			map._fill_seeded_near(Vector2(x, 0))
+			times.append(Time.get_ticks_usec() - start)
+			maximum_chunks = maxi(maximum_chunks, map._filled_chunks.size())
+			peak_static = maxi(peak_static, int(Performance.get_monitor(Performance.MEMORY_STATIC)))
+			await process_frame
+		times.sort()
+		print(JSON.stringify({"extent": tiles, "seed": 12345, "display": DisplayServer.get_name(),
+			"stream_update_median_us": times[times.size() / 2], "stream_update_max_us": times.back(),
+			"peak_visible_chunks": maximum_chunks, "peak_engine_static_bytes": peak_static,
+			"native_save_bytes": game.workshop.export_save().to_utf8_buffer().size()}))
+	print("CHUNK ROUTE BENCH DONE")
+	quit()
