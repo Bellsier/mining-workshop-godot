@@ -226,6 +226,11 @@ const FRONTIER_NAMES := {
 	"starlight": "별빛 수정 지대", "volcano": "잿불 화산 지대", "moss": "이끼숲", "mist": "안개 늪지",
 }
 
+const FRONTIER_STOPS := {
+	"meadow": "공방", "frost": "눈 덮인 산장", "canyon": "광산 운반소",
+	"starlight": "별빛 관측소", "volcano": "지열 제련 터", "moss": "숲길 쉼터", "mist": "물가 쉼터",
+}
+
 const FRONTIER_COLORS := {
 	"meadow": Color("#91a568"), "frost": Color("#afcccd"), "canyon": Color("#b78467"),
 	"starlight": Color("#9a90b4"), "volcano": Color("#9b7165"),

@@ -960,6 +960,11 @@ func village_activity(action: String) -> bool:
 		return false
 	var life: Dictionary = state.get("village_life", {}).duplicate()
 	match action:
+		"freight":
+			if not life.get("stops", {}).get("canyon", false) or life.get("meal", 0) < 1:
+				return false
+			life["meal"] -= 1
+			life["freight"] = int(life.get("freight", 0)) + 1
 		"generate":
 			if not state.completed_research.get("previewDynamo", false):
 				return false
@@ -1019,6 +1024,69 @@ const PREVIEW_STUDIES := {
 	"previewHeatCooker": {"name": "융합 · 축열 조리", "requires": ["previewDynamo"]},
 	"previewArchiveLens": {"name": "기록 렌즈 조립", "requires": ["previewDynamo"]},
 }
+
+## Read-only fallback for the locally authored village guide. Keep provider
+## context to visible words, and never apply a dialogue response to game state.
+func guide_request(request_id: String, event: String, place: String) -> Dictionary:
+	var day := floori(float(state.active_seconds) / 900.0) + 1
+	return {"request_id": request_id, "npc_id": "frontier_guide", "event": event,
+		"player_text": "", "player_name": "", "day": day,
+		"scene": {"place": place, "time": calendar_caption(), "weather": ""}}
+
+func guide_reply(request: Dictionary) -> Dictionary:
+	var text := "공방으로 돌아가는 길은 가방의 나침반에서 찾을 수 있어요."
+	if request.get("event") == "greet":
+		text = "날이 밝으면 광장을 걷고, 저녁에는 공방 앞에서 쉬어요."
+	elif request.get("event") == "farewell":
+		text = "천천히 둘러보세요. 마을에서 다시 만나요."
+	return {"request_id": request.get("request_id", ""), "ok": true, "text": text, "source": "fallback",
+		"state_dirty": false, "event_applied": false}
+
+func set_guide_company(choice: String) -> bool:
+	if input_frozen() or world.seeded.get("size") != World.LARGE_SEEDED_SIZE or choice not in ["join", "leave"]:
+		return false
+	state["guide_company"] = choice == "join"
+	return _updated("길잡이가 함께 걸어요." if state.guide_company else "길잡이가 마을로 돌아갔어요.")
+
+func visit_frontier(zone: String) -> String:
+	if input_frozen() or world.seeded.get("size") != World.LARGE_SEEDED_SIZE or not World.FRONTIER_STOPS.has(zone):
+		return ""
+	var life: Dictionary = state.get("village_life", {}).duplicate(true)
+	var stops: Dictionary = life.get("stops", {})
+	var first_visit := not stops.has(zone)
+	stops[zone] = true
+	life["stops"] = stops
+	var line: String = World.FRONTIER_STOPS[zone]
+	match zone:
+		"frost":
+			if first_visit:
+				line = "산장을 발견했다. 쓰러진 문짝을 세우면 다시 쉴 수 있다."
+			elif not life.get("lodge_open", false):
+				life["lodge_open"] = true
+				line = "문짝을 세우고 눈을 털었다. 산장에서 쉴 수 있다."
+			else:
+				line = "산장 화로에 온기가 남아 있다."
+		"mist":
+			life["fish"] = int(life.get("fish", 0)) + 1
+			line = "물가에서 물고기 한 마리를 낚았다."
+		"moss":
+			line = "오솔길에서 산토끼의 발자국을 발견했다."
+			life["hare_seen"] = true
+		"canyon":
+			if life.get("freight", 0) > 0:
+				life["meal"] = int(life.get("meal", 0)) + int(life.freight)
+				life["freight"] = 0
+				line = "운반소에 도착한 식량을 찾았다."
+			else:
+				line = "운반소가 비어 있다. 마을에서 식량을 보낼 수 있다."
+		"volcano":
+			line = "바위 틈에서 올라오는 열기가 오래된 제련 터를 데운다."
+		"starlight":
+			line = "관측대의 망원경에 수정빛이 비친다."
+	state["village_life"] = life
+	_mark_dirty()
+	changed.emit()
+	return line
 
 func change_travel(mode: String) -> bool:
 	if world.seeded.get("size") != World.LARGE_SEEDED_SIZE or input_frozen() or state.has("rest"):
@@ -2156,6 +2224,8 @@ func _valid_save_state(imported: Dictionary) -> bool:
 	# NaN and infinity never enter the game (the JSON reader already refuses them in text).
 	if not _finite_numbers(imported, 0):
 		return false
+	if imported.has("guide_company") and not imported.guide_company is bool:
+		return false
 	if imported.has("travel_mode") and imported.travel_mode not in ["walk", "horse"]:
 		return false
 	if imported.has("hut_plan"):
@@ -2176,7 +2246,9 @@ func _valid_save_state(imported: Dictionary) -> bool:
 	var life: Variant = imported.get("village_life", {})
 	if not life is Dictionary or not _is_count(life.get("fish", 0)) or not _is_count(life.get("meal", 0)) or not _is_count(life.get("harvest_at", 0)) or not _is_count(life.get("herbs", 0)):
 		return false
-	for key in ["charge", "tea"]:
+	if not life.get("stops", {}) is Dictionary or not life.get("lodge_open", false) is bool or not life.get("hare_seen", false) is bool:
+		return false
+	for key in ["charge", "tea", "freight"]:
 		if not _is_count(life.get(key, 0)):
 			return false
 	for key in ["tickets", "hq_level", "craft_facility", "active_seconds", "vigor_until"]:

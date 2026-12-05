@@ -40,6 +40,29 @@ func _run() -> void:
 		printerr("A used blueprint charged twice")
 		quit(1)
 		return
+	var untouched: String = workshop.export_save()
+	var response: Dictionary = workshop.guide_reply(workshop.guide_request("test-greet", "greet", "마을 광장"))
+	if response.source != "fallback" or response.request_id != "test-greet" or response.state_dirty or response.event_applied or workshop.export_save() != untouched:
+		printerr("Guide dialogue mutated the save")
+		quit(1)
+		return
+	workshop.set_guide_company("join")
+	workshop.change_travel("horse")
+	workshop.set_compass_goal("frost")
+	workshop.visit_frontier("frost")
+	workshop.visit_frontier("frost")
+	workshop.visit_frontier("mist")
+	workshop.visit_frontier("moss")
+	workshop.visit_frontier("canyon")
+	if not workshop.village_activity("cook") or not workshop.village_activity("freight"):
+		quit(1)
+		return
+	workshop.visit_frontier("canyon")
+	workshop.visit_frontier("canyon")
+	if workshop.state.village_life.get("meal") != 1 or workshop.state.village_life.get("freight") != 0:
+		printerr("Freight claim duplicated supplies")
+		quit(1)
+		return
 	var event: String = workshop.state.historic_event
 	if workshop.unlock("previewHeatCooker") or not workshop.unlock("previewDynamo") or not workshop.unlock("previewHeatCooker") or not workshop.unlock("previewArchiveLens"):
 		printerr("Fusion prerequisites failed")
@@ -89,6 +112,8 @@ func _run() -> void:
 	var notes: Array = workshop._historic_notes()
 	workshop.world.expedition["pillar"] = true
 	ok = ok and notes.size() == 1 and notes == workshop._historic_notes()
+	ok = ok and workshop.state.get("guide_company") == true and workshop.state.get("travel_mode") == "horse"
+	ok = ok and workshop.state.get("compass_goal") == "frost" and workshop.state.village_life.get("lodge_open") == true
 	var before: float = workshop.state.inventory.get(outer_resource, 0)
 	workshop._tick()
 	ok = ok and before > 0 and workshop.state.inventory.get(outer_resource, 0) > before

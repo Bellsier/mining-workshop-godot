@@ -254,6 +254,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var at := to_units(player.position)
 	_fill_seeded_near(at)
+	if state.seeded.get("size") == 1024 and is_instance_valid(player) and player.velocity.length_squared() > 0.0 and _economy().state.get("guide_company", false):
+		queue_redraw()
 	state.explore(at)
 	var place: Dictionary = state.place_at(at)
 	var text: String = place.label
@@ -336,7 +338,31 @@ func _build_ui() -> void:
 
 # --- drawing --------------------------------------------------------------------------------------------
 
+func _guide_position(economy: Node) -> Vector2:
+	if economy.state.get("guide_company", false) and is_instance_valid(player):
+		return to_units(player.position) + Vector2(-0.48, 0.2)
+	var village: Dictionary = economy.state.village
+	if int(economy.state.active_seconds) % 900 < 450 and village.get("district") is Dictionary:
+		var plaza: Dictionary = Layout.district_parts(village.district).plaza
+		return Vector2(plaza.x, plaza.y) + Vector2(0.2, 0.4)
+	return Vector2(state.base) + Vector2(-0.9, 0.65)
+
 func _draw() -> void:
+	if state.seeded.get("size") == 1024:
+		var economy := _economy()
+		if economy != null:
+			var guide := to_px(_guide_position(economy))
+			draw_rect(Rect2(guide + Vector2(-4, -9), Vector2(8, 8)), Color("#577e79"))
+			draw_circle(guide + Vector2(0, -12), 4, Color("#dec1a2"))
+			draw_rect(Rect2(guide + Vector2(-5, -16), Vector2(10, 3)), Color("#7c604a"))
+		for zone: String in WorldState.FRONTIER_STOPS:
+			if zone == "meadow":
+				continue
+			var point := to_px(WorldState.frontier_stop(zone))
+			draw_rect(Rect2(point + Vector2(-1, -14), Vector2(3, 15)), Color("#705440"))
+			draw_rect(Rect2(point + Vector2(-10, -20), Vector2(22, 9)), Color("#e1cc9f"))
+			draw_string_outline(FONT, point + Vector2(-27, -24), WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color("#302822"))
+			draw_string(FONT, point + Vector2(-27, -24), WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f4e4c2"))
 	for p: Dictionary in WorldTerrain.peaks(state.tunnel_unlocked):
 		_draw_peak(to_px(Vector2(p.x, p.y)), p.size)
 	scenery_now = _scenery()
@@ -409,6 +435,16 @@ func find_target(at: Vector2, facing: String) -> Dictionary:
 		if d <= INTERACT_RANGE and score < found.d:
 			found.t = t
 			found.d = score
+	if state.seeded.get("size") == 1024:
+		if economy != null:
+			var guide := _guide_position(economy)
+			consider.call({"type": "resident", "id": "guide", "x": guide.x, "y": guide.y, "label": "길잡이와 대화"}, at.distance_to(guide), -2.0 if economy.state.get("guide_company", false) else 0.0)
+		for zone: String in WorldState.FRONTIER_STOPS:
+			if zone == "meadow":
+				continue
+			var stop := WorldState.frontier_stop(zone)
+			consider.call({"type": "frontier", "id": zone, "x": stop.x, "y": stop.y,
+				"label": WorldState.FRONTIER_STOPS[zone] + " 둘러보기"}, at.distance_to(stop), 0.0)
 	if state.tunnel_unlocked and WorldTerrain.region_at(at.x, at.y) == "beyond":
 		for id: String in WorldState.Story.SITES:
 			var site: Dictionary = WorldState.Story.SITES[id]
@@ -542,6 +578,14 @@ func interact(id: String) -> String:
 	var t := _target
 	var feet := to_units(player.position) if is_instance_valid(player) else Vector2(t.x, t.y)
 	match str(t.type):
+		"resident":
+			var request: Dictionary = economy.guide_request(str(Time.get_ticks_usec()), "greet" if not economy.state.get("guide_company", false) else "talk", state.place_at(feet).label)
+			show_toast(str(economy.guide_reply(request).text))
+		"frontier":
+			var already_open: bool = economy.state.get("village_life", {}).get("lodge_open", false)
+			show_toast(economy.visit_frontier(str(t.id)))
+			if t.id == "frost" and already_open:
+				return "village"
 		"expedition":
 			get_node("/root/Game").enter_expedition(str(t.id))
 		"story":

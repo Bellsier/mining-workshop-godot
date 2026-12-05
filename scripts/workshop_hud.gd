@@ -971,7 +971,7 @@ func _panel_key(state: Dictionary, inventory: Dictionary, recipes: Array, gold: 
 			return JSON.stringify([visible_quantities, automation, completed, remaining, huts, state.get("huts", {}).get("plan", {}), state.get("huts", {}).get("block", ""), state.get("upgrades", []), floorf(gold)])
 		TAB_SELL: return JSON.stringify([shown_quantities, automation, gold])
 		TAB_RESEARCH: return JSON.stringify([state.get("tunnel", {}), visible_quantities, completed, floorf(gold)])
-		TAB_VILLAGE: return JSON.stringify([_workshop.state.get("travel_mode", "walk"), _workshop.vigor_level(), _workshop.state.has("rest"), _workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
+		TAB_VILLAGE: return JSON.stringify([_workshop.state.get("guide_company", false), _workshop.state.get("travel_mode", "walk"), _workshop.vigor_level(), _workshop.state.has("rest"), _workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
 	return str(_active_tab)
 
 func _render_expedition_notebook(state: Dictionary) -> void:
@@ -1497,6 +1497,8 @@ func _render_village(village: Dictionary, inventory: Dictionary, gold: float) ->
 	if village.is_empty():
 		return
 	if _workshop.world.seeded.get("size") == 1024:
+		var joined: bool = _workshop.state.get("guide_company", false)
+		_add_row("마을 길잡이", "낮에는 광장, 저녁에는 공방 앞에서 만나요.", "헤어지기" if joined else "동행", "set_guide_company", "leave" if joined else "join")
 		var mounted: bool = _workshop.state.get("travel_mode") == "horse"
 		_add_row("마구간", "지상 길에서 말을 타고 이동해요.", "내리기" if mounted else "타기", "change_travel", "walk" if mounted else "horse")
 	var vigor: int = _workshop.vigor_level()
@@ -1517,6 +1519,8 @@ func _render_village(village: Dictionary, inventory: Dictionary, gold: float) ->
 		_add_row("손발전기", "저장한 전력 %d" % int(life.get("charge", 0)), "돌리기", "village_activity", "generate")
 	if _workshop.state.completed_research.get("previewHeatCooker", false):
 		_add_row("축열 조리기", "허브 1개와 전력 1 사용 · 허브차 %d잔" % int(life.get("tea", 0)), "우리기", "village_activity", "heat_cook", life.get("charge", 0) > 0 and life.get("herbs", 0) > 0)
+	if life.get("stops", {}).get("canyon", false):
+		_add_row("협곡 운반소", "조리한 생선 1개 보내기 · 수령 대기 %d개" % int(life.get("freight", 0)), "보내기", "village_activity", "freight", life.get("meal", 0) > 0)
 	var fish := int(life.get("fish", 0))
 	_add_row("연못 낚시", "잡은 물고기 %d마리" % fish, "낚기", "village_activity", "fish")
 	_add_row("생선구이", "물고기 1마리 사용 · 완성한 요리 %d개" % int(life.get("meal", 0)), "요리", "village_activity", "cook", fish > 0)
