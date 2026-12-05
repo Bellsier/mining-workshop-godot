@@ -138,7 +138,7 @@ func _fill_seeded_near(at: Vector2) -> void:
 	for cy in range(int(floor((at.y - 10) / 8.0)), int(floor((at.y + 10) / 8.0)) + 1):
 		for cx in range(int(floor((at.x - 10) / 8.0)), int(floor((at.x + 10) / 8.0)) + 1):
 			var key := Vector2i(cx, cy)
-			if _filled_chunks.has(key) or cx < -4 or cx > 3 or cy < -4 or cy > 3:
+			if _filled_chunks.has(key) or not state.chunk_bounds().has_point(key):
 				continue
 			_filled_chunks[key] = true
 			var r := Rect2i(cx * 32, cy * 32, 32, 32)

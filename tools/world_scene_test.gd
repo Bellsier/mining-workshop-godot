@@ -32,5 +32,22 @@ func _run() -> void:
 		printerr("WORLD SCENE FAIL visited chunk lost after terrain refresh: ", before, " -> ", after)
 		quit(1)
 	else:
+		# Exercise the larger extent in the actual scene without writing a new save format.
+		map.state.seeded["size"] = 1024
+		map._fill_seeded_near(Vector2(119, 119))
+		if map.state.map_rect() != Rect2(-128, -128, 256, 256) or map.ground.get_cell_source_id(Vector2i(476, 476)) == -1:
+			printerr("WORLD SCENE FAIL outer 1024 terrain")
+			quit(1)
+			return
+		if not map.state.chunk_at(16, 16).is_empty():
+			printerr("WORLD SCENE FAIL exclusive 1024 boundary")
+			quit(1)
+			return
+		map._fill_seeded_near(Vector2.ZERO)
+		if map.ground.get_cell_source_id(Vector2i(476, 476)) != -1:
+			printerr("WORLD SCENE FAIL distant 1024 cell retained")
+			quit(1)
+			return
+		map.state.seeded["size"] = 256
 		print("WORLD SCENE PASS")
 		quit(0)

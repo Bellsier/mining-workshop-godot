@@ -232,7 +232,8 @@ func is_seeded() -> bool:
 ## The drawn world in units: legacy -12..12, seeded -32..32.
 func map_rect() -> Rect2:
 	if is_seeded():
-		return Rect2(-32, -32, 64, 64)
+		var side := float(seeded["size"]) / WorldTerrain.TILES_PER_UNIT
+		return Rect2(-side / 2, -side / 2, side, side)
 	var b := WorldData.world()
 	var e := WorldTerrain.EDGE_UNITS
 	return Rect2(b.BOUNDS_MIN_X - e, b.BOUNDS_MIN_Y - e, b.BOUNDS_MAX_X - b.BOUNDS_MIN_X + 2 * e, b.BOUNDS_MAX_Y - b.BOUNDS_MIN_Y + 2 * e)
@@ -259,8 +260,12 @@ func tile_type(tx: int, ty: int) -> int:
 			return chunk.tiles[(ty - cy * 32) * 32 + tx - cx * 32]
 	return WorldTerrain.tile_at(x, y, tunnel_unlocked, Vector2(base))
 
+func chunk_bounds() -> Rect2i:
+	var side := int(seeded["size"]) / ChunkGen.CHUNK_TILES
+	return Rect2i(-side / 2, -side / 2, side, side)
+
 func chunk_at(cx: int, cy: int) -> Dictionary:
-	if not is_seeded() or cx < CHUNK_MIN or cx > CHUNK_MAX or cy < CHUNK_MIN or cy > CHUNK_MAX:
+	if not is_seeded() or not chunk_bounds().has_point(Vector2i(cx, cy)):
 		return {}
 	var key := Vector2i(cx, cy)
 	if not _chunks.has(key):
@@ -272,8 +277,9 @@ func chunk_at(cx: int, cy: int) -> Dictionary:
 func ensure_area(rect: Rect2) -> void:
 	if not is_seeded():
 		return
-	for cy in range(maxi(CHUNK_MIN, int(floor(rect.position.y / CHUNK_UNITS))), mini(CHUNK_MAX, int(floor(rect.end.y / CHUNK_UNITS))) + 1):
-		for cx in range(maxi(CHUNK_MIN, int(floor(rect.position.x / CHUNK_UNITS))), mini(CHUNK_MAX, int(floor(rect.end.x / CHUNK_UNITS))) + 1):
+	var bounds := chunk_bounds()
+	for cy in range(maxi(bounds.position.y, int(floor(rect.position.y / CHUNK_UNITS))), mini(bounds.end.y - 1, int(floor(rect.end.y / CHUNK_UNITS))) + 1):
+		for cx in range(maxi(bounds.position.x, int(floor(rect.position.x / CHUNK_UNITS))), mini(bounds.end.x - 1, int(floor(rect.end.x / CHUNK_UNITS))) + 1):
 			_materialize(cx, cy)
 
 func _materialize(cx: int, cy: int) -> void:
