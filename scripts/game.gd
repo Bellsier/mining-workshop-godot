@@ -183,7 +183,7 @@ func workshop_is_open() -> bool:
 	return _hud != null and _hud.is_workshop_open()
 
 func world_input_blocked() -> bool:
-	return workshop_is_open() or (is_instance_valid(workshop) and workshop.input_frozen())
+	return workshop_is_open() or (is_instance_valid(workshop) and (workshop.input_frozen() or workshop.state.has("rest")))
 
 func _notification(what: int) -> void:
 	if is_instance_valid(workshop) and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:

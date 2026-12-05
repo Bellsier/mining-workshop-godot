@@ -65,5 +65,16 @@ func _run() -> void:
 			printerr("Sleep recovery failed ", sample)
 			quit(1)
 			return
+	if workshop.vigor_level() != 2:
+		quit(1)
+		return
+	workshop._process(450)
+	if workshop.vigor_level() != 1:
+		quit(1)
+		return
+	workshop._process(450)
+	if workshop.vigor_level() != 0:
+		quit(1)
+		return
 	print("ACTIVE CALENDAR PASS")
 	quit()

@@ -9,7 +9,9 @@ var facing := "down"
 func _physics_process(_delta: float) -> void:
 	var game := get_node("/root/Game")
 	var dir := Vector2.ZERO if game.world_input_blocked() else Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = dir * speed
+	var vigor: int = game.workshop.vigor_level() if is_instance_valid(game.workshop) else 0
+	var multiplier := 1.05 if vigor == 2 else (1.02 if vigor == 1 else 1.0)
+	velocity = dir * speed * multiplier
 	move_and_slide()
 	if dir.length() > 0.01:
 		# Four directions: the larger axis decides which way the character faces.

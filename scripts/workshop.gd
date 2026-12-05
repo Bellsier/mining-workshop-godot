@@ -905,6 +905,11 @@ func begin_rest(choice: String) -> bool:
 	changed.emit()
 	return true
 
+## Prototype thresholds: a three-hour rest grants light vigor, six hours grants full vigor.
+func vigor_level() -> int:
+	var seconds := float(state.get("vigor_until", 0)) - float(state.get("active_seconds", 0))
+	return 2 if seconds > 450.0 else (1 if seconds > 0.0 else 0)
+
 func _rest_delta(delta: float) -> float:
 	if not state.has("rest"):
 		return delta
@@ -915,6 +920,9 @@ func _rest_delta(delta: float) -> float:
 		var hours := float(rest.hours)
 		var recovery := 60 if hours >= 6 else (25 if hours >= 3 else (10 if hours >= 1 else 0))
 		state["health_percent"] = mini(100, int(state.get("health_percent", 100)) + recovery)
+		if hours >= 3.0:
+			var active_at_wake := float(state.active_seconds) + _calendar_fraction + accelerated
+			state["vigor_until"] = floori(active_at_wake) + (900 if hours >= 6.0 else 450)
 		state.erase("rest")
 		changed.emit()
 	_mark_dirty(false, true)
@@ -2061,7 +2069,7 @@ func _valid_save_state(imported: Dictionary) -> bool:
 	var life: Variant = imported.get("village_life", {})
 	if not life is Dictionary or not _is_count(life.get("fish", 0)) or not _is_count(life.get("meal", 0)) or not _is_count(life.get("harvest_at", 0)) or not _is_count(life.get("herbs", 0)):
 		return false
-	for key in ["tickets", "hq_level", "craft_facility", "active_seconds"]:
+	for key in ["tickets", "hq_level", "craft_facility", "active_seconds", "vigor_until"]:
 		if imported.has(key) and not _is_count(imported[key]):
 			return false
 	var legacy: Dictionary = _dictionary(imported.get("legacy_web_save"))
