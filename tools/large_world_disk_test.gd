@@ -12,6 +12,9 @@ func _run() -> void:
 		printerr("Requires an empty isolated data directory")
 		quit(1)
 		return
+	var primary := FileAccess.open(Workshop.Save.SAVE_PATH, FileAccess.WRITE)
+	primary.store_string("protected test sentinel")
+	primary.close()
 	var workshop := Workshop.new()
 	workshop.persistence_enabled = true
 	root.add_child(workshop)
@@ -89,5 +92,6 @@ func _run() -> void:
 	var before: float = workshop.state.inventory.get(outer_resource, 0)
 	workshop._tick()
 	ok = ok and before > 0 and workshop.state.inventory.get(outer_resource, 0) > before
+	ok = ok and FileAccess.get_file_as_string(Workshop.Save.SAVE_PATH) == "protected test sentinel"
 	print("LARGE WORLD DISK ", "PASS" if ok else "FAIL")
 	quit(0 if ok else 1)

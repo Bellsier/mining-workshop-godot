@@ -971,7 +971,7 @@ func _panel_key(state: Dictionary, inventory: Dictionary, recipes: Array, gold: 
 			return JSON.stringify([visible_quantities, automation, completed, remaining, huts, state.get("huts", {}).get("plan", {}), state.get("huts", {}).get("block", ""), state.get("upgrades", []), floorf(gold)])
 		TAB_SELL: return JSON.stringify([shown_quantities, automation, gold])
 		TAB_RESEARCH: return JSON.stringify([state.get("tunnel", {}), visible_quantities, completed, floorf(gold)])
-		TAB_VILLAGE: return JSON.stringify([_workshop.vigor_level(), _workshop.state.has("rest"), _workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
+		TAB_VILLAGE: return JSON.stringify([_workshop.state.get("travel_mode", "walk"), _workshop.vigor_level(), _workshop.state.has("rest"), _workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
 	return str(_active_tab)
 
 func _render_expedition_notebook(state: Dictionary) -> void:
@@ -1496,6 +1496,9 @@ func _render_upgrades(upgrades: Array, inventory: Dictionary, gold: float) -> vo
 func _render_village(village: Dictionary, inventory: Dictionary, gold: float) -> void:
 	if village.is_empty():
 		return
+	if _workshop.world.seeded.get("size") == 1024:
+		var mounted: bool = _workshop.state.get("travel_mode") == "horse"
+		_add_row("마구간", "지상 길에서 말을 타고 이동해요.", "내리기" if mounted else "타기", "change_travel", "walk" if mounted else "horse")
 	var vigor: int = _workshop.vigor_level()
 	var status := " · 활력 충분함" if vigor == 2 else (" · 활력 가벼움" if vigor == 1 else "")
 	_add_row("마을 달력", _workshop.calendar_caption() + status)

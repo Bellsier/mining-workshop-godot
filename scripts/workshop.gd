@@ -123,7 +123,7 @@ func _load_initial_state(saved: Dictionary, present: bool) -> void:
 	_dirty_gameplay = false
 	_dirty_shown = false
 	if present and not _valid_save_state(saved):
-		_protect(Save.read_raw(), "", ProjectSettings.globalize_path(Save.SAVE_PATH))
+		_protect(Save.read_raw(), "", ProjectSettings.globalize_path(Save.active_path()))
 		_restore({})
 		return
 	_save_blocked = false
@@ -1019,6 +1019,14 @@ const PREVIEW_STUDIES := {
 	"previewHeatCooker": {"name": "융합 · 축열 조리", "requires": ["previewDynamo"]},
 	"previewArchiveLens": {"name": "기록 렌즈 조립", "requires": ["previewDynamo"]},
 }
+
+func change_travel(mode: String) -> bool:
+	if world.seeded.get("size") != World.LARGE_SEEDED_SIZE or input_frozen() or state.has("rest"):
+		return false
+	if mode not in ["walk", "horse"] or mode == state.get("travel_mode", "walk"):
+		return false
+	state["travel_mode"] = mode
+	return _updated("말에서 내렸어요." if mode == "walk" else "말을 탔어요.")
 
 func set_compass_goal(zone: String) -> void:
 	if zone.is_empty():
@@ -2147,6 +2155,8 @@ func _valid_save_state(imported: Dictionary) -> bool:
 			return false
 	# NaN and infinity never enter the game (the JSON reader already refuses them in text).
 	if not _finite_numbers(imported, 0):
+		return false
+	if imported.has("travel_mode") and imported.travel_mode not in ["walk", "horse"]:
 		return false
 	if imported.has("hut_plan"):
 		var plan: Variant = imported.hut_plan

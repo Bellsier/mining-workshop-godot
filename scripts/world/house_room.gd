@@ -73,14 +73,19 @@ func leave() -> void:
 
 func context_at(point: Vector2) -> String:
 	var at := point / UNIT
+	for furniture: Dictionary in H.FURNITURE:
+		if furniture.key in ["bed", "stove"] and at.distance_to(Vector2(furniture.x, furniture.y)) <= 1.1:
+			return "home:" + str(furniture.key)
 	return "homeDoor:door" if at.distance_to(Vector2(H.DOOR.x, H.ROOM.h)) <= 0.8 else ""
 
 
 func action_label(id: String) -> String:
-	return "밖으로 나가기" if id == "homeDoor:door" else ""
+	return {"home:bed": "수면 시간 선택", "home:stove": "요리하기", "homeDoor:door": "밖으로 나가기"}.get(id, "")
 
 
 func interact(id: String) -> String:
+	if id in ["home:bed", "home:stove"]:
+		return "village"
 	if id == "homeDoor:door":
 		leave()
 	return ""

@@ -23,17 +23,27 @@ static var _base64: RegEx
 static var _known_good_sha256 := ""
 
 
+## Desktop preview slots keep all atomic-write and recovery siblings under the same basename.
+static func active_path() -> String:
+	var args := OS.get_cmdline_user_args()
+	if OS.has_feature("web") or not args.has("--world-1024"):
+		return SAVE_PATH
+	for index in range(2, 4):
+		if args.has("--preview-slot=%d" % index):
+			return "user://workshop_preview_%d.json" % index
+	return "user://workshop_preview_1.json"
+
 static func has_file() -> bool:
-	return FileAccess.file_exists(_existing_path(SAVE_PATH))
+	return FileAccess.file_exists(_existing_path(active_path()))
 
 
 static func load_game() -> Dictionary:
-	return _load_game(_existing_path(SAVE_PATH))
+	return _load_game(_existing_path(active_path()))
 
 
 ## The save file's text exactly as stored (the one load_game reads), for exporting a protected save.
 static func read_raw() -> String:
-	var path := _existing_path(SAVE_PATH)
+	var path := _existing_path(active_path())
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 
 
@@ -43,15 +53,15 @@ static func set_aside_protected() -> Array[String]:
 	var kept: Array[String] = []
 	var stamp := "%d-%s" % [int(Time.get_unix_time_from_system()), Crypto.new().generate_random_bytes(3).hex_encode()]
 	_save_lock.lock()
-	for path: String in [SAVE_PATH, SAVE_PATH + ".previous"]:
+	for path: String in [active_path(), active_path() + ".previous"]:
 		if not FileAccess.file_exists(path):
 			continue
-		var target := "%s.protected-%s%s.json" % [SAVE_PATH.get_basename(), stamp, "" if path == SAVE_PATH else "-previous"]
+		var target := "%s.protected-%s%s.json" % [active_path().get_basename(), stamp, "" if path == active_path() else "-previous"]
 		var result := DirAccess.rename_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(target))
 		if result != OK:
 			# Put back what was already moved; the protected files stay exactly where they were.
 			for index in range(kept.size() - 1, -1, -1):
-				var original := SAVE_PATH if index == 0 and not kept[index].ends_with("-previous.json") else SAVE_PATH + ".previous"
+				var original := active_path() if index == 0 and not kept[index].ends_with("-previous.json") else active_path() + ".previous"
 				DirAccess.rename_absolute(ProjectSettings.globalize_path(kept[index]), ProjectSettings.globalize_path(original))
 			_save_lock.unlock()
 			return [] as Array[String]
@@ -66,7 +76,7 @@ static func save_game(state: Dictionary) -> Error:
 	if text.is_empty():
 		return ERR_INVALID_DATA
 	_save_lock.lock()
-	var result := _write_game(text, SAVE_PATH)
+	var result := _write_game(text, active_path())
 	_save_lock.unlock()
 	return result
 
@@ -280,7 +290,7 @@ static func _load_game(path: String) -> Dictionary:
 		return {}
 	var bytes := FileAccess.get_file_as_bytes(path)
 	var state := parse_game(bytes.get_string_from_utf8())
-	if path == SAVE_PATH and not state.is_empty():
+	if path == active_path() and not state.is_empty():
 		_known_good_sha256 = sha256_hex(bytes)
 	return state
 
@@ -293,7 +303,7 @@ static func _write_game(text: String, path: String) -> Error:
 	# Corrupt or newer saves require explicit recovery. Autosave must keep the file intact.
 	var existing_path := _existing_path(path)
 	if FileAccess.file_exists(existing_path):
-		var ours := existing_path == SAVE_PATH and not _known_good_sha256.is_empty() \
+		var ours := existing_path == active_path() and not _known_good_sha256.is_empty() \
 			and sha256_hex(FileAccess.get_file_as_bytes(existing_path)) == _known_good_sha256
 		if not ours and _load_game(existing_path).is_empty():
 			return ERR_FILE_UNRECOGNIZED
@@ -321,7 +331,7 @@ static func _write_game(text: String, path: String) -> Error:
 		result = DirAccess.rename_absolute(absolute_temporary_path, absolute_path)
 	if result != OK:
 		DirAccess.remove_absolute(absolute_temporary_path)
-	elif path == SAVE_PATH:
+	elif path == active_path():
 		_known_good_sha256 = sha256_hex(text.to_utf8_buffer())
 	return result
 
