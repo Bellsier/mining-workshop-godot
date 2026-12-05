@@ -48,6 +48,11 @@ func _run() -> void:
 			printerr("WORLD SCENE FAIL distant 1024 cell retained")
 			quit(1)
 			return
+		# A grid path well outside the legacy 256 extent must be traversable.
+		if map.state.tile_type(464, 476) != 0 or map.state.tile_type(511, 476) != 4:
+			printerr("WORLD SCENE FAIL outer path or perimeter collision")
+			quit(1)
+			return
 		var serialized: Dictionary = map.state.to_dict()
 		serialized["workshops"] = [{"id": "outer", "x": -127, "y": 119, "level": 1}]
 		serialized["torches"] = [{"x": 126.5, "y": -126.75}, {"x": 128, "y": 0}]

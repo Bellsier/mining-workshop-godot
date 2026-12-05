@@ -63,7 +63,8 @@ static func mine_candidate(context: Dictionary, gx: int, gy: int) -> Dictionary:
 	var seed_value := int(context.seed)
 	var tx := gx * 8 + 4
 	var ty := gy * 8 + 4
-	if maxi(absi(tx), absi(ty)) < 60 or absi(tx) > 120 or absi(ty) > 120:
+	var limit := int(context.get("size", 256)) / 2 - 8
+	if maxi(absi(tx), absi(ty)) < 60 or absi(tx) > limit or absi(ty) > limit:
 		return {}
 	if Vector2(tx - 64, ty).length() < 12.0 or chunk_hash(seed_value, gx, gy, 2) >= 0x40000000:
 		return {}
@@ -103,7 +104,8 @@ static func clear_tile(context: Dictionary, tx: int, ty: int) -> bool:
 ## Tile type at an absolute quarter-unit tile.
 static func sample_tile(context: Dictionary, tx: int, ty: int) -> int:
 	var d := maxf(absf(tx + 0.5), absf(ty + 0.5))
-	if tx < -127 or tx >= 127 or ty < -127 or ty >= 127 or d < 56.0:
+	var edge := int(context.get("size", 256)) / 2 - 1
+	if tx < -edge or tx >= edge or ty < -edge or ty >= edge or d < 56.0:
 		return 4
 	if clear_tile(context, tx, ty):
 		return 0
