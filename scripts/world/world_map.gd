@@ -38,6 +38,7 @@ var player: CharacterBody2D
 var _bodies: Node2D
 var _bodied := {}
 var _filled_chunks := {}
+var _stream_window := Rect2i()
 var _region_label: Label
 var _toast: Label
 var _toast_left := 0.0
@@ -122,10 +123,14 @@ func _fill_tiles(r: Rect2i) -> void:
 func _fill_seeded_near(at: Vector2) -> void:
 	if not state.is_seeded():
 		return
-	state.ensure_area(Rect2(at - Vector2(10, 10), Vector2(20, 20)))
+
 	var first := Vector2i(((at - Vector2(10, 10)) / 8.0).floor())
 	var last := Vector2i(((at + Vector2(10, 10)) / 8.0).floor())
 	var visible := Rect2i(first, last - first + Vector2i.ONE)
+	if visible == _stream_window:
+		return
+	_stream_window = visible
+	state.ensure_area(Rect2(at - Vector2(10, 10), Vector2(20, 20)))
 	for key: Vector2i in _filled_chunks.keys():
 		if visible.has_point(key):
 			continue
@@ -637,6 +642,7 @@ func _on_tunnel_opened(_added: Array) -> void:
 func _refresh_terrain() -> void:
 	ground.clear()
 	_filled_chunks.clear()
+	_stream_window = Rect2i()
 	_fill_legacy()
 	if is_instance_valid(player):
 		_fill_seeded_near(to_units(player.position))

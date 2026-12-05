@@ -128,7 +128,12 @@ func _load_initial_state(saved: Dictionary, present: bool) -> void:
 		return
 	_save_blocked = false
 	_save_error = OK
-	_restore(saved)
+	if not present and OS.get_cmdline_user_args().has("--world-1024"):
+		var preview := World.new_game(-1, true)
+		preview.seeded["size"] = World.LARGE_SEEDED_SIZE
+		_restore({"world": preview.to_dict()})
+	else:
+		_restore(saved)
 	if not present:
 		_dirty = persistence_enabled
 		_dirty_gameplay = persistence_enabled
