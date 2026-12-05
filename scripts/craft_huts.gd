@@ -107,7 +107,7 @@ static func max_count(data: Dictionary, research: Dictionary) -> int:
 ## the cabin nor door to door beside another hut, nor where the roads laid round the huts would cross a hut.
 ## `any_only` asks only whether any cell is free. Returns Vector2i, or null when there is none.
 static func build_spot(base: Vector2i, mines: Array, huts: Array, seeded := false, any_only := false,
-		world: RefCounted = null, village := {}) -> Variant:
+		world: RefCounted = null, village := {}, requested: Variant = null) -> Variant:
 	var taken := {Vector2i(base.x, base.y): true}
 	for m: Dictionary in mines:
 		taken[Vector2i(int(m.x), int(m.y))] = true
@@ -125,6 +125,8 @@ static func build_spot(base: Vector2i, mines: Array, huts: Array, seeded := fals
 						continue
 					var x := base.x + dx
 					var y := base.y + dy
+					if requested != null and requested != Vector2i(x, y):
+						continue
 					if not is_valid_cell(x, "x", seeded, tile_count) or not is_valid_cell(y, "y", seeded, tile_count):
 						continue
 					if not WorldTerrain.is_cell_open_for_mines(x, y) or taken.has(Vector2i(x, y)):

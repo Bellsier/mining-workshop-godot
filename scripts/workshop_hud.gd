@@ -967,7 +967,7 @@ func _panel_key(state: Dictionary, inventory: Dictionary, recipes: Array, gold: 
 				# Seconds left in tenths, like the web hut card; the rest only when it changes.
 				var upgrade_gold := float(hut.get("upgrade", {}).get("gold", INF))
 				huts.append([hut.id, hut.level, hut.recipe, hut.auto, hut.status, ceili(float(hut.progress) * 10.0), gold >= upgrade_gold])
-			return JSON.stringify([visible_quantities, automation, completed, remaining, huts, state.get("huts", {}).get("block", ""), state.get("upgrades", []), floorf(gold)])
+			return JSON.stringify([visible_quantities, automation, completed, remaining, huts, state.get("huts", {}).get("plan", {}), state.get("huts", {}).get("block", ""), state.get("upgrades", []), floorf(gold)])
 		TAB_SELL: return JSON.stringify([shown_quantities, automation, gold])
 		TAB_RESEARCH: return JSON.stringify([state.get("tunnel", {}), visible_quantities, completed, floorf(gold)])
 		TAB_VILLAGE: return JSON.stringify([_workshop.vigor_level(), _workshop.state.has("rest"), _workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
@@ -1069,6 +1069,13 @@ func _render_huts(huts: Dictionary, recipes: Array, inventory: Dictionary, gold:
 		if block == "spot":
 			details += " · 공방 주변에 빈 자리가 없어요"
 		_add_row("제작소 짓기", details, "짓기", "build_hut", "build_hut", block.is_empty())
+		if _workshop.world.seeded.get("size") == 1024:
+			var plan: Dictionary = huts.get("plan", {})
+			if plan.is_empty():
+				_add_row("제작소 설계도", "자재는 시공할 때 사용해요.", "부지 표시", "plan_hut", "plan_hut")
+			else:
+				_add_row("제작소 설계도", "(%d, %d) · %s" % [plan.x, plan.y, details], "시공", "build_hut", "plan", block.is_empty())
+			_add_row("위치 지정 건축", "공방 주변에서 바라보는 칸 · " + details, "시공", "build_hut", "nearby", block.is_empty())
 	# web bottleneckHtml: which huts stand idle and what they lack
 	if not list.is_empty():
 		var idle: Array = huts.get("idle", [])

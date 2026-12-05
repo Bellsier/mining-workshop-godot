@@ -755,12 +755,36 @@ func _hut_spot_free() -> bool:
 	return _spot_free
 
 ## Builds the next hut on the first free cell round the workshop (web buildWorkshop).
-func build_hut(_id := "") -> bool:
+func plan_hut(_id := "") -> bool:
+	if input_frozen() or not state.completed_research.get("workshopBuild", false):
+		return false
+	var spot: Variant = CraftHuts.build_spot(world.base, world.mines, world.workshops, world.is_seeded(), false, world, state.village)
+	if spot == null:
+		return false
+	state["hut_plan"] = {"x": spot.x, "y": spot.y}
+	return _updated("설계도에 부지를 표시했어요.")
+
+func build_hut(mode := "") -> bool:
+	if input_frozen():
+		return false
 	var block := hut_build_block()
 	if not block.is_empty():
 		return _reject({"research": "먼저 연구에서 \"제작소 건설\"을 마쳐 주세요.", "limit": "제작소를 더 지을 수 없어요.",
 			"cost": "제작소를 지을 비용이 부족해요.", "spot": "공방 주변에 제작소를 지을 빈 자리가 없어요."}[block])
-	var spot: Vector2i = CraftHuts.build_spot(world.base, world.mines, world.workshops, world.is_seeded(), false, world, state.village)
+	var requested: Variant = null
+	if mode == "plan":
+		var plan: Variant = state.get("hut_plan")
+		if not plan is Dictionary:
+			return false
+		requested = Vector2i(int(plan.x), int(plan.y))
+	elif mode == "nearby":
+		if not is_instance_valid(player) or get_tree().current_scene == null or get_tree().current_scene.scene_file_path != "res://scenes/world/world_map.tscn":
+			return _reject("공방 근처의 빈 땅에서 위치를 선택하세요.")
+		var facing: Vector2i = {"up": Vector2i.UP, "down": Vector2i.DOWN, "left": Vector2i.LEFT, "right": Vector2i.RIGHT}.get(player.get("facing"), Vector2i.DOWN)
+		requested = Vector2i((player.position / 64.0).round()) + facing
+	var spot: Variant = CraftHuts.build_spot(world.base, world.mines, world.workshops, world.is_seeded(), false, world, state.village, requested)
+	if spot == null:
+		return _reject("이 칸에는 지을 수 없어요. 시설·도로와 광맥을 피해 주세요.")
 	var count: int = world.workshops.size()
 	var taken := {}
 	for hut: Dictionary in world.workshops:
@@ -769,6 +793,8 @@ func build_hut(_id := "") -> bool:
 	world.workshops.append({"id": CraftHuts.new_id(taken), "x": spot.x, "y": spot.y, "level": 1,
 		"recipeKey": null, "auto": false, "progress": null})
 	_record_world()
+	if state.has("hut_plan") and Vector2i(state.hut_plan.x, state.hut_plan.y) == spot:
+		state.erase("hut_plan")
 	return _updated("제작소 건설 · (%d, %d)" % [spot.x, spot.y])
 
 ## Raises one hut a level: gold, and for the top levels some high-tier parts (web upgradeWorkshop).
@@ -887,7 +913,7 @@ func _huts_snapshot() -> Dictionary:
 		if item.status != "working":
 			idle.append({"number": item.number, "status": item.status, "recipe": item.recipe, "shortages": item.shortages})
 	return {"list": list, "max": CraftHuts.max_count(data, state.completed_research), "block": hut_build_block(),
-		"idle": idle, "missing": bottleneck_items().slice(0, 3),
+		"plan": state.get("hut_plan", {}), "idle": idle, "missing": bottleneck_items().slice(0, 3),
 		"cost": {"gold": CraftHuts.build_cost(data, count), "products": CraftHuts.build_products(data, count)}}
 
 func expedition_goals() -> Array:
@@ -2113,6 +2139,10 @@ func _valid_save_state(imported: Dictionary) -> bool:
 	# NaN and infinity never enter the game (the JSON reader already refuses them in text).
 	if not _finite_numbers(imported, 0):
 		return false
+	if imported.has("hut_plan"):
+		var plan: Variant = imported.hut_plan
+		if not plan is Dictionary or not CraftHuts.is_valid_cell(plan.get("x"), "x", true, World.LARGE_SEEDED_SIZE) or not CraftHuts.is_valid_cell(plan.get("y"), "y", true, World.LARGE_SEEDED_SIZE):
+			return false
 	if imported.has("historic_event") and imported.historic_event not in ["mirror", "pillar"]:
 		return false
 	if imported.has("rest"):

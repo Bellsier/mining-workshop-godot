@@ -25,6 +25,18 @@ func _run() -> void:
 			printerr("Missing frontier region ", zone)
 			quit(1)
 			return
+	workshop.state.completed_research["workshopBuild"] = true
+	workshop.state.gold = 100000.0
+	var starting_gold: float = workshop.state.gold
+	if not workshop.plan_hut() or workshop.state.gold != starting_gold or not workshop.build_hut("plan"):
+		printerr("Planned workshop could not be commissioned")
+		quit(1)
+		return
+	var after_build: float = workshop.state.gold
+	if after_build >= starting_gold or workshop.build_hut("plan") or workshop.state.gold != after_build:
+		printerr("A used blueprint charged twice")
+		quit(1)
+		return
 	var event: String = workshop.state.historic_event
 	if workshop.unlock("previewHeatCooker") or not workshop.unlock("previewDynamo") or not workshop.unlock("previewHeatCooker") or not workshop.unlock("previewArchiveLens"):
 		printerr("Fusion prerequisites failed")
