@@ -969,7 +969,7 @@ func _panel_key(state: Dictionary, inventory: Dictionary, recipes: Array, gold: 
 			return JSON.stringify([visible_quantities, automation, completed, remaining, huts, state.get("huts", {}).get("block", ""), state.get("upgrades", []), floorf(gold)])
 		TAB_SELL: return JSON.stringify([shown_quantities, automation, gold])
 		TAB_RESEARCH: return JSON.stringify([state.get("tunnel", {}), visible_quantities, completed, floorf(gold)])
-		TAB_VILLAGE: return JSON.stringify([visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
+		TAB_VILLAGE: return JSON.stringify([_workshop.calendar_caption(), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
 	return str(_active_tab)
 
 func _render_expedition_notebook(state: Dictionary) -> void:
@@ -1457,6 +1457,7 @@ func _render_upgrades(upgrades: Array, inventory: Dictionary, gold: float) -> vo
 func _render_village(village: Dictionary, inventory: Dictionary, gold: float) -> void:
 	if village.is_empty():
 		return
+	_add_row("마을 달력", _workshop.calendar_caption())
 	for facility: Dictionary in village.facilities:
 		var step: Dictionary = facility.step
 		if step.is_empty():

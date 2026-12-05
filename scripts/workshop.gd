@@ -54,6 +54,7 @@ var save_durability := ""
 ## Browser storage persistence: yes | no | unsupported | unknown | "" (not asked yet).
 var storage_persisted := ""
 var _tables: Dictionary = {}
+var _calendar_fraction := 0.0
 var _elapsed := 0.0
 var _save_elapsed := 0.0
 var _web_api: JavaScriptObject
@@ -446,6 +447,8 @@ func _restore(source: Dictionary, mark_changes := true) -> void:
 		"position": {}, "tunnel_open": false, "tunnel_remaining": 0.0, "last_pull": {}, "auto_line_logged": false,
 	}
 	state.merge(source, true)
+	state["active_seconds"] = _count(source.get("active_seconds"), 0)
+	_calendar_fraction = 0.0
 	# The original's ticket interval starts again at every page load; it is not carried in the save.
 	state.ticket_elapsed = 0.0
 	# An imported web save's parsed copy is rebuilt from its original bytes when it is not stored.
@@ -885,6 +888,19 @@ func _huts_snapshot() -> Dictionary:
 func expedition_goals() -> Array:
 	return Guidance.goals(world.tunnel_unlocked, not world.tunnel_contract.is_empty(), world.story, world.expedition)
 
+
+## Legacy saves start at spring day one. Only active scene time advances this clock.
+func calendar_caption() -> String:
+	var day := floori(float(state.active_seconds) / 900.0)
+	var year := floori(float(day) / 270.0) + 1
+	var within := day % 270
+	var seasons := ["봄", "여름", "가을", "겨울"]
+	var lengths := [68, 67, 68, 67]
+	for i in seasons.size():
+		if within < int(lengths[i]):
+			return "%d년 %s %d일" % [year, seasons[i], within + 1]
+		within -= int(lengths[i])
+	return ""
 
 func snapshot() -> Dictionary:
 	var recipes: Array = []
@@ -1723,6 +1739,7 @@ func _import(json_text: String, bytes: PackedByteArray, origin: String) -> bool:
 	return true
 
 func _prepare_replacement(source: Dictionary) -> Dictionary:
+	var old_fraction := _calendar_fraction
 	var old_state := state
 	var old_world := world
 	var old_village_key := _village_try_key
@@ -1730,6 +1747,7 @@ func _prepare_replacement(source: Dictionary) -> Dictionary:
 	_restore(source, false)
 	var candidate := state
 	state = old_state
+	_calendar_fraction = old_fraction
 	world = old_world
 	_village_try_key = old_village_key
 	World.set_current(world)
@@ -1886,6 +1904,15 @@ func _process(delta: float) -> void:
 	if input_frozen():
 		return
 	_record_position()
+	_calendar_fraction += delta
+	if _calendar_fraction >= 1.0:
+		var seconds := floori(_calendar_fraction)
+		_calendar_fraction -= seconds
+		var previous_day := floori(float(state.active_seconds) / 900.0)
+		state.active_seconds += seconds
+		_mark_dirty(false, true)
+		if floori(float(state.active_seconds) / 900.0) != previous_day:
+			changed.emit()
 	_elapsed += minf(delta, 0.5)
 	_save_elapsed += delta
 	var mutated := false
@@ -1958,7 +1985,7 @@ func _valid_save_state(imported: Dictionary) -> bool:
 	# NaN and infinity never enter the game (the JSON reader already refuses them in text).
 	if not _finite_numbers(imported, 0):
 		return false
-	for key in ["tickets", "hq_level", "craft_facility"]:
+	for key in ["tickets", "hq_level", "craft_facility", "active_seconds"]:
 		if imported.has(key) and not _is_count(imported[key]):
 			return false
 	var legacy: Dictionary = _dictionary(imported.get("legacy_web_save"))
