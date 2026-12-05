@@ -612,6 +612,7 @@ func _refresh(force := false) -> void:
 			if _notebook_region.is_empty():
 				_render_inventory(inventory)
 			_render_expedition_notebook(state)
+			_render_ore_reference()
 			if not _notebook_region.is_empty():
 				_render_inventory(inventory)
 			if not _log.is_empty():
@@ -992,6 +993,50 @@ func _render_expedition_notebook(state: Dictionary) -> void:
 	for note: Dictionary in notes:
 		_add_row(note.title, note.text)
 
+
+## Reference value per raw ore, Blueprint B.2.1 v0.8.
+const ORE_REFERENCE_VALUES := {
+	"석탄": 5,
+	"구리": 8,
+	"주석": 11,
+	"철": 15,
+	"녹옥석": 42,
+	"호박석": 102,
+	"생명의 결정": 972,
+	"은": 45,
+	"금": 110,
+	"티타늄": 320,
+	"늪철석": 40,
+	"독안개 결정": 120,
+	"월광석": 350,
+	"빙정석": 50,
+	"서리 은": 140,
+	"영구동토 결정": 1148,
+	"마정석": 74,
+	"자수정": 150,
+	"별빛 결정": 1348,
+	"흑요석": 62,
+	"화염석": 163,
+	"용암 결정": 1724,
+	"고대 합금석": 217,
+	"유물 결정": 431,
+	"에테르 광석": 1475,
+	"수정": 65,
+	"미스릴": 400,
+	"공허석": 1450,
+	"심연 결정": 1739,
+}
+var _reference_ore_index := 0
+
+func _render_ore_reference() -> void:
+	var selector := OptionButton.new()
+	selector.tooltip_text = "원광 1개 기준 가치"
+	for ore: String in ORE_REFERENCE_VALUES:
+		selector.add_item("%s · %d G" % [ore, ORE_REFERENCE_VALUES[ore]])
+	selector.select(_reference_ore_index)
+	selector.item_selected.connect(func(index: int): _reference_ore_index = index)
+	_rows.add_child(_label("원광 기준 가치", 12))
+	_rows.add_child(selector)
 
 func _render_inventory(inventory: Dictionary) -> void:
 	for key in inventory:
