@@ -889,6 +889,35 @@ func expedition_goals() -> Array:
 	return Guidance.goals(world.tunnel_unlocked, not world.tunnel_contract.is_empty(), world.story, world.expedition)
 
 
+## Optional village activities. Their stock is separate from traded goods.
+func village_activity(action: String) -> bool:
+	if input_frozen():
+		return false
+	var life: Dictionary = state.get("village_life", {}).duplicate()
+	match action:
+		"plant":
+			if life.has("harvest_at"):
+				return false
+			life["harvest_at"] = int(state.active_seconds) + 900
+		"harvest":
+			if not life.has("harvest_at") or state.active_seconds < life.harvest_at:
+				return false
+			life.erase("harvest_at")
+			life["herbs"] = int(life.get("herbs", 0)) + 1
+		"fish":
+			life["fish"] = int(life.get("fish", 0)) + 1
+		"cook":
+			if int(life.get("fish", 0)) < 1:
+				return false
+			life["fish"] -= 1
+			life["meal"] = int(life.get("meal", 0)) + 1
+		_:
+			return false
+	state["village_life"] = life
+	_mark_dirty()
+	changed.emit()
+	return true
+
 ## Legacy saves start at spring day one. Only active scene time advances this clock.
 func calendar_caption() -> String:
 	var day := floori(float(state.active_seconds) / 900.0)
@@ -1909,9 +1938,11 @@ func _process(delta: float) -> void:
 		var seconds := floori(_calendar_fraction)
 		_calendar_fraction -= seconds
 		var previous_day := floori(float(state.active_seconds) / 900.0)
+		var harvest_at: float = state.get("village_life", {}).get("harvest_at", INF)
+		var crop_ripened: bool = state.active_seconds < harvest_at and state.active_seconds + seconds >= harvest_at
 		state.active_seconds += seconds
 		_mark_dirty(false, true)
-		if floori(float(state.active_seconds) / 900.0) != previous_day:
+		if crop_ripened or floori(float(state.active_seconds) / 900.0) != previous_day:
 			changed.emit()
 	_elapsed += minf(delta, 0.5)
 	_save_elapsed += delta
@@ -1984,6 +2015,9 @@ func _valid_save_state(imported: Dictionary) -> bool:
 			return false
 	# NaN and infinity never enter the game (the JSON reader already refuses them in text).
 	if not _finite_numbers(imported, 0):
+		return false
+	var life: Variant = imported.get("village_life", {})
+	if not life is Dictionary or not _is_count(life.get("fish", 0)) or not _is_count(life.get("meal", 0)) or not _is_count(life.get("harvest_at", 0)) or not _is_count(life.get("herbs", 0)):
 		return false
 	for key in ["tickets", "hq_level", "craft_facility", "active_seconds"]:
 		if imported.has(key) and not _is_count(imported[key]):

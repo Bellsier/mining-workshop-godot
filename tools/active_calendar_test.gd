@@ -28,5 +28,26 @@ func _run() -> void:
 	if workshop.calendar_caption() != "1년 봄 2일":
 		quit(1)
 		return
+	if workshop.village_activity("cook") or not workshop.village_activity("fish") or not workshop.village_activity("cook"):
+		printerr("Village recipe input failed")
+		quit(1)
+		return
+	saved = preload("res://scripts/workshop_save.gd").parse_game(workshop.export_save())
+	workshop._restore(saved)
+	if workshop.state.village_life.get("fish") != 0 or workshop.state.village_life.get("meal") != 1 or workshop.village_activity("cook"):
+		printerr("Village activity stock did not survive reload")
+		quit(1)
+		return
+	if not workshop.village_activity("plant") or workshop.village_activity("plant") or workshop.village_activity("harvest"):
+		printerr("Garden accepted an occupied plot or an early harvest")
+		quit(1)
+		return
+	saved = preload("res://scripts/workshop_save.gd").parse_game(workshop.export_save())
+	workshop._restore(saved)
+	workshop._process(900)
+	if not workshop.village_activity("harvest") or workshop.village_activity("harvest") or workshop.state.village_life.herbs != 1:
+		printerr("Garden harvest failed across reload")
+		quit(1)
+		return
 	print("ACTIVE CALENDAR PASS")
 	quit()
