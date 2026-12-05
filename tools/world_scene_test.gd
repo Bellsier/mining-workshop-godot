@@ -48,6 +48,14 @@ func _run() -> void:
 			printerr("WORLD SCENE FAIL distant 1024 cell retained")
 			quit(1)
 			return
+		var serialized: Dictionary = map.state.to_dict()
+		serialized["workshops"] = [{"id": "outer", "x": -127, "y": 119, "level": 1}]
+		serialized["torches"] = [{"x": 126.5, "y": -126.75}, {"x": 128, "y": 0}]
+		var restored = World.from_dict(JSON.parse_string(JSON.stringify(serialized)))
+		if restored.seeded["size"] != 1024 or restored.workshops[0].x != -127 or restored.workshops[0].y != 119 or restored.torches != [{"x": 126.5, "y": -126.75}]:
+			printerr("WORLD SCENE FAIL outer objects changed on reload")
+			quit(1)
+			return
 		map.state.seeded["size"] = 256
 		print("WORLD SCENE PASS")
 		quit(0)

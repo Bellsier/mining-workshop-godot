@@ -22,7 +22,7 @@ const SELF_PATH := "res://scripts/world/world_state.gd"
 
 const META_KEY := "mining_world_state"
 const SEEDED_SIZE := 256
-const SEEDED_EDGE := 31.75
+const LARGE_SEEDED_SIZE := 1024
 const LEGACY_EDGE := 12.0
 const CHUNK_UNITS := 8
 const CHUNK_MIN := -4
@@ -146,7 +146,7 @@ func seed_site(site: String, seeds: Array) -> Array:
 		var y := base.y + int(seed.y)
 		if mines.any(func(m: Dictionary) -> bool: return int(m.x) == x and int(m.y) == y):
 			continue
-		if not CraftHuts.is_valid_cell(x, "x", is_seeded()) or not CraftHuts.is_valid_cell(y, "y", is_seeded()):
+		if not CraftHuts.is_valid_cell(x, "x", is_seeded(), int(seeded.get("size", SEEDED_SIZE))) or not CraftHuts.is_valid_cell(y, "y", is_seeded(), int(seeded.get("size", SEEDED_SIZE))):
 			continue
 		var id := "mine_%s_%s" % [site, seed.resource]
 		if not mine_by_id(id).is_empty():
@@ -345,7 +345,7 @@ func to_dict() -> Dictionary:
 static func seeded_context(d: Dictionary) -> Dictionary:
 	var size: Variant = d.get("size")
 	var version: Variant = d.get("generatorVersion", 2)
-	if not (size is int or size is float) or size != SEEDED_SIZE:
+	if not (size is int or size is float) or (size != SEEDED_SIZE and size != LARGE_SEEDED_SIZE):
 		return {}
 	if not (version is int or version is float) or (version != 1 and version != 2):
 		return {}
@@ -392,15 +392,15 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	s.tunnel_unlocked = d.get("tunnelUnlocked", false) == true
 	var context := seeded_context(d)
 	if not context.is_empty():
-		s.seeded = {"seed": int(context.seed), "size": SEEDED_SIZE, "generatorVersion": context.generatorVersion,
+		s.seeded = {"seed": int(context.seed), "size": int(d["size"]), "generatorVersion": context.generatorVersion,
 			"chunkEditsVersion": 1, "chunkEdits": (d.get("chunkEdits", {}) as Dictionary).duplicate(true)}
-	s.workshops = CraftHuts.sanitize(d.get("workshops", []), _recipe_table(), s.is_seeded())
-	s.torches = sanitize_torches(d.get("torches", []), s.is_seeded())
+	s.workshops = CraftHuts.sanitize(d.get("workshops", []), _recipe_table(), s.is_seeded(), int(s.seeded.get("size", SEEDED_SIZE)))
+	s.torches = sanitize_torches(d.get("torches", []), s.is_seeded(), int(s.seeded.get("size", SEEDED_SIZE)))
 	s.tunnel_contract = {} if s.tunnel_unlocked else sanitize_contract(d.get("tunnelContract"))
 	return s
 
 ## web sanitizeTorches: finite points inside the world, at most TORCH.MAX, kept exactly as saved.
-static func sanitize_torches(raw: Variant, seeded := false) -> Array:
+static func sanitize_torches(raw: Variant, seeded := false, tile_count := SEEDED_SIZE) -> Array:
 	var out: Array = []
 	if not raw is Array:
 		return out
@@ -412,7 +412,7 @@ static func sanitize_torches(raw: Variant, seeded := false) -> Array:
 			continue
 		var x := float(t.x)
 		var y := float(t.y)
-		if WorldTerrain.in_bounds(x, y) or (seeded and absf(x) < SEEDED_EDGE and absf(y) < SEEDED_EDGE):
+		if WorldTerrain.in_bounds(x, y) or (seeded and absf(x) < tile_count / 8.0 - 0.25 and absf(y) < tile_count / 8.0 - 0.25):
 			out.append({"x": x, "y": y})
 	return out
 

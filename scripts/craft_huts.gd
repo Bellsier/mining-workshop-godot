@@ -23,7 +23,7 @@ const TWO_53 := 9007199254740992.0
 ## The huts of a saved world, cleaned like the web sanitizeWorkshops: entries that are not objects are
 ## dropped, a bad cell becomes 0, a bad level 1, an unknown recipe null, a non-boolean auto false, a progress
 ## that is not a positive number null, and a missing or repeated id is replaced by a new one.
-static func sanitize(raw: Variant, recipes: Dictionary, seeded := false) -> Array:
+static func sanitize(raw: Variant, recipes: Dictionary, seeded := false, tile_count := 256) -> Array:
 	var huts: Array = []
 	if not raw is Array:
 		return huts
@@ -34,8 +34,8 @@ static func sanitize(raw: Variant, recipes: Dictionary, seeded := false) -> Arra
 		var recipe: Variant = w.get("recipeKey")
 		var progress: Variant = w.get("progress")
 		var hut := {
-			"x": int(w.x) if is_valid_cell(w.get("x"), "x", seeded) else 0,
-			"y": int(w.y) if is_valid_cell(w.get("y"), "y", seeded) else 0,
+			"x": int(w.x) if is_valid_cell(w.get("x"), "x", seeded, tile_count) else 0,
+			"y": int(w.y) if is_valid_cell(w.get("y"), "y", seeded, tile_count) else 0,
 			"level": int(w.level) if _is_whole(w.get("level")) and float(w.level) >= 1.0 else 1,
 			"recipeKey": recipe if recipe is String and recipes.has(recipe) else null,
 			"auto": w.get("auto") if w.get("auto") is bool else false,
@@ -58,12 +58,12 @@ static func sanitize(raw: Variant, recipes: Dictionary, seeded := false) -> Arra
 
 
 ## web isValidWorldX/Y: an integer inside the world bounds (the 256 test world: |v| <= 31).
-static func is_valid_cell(value: Variant, axis: String, seeded := false) -> bool:
+static func is_valid_cell(value: Variant, axis: String, seeded := false, tile_count := 256) -> bool:
 	if not _is_number(value) or floorf(float(value)) != float(value):
 		return false
 	var v := float(value)
 	if seeded:
-		return absf(v) <= SEEDED_EDGE
+		return absf(v) < tile_count / 8.0
 	var b := WorldData.world()
 	var low: float = b.BOUNDS_MIN_Y if axis == "y" else b.BOUNDS_MIN_X
 	var high: float = b.BOUNDS_MAX_Y if axis == "y" else b.BOUNDS_MAX_X
@@ -114,6 +114,7 @@ static func build_spot(base: Vector2i, mines: Array, huts: Array, seeded := fals
 	for w: Dictionary in huts:
 		taken[Vector2i(int(w.x), int(w.y))] = true
 	var V: Dictionary = VillageLayout.V()
+	var tile_count := int(world.seeded.get("size", 256)) if world != null and seeded else 256
 	var has_village := world != null and not village.is_empty()
 	var roads: Array = VillageLayout.roads(world, village) if has_village else []
 	for spaced: bool in ([false] if any_only else [true, false]):
@@ -124,7 +125,7 @@ static func build_spot(base: Vector2i, mines: Array, huts: Array, seeded := fals
 						continue
 					var x := base.x + dx
 					var y := base.y + dy
-					if not is_valid_cell(x, "x", seeded) or not is_valid_cell(y, "y", seeded):
+					if not is_valid_cell(x, "x", seeded, tile_count) or not is_valid_cell(y, "y", seeded, tile_count):
 						continue
 					if not WorldTerrain.is_cell_open_for_mines(x, y) or taken.has(Vector2i(x, y)):
 						continue

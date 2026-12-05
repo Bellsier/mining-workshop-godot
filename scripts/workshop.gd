@@ -513,8 +513,8 @@ func _restore(source: Dictionary, mark_changes := true) -> void:
 			world_data[key] = legacy_world[key]
 	world = World.from_dict(world_data) if world_data.has("mines") else World.new_game()
 	if not world_data.has("mines"):
-		world.workshops = CraftHuts.sanitize(world_data.get("workshops", []), _tables.recipes, world.is_seeded())
-		world.torches = World.sanitize_torches(world_data.get("torches", []), world.is_seeded())
+		world.workshops = CraftHuts.sanitize(world_data.get("workshops", []), _tables.recipes, world.is_seeded(), int(world.seeded.get("size", World.SEEDED_SIZE)))
+		world.torches = World.sanitize_torches(world_data.get("torches", []), world.is_seeded(), int(world.seeded.get("size", World.SEEDED_SIZE)))
 		world.tunnel_contract = {} if world.tunnel_unlocked else World.sanitize_contract(world_data.get("tunnelContract"))
 	# Builds before the wall-clock job counted the tunnel down in play time (tunnel_remaining): that job
 	# goes on from where it stood.
@@ -2148,7 +2148,7 @@ func _valid_world_header(value: Variant) -> bool:
 	var size: Variant = value.get("size")
 	if size != null and not (size is int or size is float):
 		return false
-	if size == World.SEEDED_SIZE and World.seeded_context(value).is_empty():
+	if (size == World.SEEDED_SIZE or size == World.LARGE_SEEDED_SIZE) and World.seeded_context(value).is_empty():
 		return false
 	return value.get("tunnelUnlocked", false) is bool
 
@@ -2156,9 +2156,9 @@ func _valid_legacy_world(value: Variant) -> bool:
 	if not _valid_world_header(value):
 		return false
 	var base: Dictionary = value.get("base", {})
-	var seeded: bool = value.get("size") == World.SEEDED_SIZE
+	var seeded: bool = not World.seeded_context(value).is_empty()
 	for axis in ["x", "y"]:
-		if base.has(axis) and not CraftHuts.is_valid_cell(base[axis], axis, seeded):
+		if base.has(axis) and not CraftHuts.is_valid_cell(base[axis], axis, seeded, int(value["size"]) if seeded else World.SEEDED_SIZE):
 			return false
 	if base.get("level", 1) < 1:
 		return false
@@ -2173,7 +2173,7 @@ func _valid_mine_shape(mine: Variant) -> bool:
 
 func _restore_legacy_mines(raw: Dictionary) -> Dictionary:
 	var restored := raw.duplicate()
-	var seeded: bool = raw.get("size") == World.SEEDED_SIZE
+	var seeded: bool = not World.seeded_context(raw).is_empty()
 	restored.mines = []
 	var mines: Variant = raw.get("mines")
 	if mines is Array:
@@ -2183,7 +2183,7 @@ func _restore_legacy_mines(raw: Dictionary) -> Dictionary:
 			var id: Variant = record.get("id")
 			if not id is String or id.is_empty() or id.begins_with("gen:v"):
 				continue
-			if not CraftHuts.is_valid_cell(record.get("x"), "x", seeded) or not CraftHuts.is_valid_cell(record.get("y"), "y", seeded):
+			if not CraftHuts.is_valid_cell(record.get("x"), "x", seeded, int(raw["size"]) if seeded else World.SEEDED_SIZE) or not CraftHuts.is_valid_cell(record.get("y"), "y", seeded, int(raw["size"]) if seeded else World.SEEDED_SIZE):
 				continue
 			var mine: Dictionary = record.duplicate()
 			var grade: Variant = mine.get("grade")
@@ -2210,7 +2210,7 @@ func _valid_world(value: Variant) -> bool:
 			return false
 		for axis in ["x", "y"]:
 			var v: Variant = m.get(axis)
-			if not (v is int or v is float) or not is_finite(float(v)) or floor(float(v)) != float(v) or absf(float(v)) > 32:
+			if not (v is int or v is float) or not is_finite(float(v)) or floor(float(v)) != float(v) or absf(float(v)) > (128 if value.get("size") == World.LARGE_SEEDED_SIZE else 32):
 				return false
 		ids[m.id] = true
 	for id in value.get("hiddenMineIds", []):
