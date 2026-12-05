@@ -34,6 +34,15 @@ func setup(world_state: RefCounted, game_economy: Node, walker: Node2D) -> void:
 ## One pixel per ground tile, painted once per tunnel state (web TD.miniBase).
 func _make_ground() -> void:
 	_rect = Rect2(-12, -12, 24, 24) if world.is_seeded() else world.map_rect()
+	if world.seeded.get("size") == 1024:
+		_rect = world.map_rect()
+		var overview := Image.create_empty(int(SIZE), int(SIZE), false, Image.FORMAT_RGBA8)
+		for y in overview.get_height():
+			for x in overview.get_width():
+				var point := _rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) / SIZE * _rect.size
+				overview.set_pixel(x, y, world.FRONTIER_COLORS[world.frontier_zone(point)])
+		_ground = ImageTexture.create_from_image(overview)
+		return
 	var tiles := Vector2i(int(_rect.size.x * 4), int(_rect.size.y * 4))
 	var img := Image.create_empty(tiles.x, tiles.y, false, Image.FORMAT_RGBA8)
 	for ty in tiles.y:
@@ -99,7 +108,9 @@ func _draw() -> void:
 		var u := player.position / 64.0
 		draw_rect(Rect2(_at(u.x, u.y).round() - Vector2(1, 1), Vector2(3, 3)), Color.WHITE)
 		# the part of the world on screen
-		var view := get_viewport_rect().size / 64.0
+		var camera := get_viewport().get_camera_2d()
+		var zoom_factor := camera.zoom if camera != null else Vector2.ONE
+		var view := get_viewport_rect().size / (64.0 * zoom_factor)
 		var a := _at(u.x - view.x / 2.0, u.y - view.y / 2.0)
 		var b := _at(u.x + view.x / 2.0, u.y + view.y / 2.0)
 		draw_rect(Rect2(a, b - a), Color(1, 1, 1, 0.7), false, 1.0)

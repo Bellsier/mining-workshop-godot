@@ -613,6 +613,7 @@ func _refresh(force := false) -> void:
 				_render_inventory(inventory)
 			_render_expedition_notebook(state)
 			_render_ore_reference()
+			_render_frontier_compass()
 			if not _notebook_region.is_empty():
 				_render_inventory(inventory)
 			if not _log.is_empty():
@@ -997,6 +998,22 @@ func _render_expedition_notebook(state: Dictionary) -> void:
 ## Reference value per raw ore, Blueprint B.2.1 v0.8.
 const Ores := preload("res://scripts/world/frontier_ores.gd")
 var _reference_ore_index := 0
+
+func _render_frontier_compass() -> void:
+	if _workshop.world.seeded.get("size") != 1024:
+		return
+	var destination := OptionButton.new()
+	destination.add_item("목적지 선택")
+	for zone: String in _workshop.world.FRONTIER_NAMES:
+		destination.add_item(_workshop.world.FRONTIER_NAMES[zone])
+		var index := destination.item_count - 1
+		destination.set_item_metadata(index, zone)
+		if _workshop.state.get("compass_goal") == zone:
+			destination.select(index)
+	destination.item_selected.connect(func(index: int):
+		_workshop.set_compass_goal(str(destination.get_item_metadata(index)) if index > 0 else ""))
+	_rows.add_child(_label("나침반", 12))
+	_rows.add_child(destination)
 
 func _render_ore_reference() -> void:
 	var selector := OptionButton.new()

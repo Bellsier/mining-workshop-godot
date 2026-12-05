@@ -226,6 +226,19 @@ const FRONTIER_NAMES := {
 	"starlight": "별빛 수정 지대", "volcano": "잿불 화산 지대", "moss": "이끼숲", "mist": "안개 늪지",
 }
 
+const FRONTIER_COLORS := {
+	"meadow": Color("#91a568"), "frost": Color("#afcccd"), "canyon": Color("#b78467"),
+	"starlight": Color("#9a90b4"), "volcano": Color("#9b7165"),
+	"moss": Color("#608766"), "mist": Color("#74998f"),
+}
+
+static func frontier_stop(zone: String) -> Vector2:
+	if zone == "meadow":
+		return Vector2(2, 1)
+	var center: Vector2 = FRONTIER_CENTERS[zone]
+	# Grid paths run through quarter-unit tiles 15 and 16 of every chunk.
+	return (center / 8.0).floor() * 8.0 + Vector2(4, 4)
+
 static func frontier_zone(at: Vector2) -> String:
 	var nearest := "meadow"
 	var distance := INF

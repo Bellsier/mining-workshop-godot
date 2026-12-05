@@ -1020,6 +1020,15 @@ const PREVIEW_STUDIES := {
 	"previewArchiveLens": {"name": "기록 렌즈 조립", "requires": ["previewDynamo"]},
 }
 
+func set_compass_goal(zone: String) -> void:
+	if zone.is_empty():
+		state.erase("compass_goal")
+	elif World.FRONTIER_NAMES.has(zone):
+		state["compass_goal"] = zone
+	else:
+		return
+	_mark_dirty()
+
 func _historic_notes() -> Array:
 	if not state.completed_research.get("previewArchiveLens", false):
 		return []

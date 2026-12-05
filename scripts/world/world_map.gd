@@ -257,6 +257,13 @@ func _physics_process(delta: float) -> void:
 	state.explore(at)
 	var place: Dictionary = state.place_at(at)
 	var text: String = place.label
+	if state.seeded.get("size") == 1024:
+		var economy := _economy()
+		var goal := str(economy.state.get("compass_goal", "")) if economy != null else ""
+		if WorldState.FRONTIER_NAMES.has(goal):
+			var offset := WorldState.frontier_stop(goal) - at
+			var arrows := ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"]
+			text += " · 북 ↑  %s %s" % [WorldState.FRONTIER_NAMES[goal], "도착" if offset.length() < 1.5 else arrows[posmod(roundi(offset.angle() / (PI / 4.0)), 8)]]
 	if state.tunnel_unlocked and place.region == "beyond":
 		if at.y >= -5.25 and at.y < 0.0:
 			text += " · 이끼숲"
