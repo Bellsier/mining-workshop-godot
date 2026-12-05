@@ -130,6 +130,7 @@ func _fill_seeded_near(at: Vector2) -> void:
 	if visible == _stream_window:
 		return
 	_stream_window = visible
+	state.trim_generated_chunks(visible)
 	state.ensure_area(Rect2(at - Vector2(10, 10), Vector2(20, 20)))
 	for key: Vector2i in _filled_chunks.keys():
 		if visible.has_point(key):
@@ -203,7 +204,7 @@ func _add_passage_door() -> void:
 func _add_static_box(id: String, at: Vector2, box: Dictionary) -> void:
 	if box.is_empty() or _bodied.has(id):
 		return
-	_bodied[id] = true
+
 	var body := StaticBody2D.new()
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -213,18 +214,32 @@ func _add_static_box(id: String, at: Vector2, box: Dictionary) -> void:
 	body.position = to_px(at)
 	body.add_child(shape)
 	_bodies.add_child(body)
+	_bodied[id] = body
 
 ## Veins and solid scenery block the player (web worldObstacles). Adds bodies for anything new.
 func _sync_bodies() -> void:
 	var boxes := WorldData.obstacle_boxes()
+	if state.is_seeded() and _stream_window.has_area():
+		for id: String in _bodied.keys():
+			if id.begins_with("mine:gen:") or id.begins_with("prop:"):
+				var body: StaticBody2D = _bodied[id]
+				if not _in_body_window(to_units(body.position)):
+					_bodies.remove_child(body)
+					body.queue_free()
+					_bodied.erase(id)
 	for m: Dictionary in state.mines:
+		if str(m.id).begins_with("gen:") and not _in_body_window(Vector2(m.x, m.y)):
+			continue
 		_add_static_box("mine:" + str(m.id), Vector2(m.x, m.y), boxes.get("mine", {}))
 	if state.tunnel_unlocked:
 		var sb := WorldData.scenery_boxes()
 		for p: Dictionary in _scenery():
-			if sb.has(p.kind):
+			if sb.has(p.kind) and (not state.is_seeded() or _in_body_window(Vector2(p.x, p.y))):
 				_add_static_box("prop:%s@%.2f,%.2f" % [p.kind, p.x, p.y], Vector2(p.x, p.y), sb[p.kind])
 	queue_redraw()
+
+func _in_body_window(at: Vector2) -> bool:
+	return _stream_window.grow(1).has_point(Vector2i((at / 8.0).floor()))
 
 func _scenery() -> Array:
 	var list: Array = WorldTerrain.scenery_for(state.mines) if state.tunnel_unlocked else []

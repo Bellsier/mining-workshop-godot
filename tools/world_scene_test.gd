@@ -44,6 +44,11 @@ func _run() -> void:
 			quit(1)
 			return
 		map._fill_seeded_near(Vector2.ZERO)
+		for key: Vector2i in map.state._chunks:
+			if not map._stream_window.grow(1).has_point(key):
+				printerr("WORLD SCENE FAIL distant generated chunk retained")
+				quit(1)
+				return
 		if map.ground.get_cell_source_id(Vector2i(476, 476)) != -1:
 			printerr("WORLD SCENE FAIL distant 1024 cell retained")
 			quit(1)

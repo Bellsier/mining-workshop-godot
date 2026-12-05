@@ -308,6 +308,14 @@ func _record_edit(id: String) -> void:
 		seeded.chunkEdits[key] = {"mines": {}}
 	seeded.chunkEdits[key].mines[id] = {"discovered": not hidden_ids.has(id), "developmentState": m.developmentState}
 
+## Retain the one-chunk halo used by collision sampling. Persistent edits and
+## materialized vein records live outside this reproducible tile/prop cache.
+func trim_generated_chunks(visible: Rect2i) -> void:
+	var halo := visible.grow(1)
+	for key: Vector2i in _chunks.keys():
+		if not halo.has_point(key):
+			_chunks.erase(key)
+
 ## Props of the seeded chunks already loaded (scenery of the outer world).
 func generated_props() -> Array:
 	var out: Array = []
