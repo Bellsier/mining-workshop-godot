@@ -1255,7 +1255,7 @@ func _assign_worker(index: int, worker_id: String, available_resources: PackedSt
 func _render_research(research: Array, completed: Dictionary, inventory: Dictionary, gold: float) -> void:
 	for study in research:
 		var id := _item_id(study)
-		var title := str(study.get("name", id))
+		var title := "%s · %s" % [study.get("field", "연구"), study.get("name", id)]
 		if bool(completed.get(id, false)):
 			_add_row(title, "연구 완료")
 			continue
@@ -1486,6 +1486,10 @@ func _render_village(village: Dictionary, inventory: Dictionary, gold: float) ->
 		_add_row("허브 텃밭", "수확할 수 있어요." if ripe else "허브가 자라고 있어요.", "수확", "village_activity", "harvest", ripe)
 	else:
 		_add_row("허브 텃밭", "하루 동안 자라요 · 수확한 허브 %d개" % int(life.get("herbs", 0)), "심기", "village_activity", "plant")
+	if _workshop.state.completed_research.get("previewDynamo", false):
+		_add_row("손발전기", "저장한 전력 %d" % int(life.get("charge", 0)), "돌리기", "village_activity", "generate")
+	if _workshop.state.completed_research.get("previewHeatCooker", false):
+		_add_row("축열 조리기", "허브 1개와 전력 1 사용 · 허브차 %d잔" % int(life.get("tea", 0)), "우리기", "village_activity", "heat_cook", life.get("charge", 0) > 0 and life.get("herbs", 0) > 0)
 	var fish := int(life.get("fish", 0))
 	_add_row("연못 낚시", "잡은 물고기 %d마리" % fish, "낚기", "village_activity", "fish")
 	_add_row("생선구이", "물고기 1마리 사용 · 완성한 요리 %d개" % int(life.get("meal", 0)), "요리", "village_activity", "cook", fish > 0)

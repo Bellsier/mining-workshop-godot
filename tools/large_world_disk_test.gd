@@ -25,6 +25,23 @@ func _run() -> void:
 			printerr("Missing frontier region ", zone)
 			quit(1)
 			return
+	var event: String = workshop.state.historic_event
+	if workshop.unlock("previewHeatCooker") or not workshop.unlock("previewDynamo") or not workshop.unlock("previewHeatCooker") or not workshop.unlock("previewArchiveLens"):
+		printerr("Fusion prerequisites failed")
+		quit(1)
+		return
+	if not workshop.village_activity("plant") or not workshop.village_activity("generate") or workshop.village_activity("heat_cook"):
+		quit(1)
+		return
+	workshop._process(900)
+	if not workshop.village_activity("harvest") or not workshop.village_activity("heat_cook") or workshop.village_activity("heat_cook"):
+		printerr("Heat cooker did not consume the stored energy and herbs exactly once")
+		quit(1)
+		return
+	if not workshop._historic_notes().is_empty():
+		printerr("History revealed before temple discovery")
+		quit(1)
+		return
 	var seed_value: int = workshop.world.seeded.seed
 	workshop.world.ensure_area(Rect2(68, 66, 16, 16))
 	var outer_id := ""
@@ -51,6 +68,12 @@ func _run() -> void:
 	ok = ok and workshop.world.workshops.size() == 1 and workshop.world.workshops[0].x == -127
 	ok = ok and workshop.world.torches.size() == 1 and workshop.world.torches[0].y == -126.75
 	ok = ok and workshop.state.position.get("x") == -7990.25 and workshop.state.position.get("y") == 7640.5
+	ok = ok and workshop.state.get("historic_event") == event and workshop.state.village_life.get("tea") == 1
+	ok = ok and not workshop.unlock("previewHeatCooker")
+	workshop.world.expedition["mirror"] = true
+	var notes: Array = workshop._historic_notes()
+	workshop.world.expedition["pillar"] = true
+	ok = ok and notes.size() == 1 and notes == workshop._historic_notes()
 	var before: float = workshop.state.inventory.get(outer_resource, 0)
 	workshop._tick()
 	ok = ok and before > 0 and workshop.state.inventory.get(outer_resource, 0) > before

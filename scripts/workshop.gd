@@ -131,7 +131,7 @@ func _load_initial_state(saved: Dictionary, present: bool) -> void:
 	if not present and OS.get_cmdline_user_args().has("--world-1024"):
 		var preview := World.new_game(-1, true)
 		preview.seeded["size"] = World.LARGE_SEEDED_SIZE
-		_restore({"world": preview.to_dict()})
+		_restore({"world": preview.to_dict(), "historic_event": "mirror" if preview.layout_seed % 2 == 0 else "pillar"})
 	else:
 		_restore(saved)
 	if not present:
@@ -934,6 +934,16 @@ func village_activity(action: String) -> bool:
 		return false
 	var life: Dictionary = state.get("village_life", {}).duplicate()
 	match action:
+		"generate":
+			if not state.completed_research.get("previewDynamo", false):
+				return false
+			life["charge"] = int(life.get("charge", 0)) + 1
+		"heat_cook":
+			if not state.completed_research.get("previewHeatCooker", false) or life.get("charge", 0) < 1 or life.get("herbs", 0) < 1:
+				return false
+			life["charge"] -= 1
+			life["herbs"] -= 1
+			life["tea"] = int(life.get("tea", 0)) + 1
 		"plant":
 			if life.has("harvest_at"):
 				return false
@@ -970,6 +980,32 @@ func calendar_caption() -> String:
 		within -= int(lengths[i])
 	return ""
 
+## The classification is display-only; purchased legacy keys keep their original effects.
+const STUDY_FIELDS := {
+	"workshopBuild": "건축", "workshopExpansion": "건축", "autoCraftDevice": "제작",
+	"explorationGear": "채굴", "geologicalSurvey": "채굴", "tunnelWork": "채굴",
+	"deliveryContract": "운송", "tradeExpansion": "운송", "fastTrade": "운송",
+	"previewDynamo": "동력", "previewHeatCooker": "생활", "previewArchiveLens": "고대",
+}
+# Isolated, reversible commissioning exercises in the large-world preview.
+const PREVIEW_STUDIES := {
+	"previewDynamo": {"name": "손발전기 조립", "requires": []},
+	"previewHeatCooker": {"name": "융합 · 축열 조리", "requires": ["previewDynamo"]},
+	"previewArchiveLens": {"name": "기록 렌즈 조립", "requires": ["previewDynamo"]},
+}
+
+func _historic_notes() -> Array:
+	if not state.completed_research.get("previewArchiveLens", false):
+		return []
+	if not world.expedition.get("mirror", false) and not world.expedition.get("pillar", false):
+		return []
+	match str(state.get("historic_event", "")):
+		"mirror":
+			return [{"id": "historic_mirror", "title": "역사 기록 · 백미러", "text": "탐사대원은 사원을 빠져나왔다. 백미러의 미소는 그의 의식에 붙은 파편의 흔적이다."}]
+		"pillar":
+			return [{"id": "historic_pillar", "title": "역사 기록 · 돌기둥", "text": "탈출은 환각이었다. 성소의 돌기둥에서 생존자의 의식 신호가 이어진다."}]
+	return []
+
 func snapshot() -> Dictionary:
 	var recipes: Array = []
 	var resources: Array = []
@@ -997,11 +1033,18 @@ func snapshot() -> Dictionary:
 			"locked": Delivery._needs_locked_resource(data, state, row, []), "hut_only": _hut_only(row.key)})
 	for row: Dictionary in data.research:
 		research.append({"id": row.key, "name": row.name, "cost": _research_cost(row), "requires": row.requires, "description": row.desc})
+	for study: Dictionary in research:
+		study["field"] = STUDY_FIELDS.get(study.id, "제작")
+	if world.seeded.get("size") == World.LARGE_SEEDED_SIZE:
+		for id: String in PREVIEW_STUDIES:
+			var prototype: Dictionary = PREVIEW_STUDIES[id]
+			research.append({"id": id, "name": prototype.name, "field": STUDY_FIELDS[id], "cost": 0,
+				"requires": prototype.requires, "description": "시범 설비"})
 	for row: Dictionary in data.sites:
 		sites.append({"id": row.key, "name": row.name, "cost": {"gold": row.unlockCost, "products": row.unlockProducts},
 			"unlocked": state.unlocked_sites.get(row.key, false)})
 	return {"expedition_goals": expedition_goals(), "expedition_stamps": Guidance.stamps(world.expedition),
-		"story_journal": World.Story.journal(world.story) + World.Expeditions.journal(world.expedition), "gold": state.gold, "inventory": state.inventory, "resources": resources, "recipes": recipes,
+		"story_journal": World.Story.journal(world.story) + World.Expeditions.journal(world.expedition) + _historic_notes(), "gold": state.gold, "inventory": state.inventory, "resources": resources, "recipes": recipes,
 		"workers": [{"id": "ticket", "name": "인부 뽑기 (가챠권)", "cost": 0, "tickets": state.tickets},
 			{"id": "gold", "name": "인부 뽑기 (골드)", "cost": data.balance.gacha.PULL_COST_GOLD}],
 		"owned_workers": assigned, "worker_details": workers, "tickets": state.tickets, "research": research,
@@ -1267,6 +1310,14 @@ func assign_worker(worker_id: String, resource_id: String) -> bool:
 	return false
 
 func unlock(id: String) -> bool:
+	if PREVIEW_STUDIES.has(id):
+		if input_frozen() or world.seeded.get("size") != World.LARGE_SEEDED_SIZE or state.completed_research.get(id, false):
+			return false
+		for required: String in PREVIEW_STUDIES[id].requires:
+			if not state.completed_research.get(required, false):
+				return false
+		state.completed_research[id] = true
+		return _updated("시범 설비 연구 · " + str(PREVIEW_STUDIES[id].name))
 	var row: Dictionary = _tables.research.get(id, {})
 	if row.is_empty() or state.completed_research.get(id, false):
 		return false
@@ -2062,6 +2113,8 @@ func _valid_save_state(imported: Dictionary) -> bool:
 	# NaN and infinity never enter the game (the JSON reader already refuses them in text).
 	if not _finite_numbers(imported, 0):
 		return false
+	if imported.has("historic_event") and imported.historic_event not in ["mirror", "pillar"]:
+		return false
 	if imported.has("rest"):
 		var rest: Variant = imported.rest
 		if not rest is Dictionary or not _is_nonnegative_number(rest.get("hours")) or not _is_nonnegative_number(rest.get("remaining")):
@@ -2074,6 +2127,9 @@ func _valid_save_state(imported: Dictionary) -> bool:
 	var life: Variant = imported.get("village_life", {})
 	if not life is Dictionary or not _is_count(life.get("fish", 0)) or not _is_count(life.get("meal", 0)) or not _is_count(life.get("harvest_at", 0)) or not _is_count(life.get("herbs", 0)):
 		return false
+	for key in ["charge", "tea"]:
+		if not _is_count(life.get(key, 0)):
+			return false
 	for key in ["tickets", "hq_level", "craft_facility", "active_seconds", "vigor_until"]:
 		if imported.has(key) and not _is_count(imported[key]):
 			return false
