@@ -970,7 +970,7 @@ func _panel_key(state: Dictionary, inventory: Dictionary, recipes: Array, gold: 
 			return JSON.stringify([visible_quantities, automation, completed, remaining, huts, state.get("huts", {}).get("block", ""), state.get("upgrades", []), floorf(gold)])
 		TAB_SELL: return JSON.stringify([shown_quantities, automation, gold])
 		TAB_RESEARCH: return JSON.stringify([state.get("tunnel", {}), visible_quantities, completed, floorf(gold)])
-		TAB_VILLAGE: return JSON.stringify([_workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
+		TAB_VILLAGE: return JSON.stringify([_workshop.state.has("rest"), _workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
 	return str(_active_tab)
 
 func _render_expedition_notebook(state: Dictionary) -> void:
@@ -1503,6 +1503,11 @@ func _render_village(village: Dictionary, inventory: Dictionary, gold: float) ->
 	if village.is_empty():
 		return
 	_add_row("마을 달력", _workshop.calendar_caption())
+	if _workshop.state.has("rest"):
+		_add_row("숙소", "쉬는 동안에도 공방 생산과 작물 성장이 이어져요.")
+	else:
+		for choice: Array in [["0.5", 0], ["1", 10], ["3", 25], ["6", 60]]:
+			_add_row("숙소 · %s시간" % choice[0], "최대 체력의 %d%% 회복" % choice[1], "휴식", "begin_rest", choice[0])
 	var life: Dictionary = _workshop.state.get("village_life", {})
 	if life.has("harvest_at"):
 		var ripe: bool = _workshop.state.active_seconds >= life.harvest_at

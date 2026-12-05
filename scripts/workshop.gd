@@ -894,6 +894,32 @@ func expedition_goals() -> Array:
 	return Guidance.goals(world.tunnel_unlocked, not world.tunnel_contract.is_empty(), world.story, world.expedition)
 
 
+## The prototype advances at eight times active speed during a chosen rest.
+## Each normal production tick still runs, and tunnel jobs retain their wall clock.
+func begin_rest(choice: String) -> bool:
+	if input_frozen() or not choice in ["0.5", "1", "3", "6"] or state.has("rest"):
+		return false
+	var hours := float(choice)
+	state["rest"] = {"hours": hours, "remaining": hours * 900.0 / 24.0}
+	_mark_dirty()
+	changed.emit()
+	return true
+
+func _rest_delta(delta: float) -> float:
+	if not state.has("rest"):
+		return delta
+	var rest: Dictionary = state.rest
+	var accelerated := minf(float(rest.remaining), delta * 8.0)
+	rest.remaining = maxf(0.0, float(rest.remaining) - accelerated)
+	if rest.remaining <= 0.0:
+		var hours := float(rest.hours)
+		var recovery := 60 if hours >= 6 else (25 if hours >= 3 else (10 if hours >= 1 else 0))
+		state["health_percent"] = mini(100, int(state.get("health_percent", 100)) + recovery)
+		state.erase("rest")
+		changed.emit()
+	_mark_dirty(false, true)
+	return accelerated + maxf(0.0, delta - accelerated / 8.0)
+
 ## Optional village activities. Their stock is separate from traded goods.
 func village_activity(action: String) -> bool:
 	if input_frozen():
@@ -1938,7 +1964,9 @@ func _process(delta: float) -> void:
 	if input_frozen():
 		return
 	_record_position()
-	_calendar_fraction += delta
+	var resting := state.has("rest")
+	var simulated_delta := _rest_delta(minf(delta, 0.5)) if resting else delta
+	_calendar_fraction += simulated_delta
 	if _calendar_fraction >= 1.0:
 		var seconds := floori(_calendar_fraction)
 		_calendar_fraction -= seconds
@@ -1949,7 +1977,7 @@ func _process(delta: float) -> void:
 		_mark_dirty(false, true)
 		if crop_ripened or floori(float(state.active_seconds) / 900.0) != previous_day:
 			changed.emit()
-	_elapsed += minf(delta, 0.5)
+	_elapsed += simulated_delta if resting else minf(delta, 0.5)
 	_save_elapsed += delta
 	var mutated := false
 	while _elapsed >= TICK:
@@ -2020,6 +2048,15 @@ func _valid_save_state(imported: Dictionary) -> bool:
 			return false
 	# NaN and infinity never enter the game (the JSON reader already refuses them in text).
 	if not _finite_numbers(imported, 0):
+		return false
+	if imported.has("rest"):
+		var rest: Variant = imported.rest
+		if not rest is Dictionary or not _is_nonnegative_number(rest.get("hours")) or not _is_nonnegative_number(rest.get("remaining")):
+			return false
+		var hours := float(rest.hours)
+		if (hours != 0.5 and hours != 1.0 and hours != 3.0 and hours != 6.0) or rest.remaining > hours * 37.5:
+			return false
+	if imported.has("health_percent") and (not _is_count(imported.health_percent) or imported.health_percent > 100):
 		return false
 	var life: Variant = imported.get("village_life", {})
 	if not life is Dictionary or not _is_count(life.get("fish", 0)) or not _is_count(life.get("meal", 0)) or not _is_count(life.get("harvest_at", 0)) or not _is_count(life.get("herbs", 0)):

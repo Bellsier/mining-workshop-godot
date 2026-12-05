@@ -49,5 +49,21 @@ func _run() -> void:
 		printerr("Garden harvest failed across reload")
 		quit(1)
 		return
+	for sample in [["0.5", 0], ["1", 10], ["3", 25], ["6", 60]]:
+		workshop._restore({"health_percent": 20})
+		if not workshop.begin_rest(sample[0]) or workshop.begin_rest(sample[0]):
+			quit(1)
+			return
+		workshop._process(0.5)
+		saved = preload("res://scripts/workshop_save.gd").parse_game(workshop.export_save())
+		workshop._restore(saved)
+		for step in 60:
+			if not workshop.state.has("rest"):
+				break
+			workshop._process(0.5)
+		if workshop.state.has("rest") or workshop.state.health_percent != 20 + sample[1]:
+			printerr("Sleep recovery failed ", sample)
+			quit(1)
+			return
 	print("ACTIVE CALENDAR PASS")
 	quit()
