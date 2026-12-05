@@ -609,7 +609,7 @@ func vein_action(id: String) -> String:
 		return ""
 	if vein.get("developmentState") == "secured":
 		return "mine"
-	return "secure" if is_resource_open(str(vein.resource)) else "locked"
+	return "secure" if World.Ores.is_new_ore(vein.resource) or is_resource_open(str(vein.resource)) else "locked"
 
 ## Secures a found vein whose area is open: from then on it yields miningPower * grade * MINE_RATE_PER_GRADE
 ## per second (times the multiplier) and can be mined by hand.
@@ -617,7 +617,7 @@ func secure_vein(id: String) -> bool:
 	var vein: Dictionary = world.mine_by_id(id)
 	if vein.is_empty() or vein.get("developmentState") != "unsecured" or not world.is_discovered(vein):
 		return false
-	if not is_resource_open(str(vein.resource)):
+	if not World.Ores.is_new_ore(vein.resource) and not is_resource_open(str(vein.resource)):
 		var site: Dictionary = _tables.sites.get(_tables.resources.get(vein.resource, {}).get("site", ""), {})
 		return _reject("%s 해금이 필요해요." % site.get("name", "지역"))
 	world.secure(id)
@@ -630,7 +630,7 @@ func mine_vein(id: String) -> bool:
 	var vein: Dictionary = world.mine_by_id(id)
 	if vein.is_empty() or not world.is_discovered(vein) or vein.get("developmentState") != "secured":
 		return false
-	if not _tables.resources.has(vein.resource) or not (float(vein.get("miningPower", 0)) > 0.0):
+	if (not _tables.resources.has(vein.resource) and not World.Ores.is_new_ore(vein.resource)) or not (float(vein.get("miningPower", 0)) > 0.0):
 		return false
 	var amount := float(vein.miningPower) * _multiplier()
 	_add(vein.resource, amount)
@@ -2022,6 +2022,11 @@ func _tick() -> bool:
 			mutated = true
 	var speed := (1.0 + maxf(0.0, float(state.craft_facility) - 1.0) * float(data.balance.crafting.FACILITY_SPEED_PER_LEVEL)) \
 		* (1.0 + Delivery.reputation_effect(data, state, "craftSpeed"))
+	if world.seeded.get("size") == World.LARGE_SEEDED_SIZE:
+		for mine_record: Dictionary in world.mines:
+			if mine_record.developmentState == "secured" and World.Ores.is_new_ore(mine_record.resource):
+				_add(mine_record.resource, vein_rate(mine_record) * _multiplier() * TICK)
+				mutated = true
 	# web tickCrafting, recipe by recipe: a running craft counts down by speed / TICKS_PER_SECOND and finishes
 	# at 0 or below; otherwise its automation may start one (not in the tick a craft finished).
 	var auto_unlocked: bool = state.completed_research.get("autoCraftDevice", false) == true
@@ -2190,7 +2195,7 @@ func _auto_sell_cost(row: Dictionary) -> int:
 	return int(row.sell) * int(data.balance.selling.AUTO_SELL_COST_MULTIPLIER)
 
 func _label(id: String) -> String:
-	return str(_tables.resources.get(id, _tables.recipes.get(id, {})).get("name", id))
+	return id.trim_prefix("ore:") if World.Ores.is_new_ore(id) else str(_tables.resources.get(id, _tables.recipes.get(id, {})).get("name", id))
 
 func _quantity(value: float) -> String:
 	return str(snappedf(value, 0.01))

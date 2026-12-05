@@ -88,6 +88,8 @@ static func resource(key: String) -> Dictionary:
 	return {}
 
 static func resource_name(key: String) -> String:
+	if preload("res://scripts/world/frontier_ores.gd").is_new_ore(key):
+		return key.trim_prefix("ore:")
 	var r := resource(key)
 	return str(r.get("name", key))
 

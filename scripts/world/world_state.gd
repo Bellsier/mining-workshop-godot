@@ -13,6 +13,7 @@ extends RefCounted
 const WorldData := preload("res://scripts/world/world_data.gd")
 const WorldTerrain := preload("res://scripts/world/world_terrain.gd")
 const WorldGen := preload("res://scripts/world/world_gen.gd")
+const Ores := preload("res://scripts/world/frontier_ores.gd")
 const ChunkGen := preload("res://scripts/world/chunk_gen.gd")
 const WorldRandom := preload("res://scripts/world/world_random.gd")
 const Expeditions := preload("res://scripts/expedition/regions.gd")
@@ -213,9 +214,34 @@ func veins_near(at: Vector2, reach: float) -> Array:
 func discovered_count() -> int:
 	return mines.size() - hidden_ids.size()
 
+## Provisional compass layout only for the 1024 preview, in world units.
+## The original central map keeps its own sites, gates and story locations.
+const FRONTIER_CENTERS := {
+	"meadow": Vector2(0, 0), "frost": Vector2(-78, -78),
+	"canyon": Vector2(16, -85), "starlight": Vector2(56, -72),
+	"volcano": Vector2(99, -90), "moss": Vector2(-76, 74), "mist": Vector2(78, 76),
+}
+const FRONTIER_NAMES := {
+	"meadow": "푸른 초원", "frost": "서리 고원", "canyon": "붉은 바위 협곡",
+	"starlight": "별빛 수정 지대", "volcano": "잿불 화산 지대", "moss": "이끼숲", "mist": "안개 늪지",
+}
+
+static func frontier_zone(at: Vector2) -> String:
+	var nearest := "meadow"
+	var distance := INF
+	for zone: String in FRONTIER_CENTERS:
+		var candidate := at.distance_squared_to(FRONTIER_CENTERS[zone])
+		if candidate < distance:
+			distance = candidate
+			nearest = zone
+	return nearest
+
 ## Where `at` is: {region, zone, label}. label is the Korean name shown to the player.
 func place_at(at: Vector2) -> Dictionary:
 	if is_seeded() and _outside_legacy(at.x, at.y):
+		if seeded.get("size") == LARGE_SEEDED_SIZE:
+			var zone := frontier_zone(at)
+			return {"region": "frontier", "zone": zone, "label": FRONTIER_NAMES[zone]}
 		return {"region": "frontier", "zone": "", "label": "개척지"}
 	var region := WorldTerrain.region_at(at.x, at.y)
 	var zone := WorldTerrain.beyond_zone_at(at.x, at.y)
@@ -291,6 +317,9 @@ func _materialize(cx: int, cy: int) -> void:
 	var edits: Dictionary = seeded.chunkEdits.get(key, {}).get("mines", {})
 	for c: Dictionary in chunk.get("mines", []):
 		var m: Dictionary = c.duplicate()
+		if seeded["size"] == LARGE_SEEDED_SIZE and maxi(absi(int(m.x)), absi(int(m.y))) >= 32:
+			var roll := ChunkGen.chunk_hash(int(seeded.seed), int(m.x), int(m.y), 9)
+			m.resource = Ores.resource_for(frontier_zone(Vector2(m.x, m.y)), roll)
 		var e: Dictionary = edits.get(m.id, {})
 		m.grade = WorldGen.resource_grade(m.resource)
 		m.developmentState = e.get("developmentState", "unsecured")
@@ -402,6 +431,26 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	if not context.is_empty():
 		s.seeded = {"seed": int(context.seed), "size": int(d["size"]), "generatorVersion": context.generatorVersion,
 			"chunkEditsVersion": 1, "chunkEdits": (d.get("chunkEdits", {}) as Dictionary).duplicate(true)}
+		if s.seeded["size"] == LARGE_SEEDED_SIZE:
+			# Secured outer veins continue production on restart, even when the
+			# player is at home. Regenerate only chunks with a recorded purchase.
+			for chunk_key: Variant in s.seeded.chunkEdits:
+				if not chunk_key is String:
+					continue
+				var parts: PackedStringArray = chunk_key.split(",")
+				if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+					continue
+				var coords := Vector2i(int(parts[0]), int(parts[1]))
+				if not s.chunk_bounds().has_point(coords):
+					continue
+				var patch: Variant = s.seeded.chunkEdits[chunk_key]
+				if not patch is Dictionary or not patch.get("mines") is Dictionary:
+					continue
+				for edit: Variant in patch.mines.values():
+					if edit is Dictionary and edit.get("developmentState") == "secured":
+						s._materialize(coords.x, coords.y)
+						s._chunks.erase(coords)
+						break
 	s.workshops = CraftHuts.sanitize(d.get("workshops", []), _recipe_table(), s.is_seeded(), int(s.seeded.get("size", SEEDED_SIZE)))
 	s.torches = sanitize_torches(d.get("torches", []), s.is_seeded(), int(s.seeded.get("size", SEEDED_SIZE)))
 	s.tunnel_contract = {} if s.tunnel_unlocked else sanitize_contract(d.get("tunnelContract"))
