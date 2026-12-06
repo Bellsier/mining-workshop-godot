@@ -75,7 +75,7 @@ static func mine_candidate(context: Dictionary, gx: int, gy: int) -> Dictionary:
 		"grade": 1, "miningPower": 1, "developmentState": "unsecured",
 	}
 
-static func clear_tile(context: Dictionary, tx: int, ty: int) -> bool:
+static func clear_tile(context: Dictionary, tx: int, ty: int, candidates: Variant = null) -> bool:
 	var mx := posmod(tx, 32)
 	var my := posmod(ty, 32)
 	if mx == 15 or mx == 16 or my == 15 or my == 16:
@@ -86,7 +86,7 @@ static func clear_tile(context: Dictionary, tx: int, ty: int) -> bool:
 	var gx := _floor_div(tx, 8)
 	var gy := _floor_div(ty, 8)
 	for y in range(gy - 2, gy + 3):
-		var m := mine_candidate(context, gx, y)
+		var m: Dictionary = mine_candidate(context, gx, y) if candidates == null else candidates[Vector2i(gx, y)]
 		if m.is_empty():
 			continue
 		var ax := gx * 8 + 4
@@ -102,12 +102,12 @@ static func clear_tile(context: Dictionary, tx: int, ty: int) -> bool:
 	return false
 
 ## Tile type at an absolute quarter-unit tile.
-static func sample_tile(context: Dictionary, tx: int, ty: int) -> int:
+static func sample_tile(context: Dictionary, tx: int, ty: int, candidates: Variant = null) -> int:
 	var d := maxf(absf(tx + 0.5), absf(ty + 0.5))
 	var edge := int(context.get("size", 256)) / 2 - 1
 	if tx < -edge or tx >= edge or ty < -edge or ty >= edge or d < 56.0:
 		return 4
-	if clear_tile(context, tx, ty):
+	if clear_tile(context, tx, ty, candidates):
 		return 0
 	return 2 if noise(int(context.seed), tx, ty) >= 51117 else 0
 
@@ -115,24 +115,33 @@ static func sample_tile(context: Dictionary, tx: int, ty: int) -> int:
 static func generate_chunk(context: Dictionary, cx: int, cy: int) -> Dictionary:
 	var seed_value := int(context.seed)
 	var version := int(context.generatorVersion)
+	# Clearing checks up to two neighboring mine rows. Share those results
+	# across all ground and scenery cells instead of hashing them per tile.
+	var candidates := {}
+	var mines: Array = []
+	for gy in range(cy * 4 - 2, cy * 4 + 6):
+		for gx in range(cx * 4, cx * 4 + 4):
+			var mine := mine_candidate(context, gx, gy)
+			candidates[Vector2i(gx, gy)] = mine
+			if gy >= cy * 4 and gy < cy * 4 + 4 and not mine.is_empty():
+				mines.append(mine)
 	var tiles := PackedByteArray()
 	tiles.resize(CHUNK_TILES * CHUNK_TILES)
 	for j in CHUNK_TILES:
 		for i in CHUNK_TILES:
-			tiles[j * CHUNK_TILES + i] = sample_tile(context, cx * CHUNK_TILES + i, cy * CHUNK_TILES + j)
-	var mines: Array = []
-	for gy in range(cy * 4, cy * 4 + 4):
-		for gx in range(cx * 4, cx * 4 + 4):
-			var m := mine_candidate(context, gx, gy)
-			if not m.is_empty():
-				mines.append(m)
+			var tx := cx * CHUNK_TILES + i
+			var ty := cy * CHUNK_TILES + j
+			var index := j * CHUNK_TILES + i
+			var tile := sample_tile(context, tx, ty, candidates)
+			tiles[index] = tile
 	var props: Array = []
 	for gy in range(cy * 16, cy * 16 + 16):
 		for gx in range(cx * 16, cx * 16 + 16):
 			var tx := gx * 2 + 1
 			var ty := gy * 2 + 1
 			var h := chunk_hash(seed_value, gx, gy, 4)
-			if h >= 0x20000000 or sample_tile(context, tx, ty) != 0 or clear_tile(context, tx, ty):
+			var index := posmod(ty, CHUNK_TILES) * CHUNK_TILES + posmod(tx, CHUNK_TILES)
+			if h >= 0x20000000 or tiles[index] != 0 or clear_tile(context, tx, ty, candidates):
 				continue
 			# stable thinning with a one-cell halo prevents overlapping silhouettes
 			var keep := true
