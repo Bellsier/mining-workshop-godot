@@ -26,9 +26,7 @@ func _run() -> void:
 	if not await _surface_action(Vector2(workshop.world.base) + Vector2(0, 0.6), "workshop"):
 		return
 	game._hud.close_workshop()
-	workshop.state.gold = 6000.0
-	workshop.state.inventory["alloy"] = 5.0
-	if not workshop.unlock("tunnelWork") or not workshop.order_tunnel():
+	if not _earn_tunnel_contract():
 		_fail("could not commission existing tunnel"); return
 	workshop.clock_override_ms = workshop.now_ms() + 600000.0
 	workshop._tick()
@@ -71,6 +69,31 @@ func _run() -> void:
 	print("FRONTIER STORY PLAY PASS")
 	quit()
 
+
+# Batch the same mine, craft and sell routes the workshop buttons use.
+# The test never supplies currency or products directly.
+func _earn_tunnel_contract() -> bool:
+	var steel_for_sale := 1800
+	var steel_for_mana := 5
+	var steel_for_alloy := 10
+	var steel_count := steel_for_sale + steel_for_mana + steel_for_alloy
+	for i in steel_count:
+		if not workshop.mine("iron") or not workshop.mine("iron") or not workshop.mine("coal"):
+			return false
+	for i in steel_for_sale:
+		if not workshop.craft("steel"):
+			return false
+	if not workshop.sell("steel"):
+		return false
+	for i in steel_for_mana + steel_for_alloy:
+		if not workshop.craft("steel"):
+			return false
+	if not workshop.open_site("manaVein"):
+		return false
+	for i in 5:
+		if not workshop.mine("mana") or not workshop.craft("alloy"):
+			return false
+	return workshop.unlock("tunnelWork") and workshop.order_tunnel()
 
 func _settle() -> void:
 	for frame in 4:

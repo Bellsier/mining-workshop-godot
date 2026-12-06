@@ -950,7 +950,6 @@ func _rest_delta(delta: float) -> float:
 			var active_at_wake := float(state.active_seconds) + _calendar_fraction + accelerated
 			state["vigor_until"] = floori(active_at_wake) + (900 if hours >= 6.0 else 450)
 		state.erase("rest")
-		changed.emit()
 	_mark_dirty(false, true)
 	return accelerated + maxf(0.0, delta - accelerated / 8.0)
 
@@ -2187,6 +2186,8 @@ func _process(delta: float) -> void:
 		return
 	_record_position()
 	var resting := state.has("rest")
+	var previous_vigor := vigor_level()
+	var calendar_changed := false
 	var simulated_delta := _rest_delta(minf(delta, 0.5)) if resting else delta
 	_calendar_fraction += simulated_delta
 	if _calendar_fraction >= 1.0:
@@ -2197,8 +2198,7 @@ func _process(delta: float) -> void:
 		var crop_ripened: bool = state.active_seconds < harvest_at and state.active_seconds + seconds >= harvest_at
 		state.active_seconds += seconds
 		_mark_dirty(false, true)
-		if crop_ripened or floori(float(state.active_seconds) / 900.0) != previous_day:
-			changed.emit()
+		calendar_changed = crop_ripened or floori(float(state.active_seconds) / 900.0) != previous_day
 	_elapsed += simulated_delta if resting else minf(delta, 0.5)
 	_save_elapsed += delta
 	var mutated := false
@@ -2208,6 +2208,7 @@ func _process(delta: float) -> void:
 	if mutated:
 		# Produced by the game itself: written by the regular autosave, not shown as waiting.
 		_mark_dirty(false, true)
+	if mutated or calendar_changed or previous_vigor != vigor_level() or (resting and not state.has("rest")):
 		changed.emit()
 	if _save_elapsed >= AUTOSAVE_INTERVAL:
 		_save_elapsed = 0.0

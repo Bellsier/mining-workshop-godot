@@ -76,5 +76,25 @@ func _run() -> void:
 	if workshop.vigor_level() != 0:
 		quit(1)
 		return
+	workshop._restore({"gold": 10000, "inventory": {"alloy": 5}, "completed_research": {"tunnelWork": true}})
+	workshop.clock_override_ms = 100000.0
+	if not workshop.order_tunnel() or not workshop.begin_rest("6"):
+		printerr("Could not start a tunnel job and rest independently")
+		quit(1)
+		return
+	var balance: float = workshop.state.gold
+	for i in 60:
+		workshop._process(0.5)
+	if workshop.world.tunnel_unlocked or workshop.tunnel_remaining_sec() != 600.0:
+		printerr("Rest accelerated the existing wall-time tunnel job")
+		quit(1)
+		return
+	workshop.clock_override_ms += 600000.0
+	workshop._process(0.5)
+	workshop._process(0.5)
+	if not workshop.world.tunnel_unlocked or workshop.state.gold != balance:
+		printerr("Tunnel completion either failed or charged again")
+		quit(1)
+		return
 	print("ACTIVE CALENDAR PASS")
 	quit()
