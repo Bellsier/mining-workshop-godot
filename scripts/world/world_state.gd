@@ -332,13 +332,16 @@ func _materialize(cx: int, cy: int) -> void:
 		return
 	_materialized[key] = true
 	var chunk := chunk_at(cx, cy)
-	var edits: Dictionary = seeded.chunkEdits.get(key, {}).get("mines", {})
+	var patch: Variant = seeded.chunkEdits.get(key)
+	var raw_edits: Variant = patch.get("mines") if patch is Dictionary else null
+	var edits: Dictionary = raw_edits if raw_edits is Dictionary else {}
 	for c: Dictionary in chunk.get("mines", []):
 		var m: Dictionary = c.duplicate()
 		if seeded["size"] == LARGE_SEEDED_SIZE and maxi(absi(int(m.x)), absi(int(m.y))) >= 32:
 			var roll := ChunkGen.chunk_hash(int(seeded.seed), int(m.x), int(m.y), 9)
 			m.resource = Ores.resource_for(frontier_zone(Vector2(m.x, m.y)), roll)
-		var e: Dictionary = edits.get(m.id, {})
+		var entry: Variant = edits.get(m.id)
+		var e: Dictionary = entry if entry is Dictionary else {}
 		m.grade = WorldGen.resource_grade(m.resource)
 		m.developmentState = e.get("developmentState", "unsecured")
 		_generated_ids[m.id] = true
@@ -351,7 +354,7 @@ func _record_edit(id: String) -> void:
 		return
 	var m := mine_by_id(id)
 	var key := "%d,%d" % [int(floor(float(m.x) / CHUNK_UNITS)), int(floor(float(m.y) / CHUNK_UNITS))]
-	if not seeded.chunkEdits.has(key):
+	if not seeded.chunkEdits.get(key) is Dictionary or not seeded.chunkEdits[key].get("mines") is Dictionary:
 		seeded.chunkEdits[key] = {"mines": {}}
 	seeded.chunkEdits[key].mines[id] = {"discovered": not hidden_ids.has(id), "developmentState": m.developmentState}
 

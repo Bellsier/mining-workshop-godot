@@ -114,6 +114,12 @@ func _run() -> void:
 	ok = ok and notes.size() == 1 and notes == workshop._historic_notes()
 	ok = ok and workshop.state.get("guide_company") == true and workshop.state.get("travel_mode") == "horse"
 	ok = ok and workshop.state.get("compass_goal") == "frost" and workshop.state.village_life.get("lodge_open") == true
+	var invalid: Dictionary = Workshop.Save.parse_game(workshop.export_save())
+	invalid.world["chunkEditsVersion"] = 2
+	ok = ok and not workshop._valid_save_state(invalid)
+	invalid.world["chunkEditsVersion"] = 1
+	invalid.world.chunkEdits["1,1"] = {"mines": {"invalid": 1}}
+	ok = ok and not workshop._valid_save_state(invalid)
 	var before: float = workshop.state.inventory.get(outer_resource, 0)
 	workshop._tick()
 	ok = ok and before > 0 and workshop.state.inventory.get(outer_resource, 0) > before

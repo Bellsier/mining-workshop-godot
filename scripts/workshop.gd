@@ -2416,6 +2416,15 @@ func _valid_world_header(value: Variant) -> bool:
 		return false
 	if (size == World.SEEDED_SIZE or size == World.LARGE_SEEDED_SIZE) and World.seeded_context(value).is_empty():
 		return false
+	if size == World.LARGE_SEEDED_SIZE:
+		if value.get("chunkEditsVersion", 1) != 1:
+			return false
+		for patch: Variant in value.get("chunkEdits", {}).values():
+			if not patch is Dictionary or not patch.get("mines") is Dictionary:
+				return false
+			for entry: Variant in patch.mines.values():
+				if not entry is Dictionary or not entry.get("discovered", false) is bool or entry.get("developmentState", "unsecured") not in ["unsecured", "secured"]:
+					return false
 	return value.get("tunnelUnlocked", false) is bool
 
 func _valid_legacy_world(value: Variant) -> bool:
