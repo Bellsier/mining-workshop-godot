@@ -108,6 +108,15 @@ func _run() -> void:
 	workshop.world.workshops = [{"id": "outer", "x": -127, "y": 119, "level": 1}]
 	workshop.world.torches = [{"x": 126.5, "y": -126.75}]
 	workshop.state.position = {"scene": "res://scenes/world/world_map.tscn", "x": -7990.25, "y": 7640.5}
+	workshop.state["health_percent"] = 20
+	if not workshop.begin_rest("1"):
+		printerr("Could not begin rest before a disk restart")
+		quit(1)
+		return
+	workshop._process(0.5)
+	var sleep_seconds: float = workshop.state.rest.remaining
+	var sleep_stock: float = workshop.state.inventory[outer_resource]
+	var sleep_clock: int = workshop.state.active_seconds
 	workshop.flush(true)
 	workshop.free()
 	workshop = Workshop.new()
@@ -134,6 +143,11 @@ func _run() -> void:
 	invalid.world["chunkEditsVersion"] = 1
 	invalid.world.chunkEdits["1,1"] = {"mines": {"invalid": 1}}
 	ok = ok and not workshop._valid_save_state(invalid)
+	ok = ok and workshop.state.get("active_seconds") == sleep_clock and workshop.state.get("health_percent") == 20
+	ok = ok and workshop.state.get("rest", {}).get("remaining") == sleep_seconds and workshop.state.inventory.get(outer_resource) == sleep_stock
+	for frame in 12:
+		workshop._process(0.5)
+	ok = ok and not workshop.state.has("rest") and workshop.state.health_percent == 30
 	var before: float = workshop.state.inventory.get(outer_resource, 0)
 	workshop._tick()
 	ok = ok and before > 0 and workshop.state.inventory.get(outer_resource, 0) > before
