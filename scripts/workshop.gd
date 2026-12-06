@@ -2488,16 +2488,37 @@ func _valid_world_header(value: Variant) -> bool:
 		return false
 	if (size == World.SEEDED_SIZE or size == World.LARGE_SEEDED_SIZE) and World.seeded_context(value).is_empty():
 		return false
-	if size == World.LARGE_SEEDED_SIZE:
-		if value.get("chunkEditsVersion", 1) != 1:
-			return false
-		for patch: Variant in value.get("chunkEdits", {}).values():
-			if not patch is Dictionary or not patch.get("mines") is Dictionary:
-				return false
-			for entry: Variant in patch.mines.values():
-				if not entry is Dictionary or not entry.get("discovered", false) is bool or entry.get("developmentState", "unsecured") not in ["unsecured", "secured"]:
-					return false
+	if size == World.LARGE_SEEDED_SIZE and not _valid_large_chunk_edits(value):
+		return false
 	return value.get("tunnelUnlocked", false) is bool
+
+func _valid_large_chunk_edits(value: Dictionary) -> bool:
+	var side := World.LARGE_SEEDED_SIZE / World.ChunkGen.CHUNK_TILES
+	var bounds := Rect2i(-side / 2, -side / 2, side, side)
+	var edits: Dictionary = value.get("chunkEdits", {})
+	if value.get("chunkEditsVersion", 1) != 1 or edits.size() > bounds.get_area():
+		return false
+	var context := World.seeded_context(value)
+	context["size"] = World.LARGE_SEEDED_SIZE
+	for key: Variant in edits:
+		var coords: Variant = World.decode_chunk_key(key, bounds)
+		var patch: Variant = edits[key]
+		if coords == null or not patch is Dictionary or not patch.get("mines") is Dictionary or patch.mines.size() > 16:
+			return false
+		# A generated vein ID must identify a real candidate in this chunk.
+		var candidates := {}
+		for y in range(coords.y * 4, coords.y * 4 + 4):
+			for x in range(coords.x * 4, coords.x * 4 + 4):
+				var mine := World.ChunkGen.mine_candidate(context, x, y)
+				if not mine.is_empty():
+					candidates[mine.id] = true
+		for id: Variant in patch.mines:
+			var edit: Variant = patch.mines[id]
+			if not candidates.has(id) or not edit is Dictionary or not edit.get("discovered") is bool:
+				return false
+			if edit.get("developmentState") not in ["unsecured", "secured"] or (edit.developmentState == "secured" and not edit.discovered):
+				return false
+	return true
 
 func _valid_legacy_world(value: Variant) -> bool:
 	if not _valid_world_header(value):

@@ -307,6 +307,15 @@ func tile_type(tx: int, ty: int) -> int:
 			return chunk.tiles[(ty - cy * 32) * 32 + tx - cx * 32]
 	return WorldTerrain.tile_at(x, y, tunnel_unlocked, Vector2(base))
 
+static func decode_chunk_key(key: Variant, bounds: Rect2i) -> Variant:
+	if not key is String or key.length() > 7:
+		return null
+	var coords: PackedStringArray = key.split(",")
+	if coords.size() != 2 or not coords[0].is_valid_int() or not coords[1].is_valid_int():
+		return null
+	var cell := Vector2i(int(coords[0]), int(coords[1]))
+	return cell if bounds.has_point(cell) and key == "%d,%d" % [cell.x, cell.y] else null
+
 func chunk_bounds() -> Rect2i:
 	var side := int(seeded["size"]) / ChunkGen.CHUNK_TILES
 	return Rect2i(-side / 2, -side / 2, side, side)
@@ -459,13 +468,8 @@ static func from_dict(d: Dictionary) -> RefCounted:
 			# Secured outer veins continue production on restart, even when the
 			# player is at home. Regenerate only chunks with a recorded purchase.
 			for chunk_key: Variant in s.seeded.chunkEdits:
-				if not chunk_key is String:
-					continue
-				var parts: PackedStringArray = chunk_key.split(",")
-				if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
-					continue
-				var coords := Vector2i(int(parts[0]), int(parts[1]))
-				if not s.chunk_bounds().has_point(coords):
+				var coords: Variant = decode_chunk_key(chunk_key, s.chunk_bounds())
+				if coords == null:
 					continue
 				var patch: Variant = s.seeded.chunkEdits[chunk_key]
 				if not patch is Dictionary or not patch.get("mines") is Dictionary:
