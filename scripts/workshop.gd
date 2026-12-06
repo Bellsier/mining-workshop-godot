@@ -923,12 +923,14 @@ func expedition_goals() -> Array:
 	return Guidance.goals(world.tunnel_unlocked, not world.tunnel_contract.is_empty(), world.story, world.expedition)
 
 
+const REST_RECOVERY := {0.5: 0, 1.0: 10, 3.0: 25, 6.0: 60}
+
 ## The prototype advances at eight times active speed during a chosen rest.
 ## Each normal production tick still runs, and tunnel jobs retain their wall clock.
 func begin_rest(choice: String) -> bool:
-	if input_frozen() or not choice in ["0.5", "1", "3", "6"] or state.has("rest"):
-		return false
 	var hours := float(choice)
+	if input_frozen() or not choice.is_valid_float() or not REST_RECOVERY.has(hours) or state.has("rest"):
+		return false
 	state["rest"] = {"hours": hours, "remaining": hours * 900.0 / 24.0}
 	_mark_dirty()
 	changed.emit()
@@ -947,7 +949,7 @@ func _rest_delta(delta: float) -> float:
 	rest.remaining = maxf(0.0, float(rest.remaining) - accelerated)
 	if rest.remaining <= 0.0:
 		var hours := float(rest.hours)
-		var recovery := 60 if hours >= 6 else (25 if hours >= 3 else (10 if hours >= 1 else 0))
+		var recovery := int(REST_RECOVERY.get(hours, 0))
 		state["health_percent"] = mini(100, int(state.get("health_percent", 100)) + recovery)
 		if hours >= 3.0:
 			var active_at_wake := float(state.active_seconds) + _calendar_fraction + accelerated
@@ -2312,7 +2314,7 @@ func _valid_save_state(imported: Dictionary) -> bool:
 		if not rest is Dictionary or not _is_nonnegative_number(rest.get("hours")) or not _is_nonnegative_number(rest.get("remaining")):
 			return false
 		var hours := float(rest.hours)
-		if (hours != 0.5 and hours != 1.0 and hours != 3.0 and hours != 6.0) or rest.remaining > hours * 37.5:
+		if not REST_RECOVERY.has(hours) or rest.remaining > hours * 37.5:
 			return false
 	if imported.has("health_percent") and (not _is_count(imported.health_percent) or imported.health_percent > 100):
 		return false

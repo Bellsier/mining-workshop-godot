@@ -1527,6 +1527,34 @@ func _render_upgrades(upgrades: Array, inventory: Dictionary, gold: float) -> vo
 		var details := "%d G" % money if needs.is_empty() else _describe_items(needs)
 		_add_row(title, details, "강화", "upgrade", upgrade.id, gold >= money and _has_items(inventory, needs))
 
+var _rest_choice_index := 0
+
+func _render_lodging() -> void:
+	if _workshop.state.has("rest"):
+		_add_row("숙소", "쉬는 동안에도 공방 생산과 작물 성장이 이어져요.")
+		return
+	var options: Dictionary = _workshop.REST_RECOVERY
+	var hours := options.keys()
+	var actions := _add_row("숙소", "휴식 시간과 회복량을 선택하세요.")
+	var picker := OptionButton.new()
+	picker.set_meta("row_id", "rest_duration")
+	for time: float in hours:
+		var label := "30분" if time == 0.5 else "%d시간" % int(time)
+		picker.add_item("%s · %d%% 회복" % [label, options[time]])
+	picker.select(_rest_choice_index)
+	picker.item_selected.connect(_choose_rest)
+	picker.get_popup().popup_hide.connect(_schedule_refresh)
+	actions.add_child(picker)
+	var button := _button("휴식 시작", _start_chosen_rest.bind(hours))
+	button.set_meta("row_id", "start_rest")
+	actions.add_child(button)
+
+func _choose_rest(index: int) -> void:
+	_rest_choice_index = index
+
+func _start_chosen_rest(hours: Array) -> void:
+	_workshop.begin_rest(str(hours[_rest_choice_index]))
+
 func _render_village(village: Dictionary, inventory: Dictionary, gold: float) -> void:
 	if village.is_empty():
 		return
@@ -1538,11 +1566,7 @@ func _render_village(village: Dictionary, inventory: Dictionary, gold: float) ->
 	var vigor: int = _workshop.vigor_level()
 	var status := " · 활력 충분함" if vigor == 2 else (" · 활력 가벼움" if vigor == 1 else "")
 	_add_row("마을 달력", _workshop.calendar_caption() + status)
-	if _workshop.state.has("rest"):
-		_add_row("숙소", "쉬는 동안에도 공방 생산과 작물 성장이 이어져요.")
-	else:
-		for choice: Array in [["0.5", 0], ["1", 10], ["3", 25], ["6", 60]]:
-			_add_row("숙소 · %s시간" % choice[0], "최대 체력의 %d%% 회복" % choice[1], "휴식", "begin_rest", choice[0])
+	_render_lodging()
 	var life: Dictionary = _workshop.state.get("village_life", {})
 	if life.has("harvest_at"):
 		var ripe: bool = _workshop.state.active_seconds >= life.harvest_at
