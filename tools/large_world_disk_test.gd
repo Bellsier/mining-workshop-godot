@@ -105,7 +105,8 @@ func _run() -> void:
 		printerr("Ore sample recording changed inventory or allowed duplication")
 		quit(1)
 		return
-	workshop.world.workshops = [{"id": "outer", "x": -127, "y": 119, "level": 1}]
+	workshop.world.workshops[0]["x"] = -127
+	workshop.world.workshops[0]["y"] = 119
 	workshop.world.torches = [{"x": 126.5, "y": -126.75}]
 	workshop.state.position = {"scene": "res://scenes/world/world_map.tscn", "x": -7990.25, "y": 7640.5}
 	workshop.state["health_percent"] = 20
