@@ -34,9 +34,25 @@ func _run() -> void:
 	else:
 		# Exercise the larger extent in the actual scene without writing a new save format.
 		map.state.seeded["size"] = 1024
-		map._fill_seeded_near(Vector2(119, 119))
+		map._fill_seeded_near(Vector2(119, 119), 0)
 		if map.state.map_rect() != Rect2(-128, -128, 256, 256) or map.ground.get_cell_source_id(Vector2i(476, 476)) == -1:
 			printerr("WORLD SCENE FAIL outer 1024 terrain")
+			quit(1)
+			return
+		var partial: int = map._filled_chunks.size()
+		var active: Rect2i = map._stream_window.intersection(map.state.chunk_bounds())
+		if partial >= active.get_area():
+			printerr("WORLD SCENE FAIL distant terrain was not deferred")
+			quit(1)
+			return
+		for expected in range(partial + 1, active.get_area() + 1):
+			map._fill_seeded_near(Vector2(119, 119), 1)
+			if map._filled_chunks.size() != expected:
+				printerr("WORLD SCENE FAIL expected one background chunk per step")
+				quit(1)
+				return
+		if not map._stream_complete:
+			printerr("WORLD SCENE FAIL deferred terrain did not load on the same window")
 			quit(1)
 			return
 		if not map.state.chunk_at(16, 16).is_empty():

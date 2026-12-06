@@ -40,6 +40,7 @@ var _bodied := {}
 var _filled_chunks := {}
 var _terrain_palettes: Array[String] = []
 var _stream_window := Rect2i()
+var _stream_complete := false
 var _last_life_second := -1
 var _region_label: Label
 var _toast: Label
@@ -137,19 +138,47 @@ func _fill_tiles(r: Rect2i, palette := 0) -> void:
 			atlas.y += palette * WorldTiles.BASE.size()
 			ground.set_cell(Vector2i(tx, ty), 0, atlas)
 
-## Seeded world: paint the chunks round the player the first time they come near.
-func _fill_seeded_near(at: Vector2) -> void:
+## Draw the camera area immediately. A running preview can spread distant work over later physics steps.
+func _fill_seeded_near(at: Vector2, background_budget := -1) -> void:
 	if not state.is_seeded():
 		return
-
 	var first := Vector2i(((at - Vector2(10, 10)) / 8.0).floor())
 	var last := Vector2i(((at + Vector2(10, 10)) / 8.0).floor())
 	var visible := Rect2i(first, last - first + Vector2i.ONE)
-	if visible == _stream_window:
+	var window_changed := visible != _stream_window
+	if not window_changed and _stream_complete:
 		return
-	_stream_window = visible
-	state.trim_generated_chunks(visible)
-	state.ensure_area(Rect2(at - Vector2(10, 10), Vector2(20, 20)))
+	if window_changed:
+		_stream_window = visible
+		state.trim_generated_chunks(visible)
+		_evict_seeded_tiles(visible)
+	var active: Rect2i = visible.intersection(state.chunk_bounds())
+	var camera := get_viewport().get_camera_2d()
+	var zoom_factor := camera.zoom if camera != null else Vector2.ONE
+	var margin := get_viewport_rect().size / (2.0 * UNIT * zoom_factor) + Vector2.ONE
+	var urgent := Rect2(at - margin, margin * 2.0)
+	var updated := window_changed
+	_stream_complete = true
+	for cy in range(active.position.y, active.end.y):
+		for cx in range(active.position.x, active.end.x):
+			var key := Vector2i(cx, cy)
+			if _filled_chunks.has(key):
+				continue
+			var chunk_world := Rect2(Vector2(key) * 8.0, Vector2(8.0, 8.0))
+			if not urgent.intersects(chunk_world):
+				if background_budget == 0:
+					_stream_complete = false
+					continue
+				if background_budget > 0:
+					background_budget -= 1
+			_paint_seeded_chunk(key)
+			updated = true
+	if updated:
+		_sync_bodies()
+
+func _evict_seeded_tiles(visible: Rect2i) -> void:
+	var legacy := Rect2i(-48, -48, 96, 96)
+	var connector := Rect2i(40, -4, 18, 6)
 	for key: Vector2i in _filled_chunks.keys():
 		if visible.has_point(key):
 			continue
@@ -157,25 +186,21 @@ func _fill_seeded_near(at: Vector2) -> void:
 		for y in range(key.y * 32, (key.y + 1) * 32):
 			for x in range(key.x * 32, (key.x + 1) * 32):
 				var cell := Vector2i(x, y)
-				if not Rect2i(-48, -48, 96, 96).has_point(cell) and not Rect2i(40, -4, 18, 6).has_point(cell):
+				if not legacy.has_point(cell) and not connector.has_point(cell):
 					ground.erase_cell(cell)
-	var active: Rect2i = visible.intersection(state.chunk_bounds())
-	for cy in range(active.position.y, active.end.y):
-		for cx in range(active.position.x, active.end.x):
-			var key := Vector2i(cx, cy)
-			if _filled_chunks.has(key):
-				continue
-			_filled_chunks[key] = true
-			var r := Rect2i(cx * 32, cy * 32, 32, 32)
-			# the legacy middle (-12..12) is already painted
-			if r.position.x >= -48 and r.end.x <= 48 and r.position.y >= -48 and r.end.y <= 48:
-				continue
-			var palette := 0
-			if not _terrain_palettes.is_empty():
-				var zone := WorldState.frontier_zone(Vector2(key) * 8.0 + Vector2(4, 4))
-				palette = _terrain_palettes.find(zone) + 1
-			_fill_tiles(r, palette)
-	_sync_bodies()
+
+func _paint_seeded_chunk(key: Vector2i) -> void:
+	_filled_chunks[key] = true
+	state.materialize_chunk(key.x, key.y)
+	var r := Rect2i(key * 32, Vector2i(32, 32))
+	# The legacy middle is painted at scene entry.
+	if Rect2i(-48, -48, 96, 96).encloses(r):
+		return
+	var palette := 0
+	if not _terrain_palettes.is_empty():
+		var zone := WorldState.frontier_zone(Vector2(key) * 8.0 + Vector2(4, 4))
+		palette = _terrain_palettes.find(zone) + 1
+	_fill_tiles(r, palette)
 
 func _fit_camera() -> void:
 	if player == null:
@@ -276,7 +301,8 @@ func _physics_process(delta: float) -> void:
 	if player == null or get_node("/root/Game").world_input_blocked():
 		return
 	var at := to_units(player.position)
-	_fill_seeded_near(at)
+	var budget := 1 if state.seeded.get("size") == WorldState.LARGE_SEEDED_SIZE else -1
+	_fill_seeded_near(at, budget)
 	if state.seeded.get("size") == 1024 and is_instance_valid(player) and player.velocity.length_squared() > 0.0 and _economy().state.get("guide_company", false):
 		queue_redraw()
 	state.explore(at)
@@ -754,6 +780,7 @@ func _refresh_terrain() -> void:
 	ground.clear()
 	_filled_chunks.clear()
 	_stream_window = Rect2i()
+	_stream_complete = false
 	_fill_legacy()
 	if is_instance_valid(player):
 		_fill_seeded_near(to_units(player.position))

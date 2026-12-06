@@ -369,9 +369,9 @@ func ensure_area(rect: Rect2) -> void:
 	var bounds := chunk_bounds()
 	for cy in range(maxi(bounds.position.y, int(floor(rect.position.y / CHUNK_UNITS))), mini(bounds.end.y - 1, int(floor(rect.end.y / CHUNK_UNITS))) + 1):
 		for cx in range(maxi(bounds.position.x, int(floor(rect.position.x / CHUNK_UNITS))), mini(bounds.end.x - 1, int(floor(rect.end.x / CHUNK_UNITS))) + 1):
-			_materialize(cx, cy)
+			materialize_chunk(cx, cy)
 
-func _materialize(cx: int, cy: int) -> void:
+func materialize_chunk(cx: int, cy: int) -> void:
 	var key := "%d,%d" % [cx, cy]
 	if _materialized.has(key):
 		return
@@ -509,7 +509,7 @@ static func from_dict(d: Dictionary) -> RefCounted:
 					continue
 				for edit: Variant in patch.mines.values():
 					if edit is Dictionary and edit.get("developmentState") == "secured":
-						s._materialize(coords.x, coords.y)
+						s.materialize_chunk(coords.x, coords.y)
 						s._chunks.erase(coords)
 						break
 	s.workshops = CraftHuts.sanitize(d.get("workshops", []), _recipe_table(), s.is_seeded(), int(s.seeded.get("size", SEEDED_SIZE)))
