@@ -75,7 +75,7 @@ static func mine_candidate(context: Dictionary, gx: int, gy: int) -> Dictionary:
 		"grade": 1, "miningPower": 1, "developmentState": "unsecured",
 	}
 
-static func clear_tile(context: Dictionary, tx: int, ty: int, candidates: Variant = null) -> bool:
+static func clear_tile(context: Dictionary, tx: int, ty: int) -> bool:
 	var mx := posmod(tx, 32)
 	var my := posmod(ty, 32)
 	if mx == 15 or mx == 16 or my == 15 or my == 16:
@@ -86,7 +86,7 @@ static func clear_tile(context: Dictionary, tx: int, ty: int, candidates: Varian
 	var gx := _floor_div(tx, 8)
 	var gy := _floor_div(ty, 8)
 	for y in range(gy - 2, gy + 3):
-		var m: Dictionary = mine_candidate(context, gx, y) if candidates == null else candidates[Vector2i(gx, y)]
+		var m := mine_candidate(context, gx, y)
 		if m.is_empty():
 			continue
 		var ax := gx * 8 + 4
@@ -102,12 +102,12 @@ static func clear_tile(context: Dictionary, tx: int, ty: int, candidates: Varian
 	return false
 
 ## Tile type at an absolute quarter-unit tile.
-static func sample_tile(context: Dictionary, tx: int, ty: int, candidates: Variant = null) -> int:
+static func sample_tile(context: Dictionary, tx: int, ty: int) -> int:
 	var d := maxf(absf(tx + 0.5), absf(ty + 0.5))
 	var edge := int(context.get("size", 256)) / 2 - 1
 	if tx < -edge or tx >= edge or ty < -edge or ty >= edge or d < 56.0:
 		return 4
-	if clear_tile(context, tx, ty, candidates):
+	if clear_tile(context, tx, ty):
 		return 0
 	return 2 if noise(int(context.seed), tx, ty) >= 51117 else 0
 
@@ -115,25 +115,48 @@ static func sample_tile(context: Dictionary, tx: int, ty: int, candidates: Varia
 static func generate_chunk(context: Dictionary, cx: int, cy: int) -> Dictionary:
 	var seed_value := int(context.seed)
 	var version := int(context.generatorVersion)
-	# Clearing checks up to two neighboring mine rows. Share those results
-	# across all ground and scenery cells instead of hashing them per tile.
-	var candidates := {}
+	var chunk_origin := Vector2i(cx, cy) * CHUNK_TILES
+	var tiles := PackedByteArray()
+	var clearing := PackedByteArray()
+	var edge := int(context.get("size", 256)) / 2 - 1
+	tiles.resize(CHUNK_TILES * CHUNK_TILES)
+	clearing.resize(tiles.size())
 	var mines: Array = []
 	for gy in range(cy * 4 - 2, cy * 4 + 6):
 		for gx in range(cx * 4, cx * 4 + 4):
 			var mine := mine_candidate(context, gx, gy)
-			candidates[Vector2i(gx, gy)] = mine
-			if gy >= cy * 4 and gy < cy * 4 + 4 and not mine.is_empty():
+			if mine.is_empty():
+				continue
+			_mark_mine_clearance(clearing, chunk_origin, gx, gy, version)
+			if gy >= cy * 4 and gy < cy * 4 + 4:
 				mines.append(mine)
-	var tiles := PackedByteArray()
-	tiles.resize(CHUNK_TILES * CHUNK_TILES)
+
+	# Each 32-tile chunk spans just two noise cells in each dimension.
+	var corners: Array[int] = []
+	for y in 3:
+		for x in 3:
+			corners.append(chunk_hash(seed_value, cx * 2 + x, cy * 2 + y, 1) >> 16)
+	var weights: Array[int] = []
+	for n in 16:
+		weights.append(_smooth(n))
 	for j in CHUNK_TILES:
+		var ty := chunk_origin.y + j
+		var wy := weights[j % 16]
 		for i in CHUNK_TILES:
-			var tx := cx * CHUNK_TILES + i
-			var ty := cy * CHUNK_TILES + j
+			var tx := chunk_origin.x + i
 			var index := j * CHUNK_TILES + i
-			var tile := sample_tile(context, tx, ty, candidates)
-			tiles[index] = tile
+			if tx < -edge or tx >= edge or ty < -edge or ty >= edge or maxf(absf(tx + 0.5), absf(ty + 0.5)) < 56.0:
+				tiles[index] = 4
+				continue
+			if i == 15 or i == 16 or j == 15 or j == 16 or (tx >= 56 and tx <= 72 and ty >= -8 and ty <= 16):
+				clearing[index] = 1
+			if clearing[index]:
+				continue
+			var corner := (j / 16) * 3 + i / 16
+			var wx := weights[i % 16]
+			var a := _lerp(corners[corner], corners[corner + 1], wx)
+			var b := _lerp(corners[corner + 3], corners[corner + 4], wx)
+			tiles[index] = 2 if _lerp(a, b, wy) >= 51117 else 0
 	var props: Array = []
 	for gy in range(cy * 16, cy * 16 + 16):
 		for gx in range(cx * 16, cx * 16 + 16):
@@ -141,7 +164,7 @@ static func generate_chunk(context: Dictionary, cx: int, cy: int) -> Dictionary:
 			var ty := gy * 2 + 1
 			var h := chunk_hash(seed_value, gx, gy, 4)
 			var index := posmod(ty, CHUNK_TILES) * CHUNK_TILES + posmod(tx, CHUNK_TILES)
-			if h >= 0x20000000 or tiles[index] != 0 or clear_tile(context, tx, ty, candidates):
+			if h >= 0x20000000 or tiles[index] != 0 or clearing[index] != 0:
 				continue
 			# stable thinning with a one-cell halo prevents overlapping silhouettes
 			var keep := true
@@ -164,3 +187,20 @@ static func generate_chunk(context: Dictionary, cx: int, cy: int) -> Dictionary:
 				"name": "",
 			})
 	return {"cx": cx, "cy": cy, "tiles": tiles, "mines": mines, "props": props}
+
+static func _mark_mine_clearance(mask: PackedByteArray, origin: Vector2i, gx: int, gy: int, version: int) -> void:
+	var ax := gx * 8 + 4
+	var ay := gy * 8 + 4
+	var line := _floor_div(ay, 32) * 32 + 16
+	if version == 2 and absi(ax) < 56 and absi(line) < 56:
+		line = 80 if ay > 0 else -80
+	for y in range(maxi(ay - 2, origin.y), mini(ay + 3, origin.y + CHUNK_TILES)):
+		for x in range(ax - 2, ax + 3):
+			mask[(y - origin.y) * CHUNK_TILES + x - origin.x] = 1
+	# The absolute sampler visits only mine rows within two cells of the tile.
+	var from_y := maxi(maxi(mini(ay, line) - 1, origin.y), (gy - 2) * 8)
+	var until_y := mini(mini(maxi(ay, line) + 1, origin.y + CHUNK_TILES), (gy + 3) * 8)
+	for y in range(from_y, until_y):
+		var index := (y - origin.y) * CHUNK_TILES + ax - 1 - origin.x
+		mask[index] = 1
+		mask[index + 1] = 1

@@ -60,6 +60,7 @@ func _run() -> void:
 	_scenery(fx)
 	_layouts(fx.worlds)
 	_chunks(fx)
+	_compare_absolute_chunk_sampling()
 	_state(fx.worlds[0])
 
 	for line in _failures.slice(0, 20):
@@ -198,3 +199,18 @@ func _state(w: Dictionary) -> void:
 	_expect(seeded.mines.size() > before, "seeded chunks bring their veins")
 	var kept_mines: Array = seeded.to_dict().mines
 	_expect(kept_mines.size() == before, "generated veins are not saved")
+
+## The streaming generator must agree with the absolute sampler at both
+## perimeters and at ordinary chunk seams, for both saved generator versions.
+func _compare_absolute_chunk_sampling() -> void:
+	for context: Dictionary in [{"size": 256, "seed": 42, "generatorVersion": 1},
+		{"size": 1024, "seed": 12345, "generatorVersion": 2}]:
+		var limit := int(context["size"]) / 64
+		for key: Vector2i in [Vector2i(-limit, -limit), Vector2i(limit - 1, limit - 1), Vector2i(-2, 1), Vector2i(1, -1), Vector2i.ZERO]:
+			var chunk := ChunkGen.generate_chunk(context, key.x, key.y)
+			var origin := key * ChunkGen.CHUNK_TILES
+			var matches := true
+			for y in ChunkGen.CHUNK_TILES:
+				for x in ChunkGen.CHUNK_TILES:
+					matches = matches and chunk.tiles[y * ChunkGen.CHUNK_TILES + x] == ChunkGen.sample_tile(context, origin.x + x, origin.y + y)
+			_expect(matches, "streamed tiles match absolute sampling at %s for %d" % [key, context["size"]])
