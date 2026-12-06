@@ -96,5 +96,22 @@ func _run() -> void:
 		printerr("Tunnel completion either failed or charged again")
 		quit(1)
 		return
+	workshop._restore({})
+	workshop._tick()
+	workshop._dirty = false
+	workshop._dirty_gameplay = false
+	workshop._process(1.0)
+	if workshop.state.active_seconds != 1 or not workshop._dirty or workshop._dirty_gameplay:
+		printerr("An idle second should be saved on the slower background cadence")
+		quit(1)
+		return
+	workshop._restore({"active_seconds": 899})
+	workshop._tick()
+	workshop._dirty_gameplay = false
+	workshop._process(1.0)
+	if not workshop._dirty_gameplay or workshop.calendar_caption() != "1년 봄 2일":
+		printerr("A calendar day transition should be saved with gameplay changes")
+		quit(1)
+		return
 	print("ACTIVE CALENDAR PASS")
 	quit()

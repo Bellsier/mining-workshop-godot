@@ -28,7 +28,7 @@ const WEB_IMPORT_BACKUP := "slot:main:before-import"
 const WEB_PROTECTED_BACKUP := "slot:main:protected:"
 const AUTOSAVE_INTERVAL := 2.0
 ## Walking alone is saved at most this often (and whenever the page is hidden or closed).
-const POSITION_SAVE_INTERVAL := 15.0
+const BACKGROUND_SAVE_INTERVAL := 15.0
 const LOAD_RETRY_DELAYS := [0.5, 1.5, 3.0]
 const FAILURE_RETRY_DELAYS := [2.0, 4.0, 8.0, 16.0, 30.0]
 const QUOTA_RETRY_DELAYS := [15.0, 30.0, 60.0]
@@ -154,9 +154,9 @@ func _set_save_status(status: String, detail := "") -> void:
 	save_detail = detail
 	save_status_changed.emit(status)
 
-func _mark_dirty(position_only := false, background := false) -> void:
+func _mark_dirty(slow_cadence := false, background := false) -> void:
 	_dirty = true
-	if not position_only:
+	if not slow_cadence:
 		_dirty_gameplay = true
 	if background:
 		return
@@ -2141,7 +2141,7 @@ func _report_save_failure(kind: String, detail := "") -> void:
 	_retry_count += 1
 	_set_save_status("quota" if kind == "quota" else "failed", detail)
 
-## Saves when something changed. Walking alone is saved at most every POSITION_SAVE_INTERVAL seconds;
+## Position and routine calendar updates save on the slower cadence.
 ## `force` (page hidden, window closing, the retry button) saves now.
 func flush(force := false) -> void:
 	if not persistence_enabled or data.is_empty() or _save_blocked or _choice_pending:
@@ -2157,7 +2157,7 @@ func flush(force := false) -> void:
 	var now := _now()
 	if not force and now < _retry_at:
 		return
-	if not force and not _dirty_gameplay and now - _last_commit_at < POSITION_SAVE_INTERVAL:
+	if not force and not _dirty_gameplay and now - _last_commit_at < BACKGROUND_SAVE_INTERVAL:
 		return
 	if OS.has_feature("web"):
 		# Changes made while this transaction runs get their own snapshot.
@@ -2200,8 +2200,9 @@ func _process(delta: float) -> void:
 		var harvest_at: float = state.get("village_life", {}).get("harvest_at", INF)
 		var crop_ripened: bool = state.active_seconds < harvest_at and state.active_seconds + seconds >= harvest_at
 		state.active_seconds += seconds
-		_mark_dirty(false, true)
 		calendar_changed = crop_ripened or floori(float(state.active_seconds) / 900.0) != previous_day
+		var time_event := calendar_changed or previous_vigor != vigor_level()
+		_mark_dirty(not resting and not time_event, true)
 	_elapsed += simulated_delta if resting else minf(delta, 0.5)
 	_save_elapsed += delta
 	var mutated := false
