@@ -27,13 +27,20 @@ static func _h(a: int, b: int, salt: int) -> int:
 	h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
 	return h ^ (h >> 16)
 
-static func make_tileset() -> TileSet:
+static func make_tileset(tints: Array[Color] = []) -> TileSet:
 	var types := BASE.keys()
-	var img := Image.create_empty(TILE * VARIANTS * 2, TILE * types.size(), false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(TILE * VARIANTS * 2, TILE * types.size() * (1 + tints.size()), false, Image.FORMAT_RGBA8)
 	for t: int in types:
 		for v in VARIANTS:
 			for copy in 2:
 				_paint(img, (copy * VARIANTS + v) * TILE, t * TILE, t, v)
+	var source := Rect2i(0, 0, img.get_width(), TILE * types.size())
+	for index in tints.size():
+		var row := (index + 1) * source.size.y
+		for y in source.size.y:
+			for x in source.size.x:
+				var pixel := img.get_pixel(x, y)
+				img.set_pixel(x, row + y, pixel.lerp(tints[index], 0.48))
 	var ts := TileSet.new()
 	ts.tile_size = Vector2i(TILE, TILE)
 	ts.add_physics_layer()
@@ -44,7 +51,7 @@ static func make_tileset() -> TileSet:
 	ts.add_source(src, 0)
 	var half := TILE / 2.0
 	var square := PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)])
-	for t: int in types:
+	for t in range(types.size() * (1 + tints.size())):
 		for col in VARIANTS * 2:
 			var at := Vector2i(col, t)
 			src.create_tile(at)

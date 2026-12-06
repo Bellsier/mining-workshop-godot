@@ -16,6 +16,8 @@ func _run() -> void:
 		await process_frame
 		var map = current_scene.get_node("World")
 		var times: Array[int] = []
+		var frame_times_us: Array[int] = []
+		var active_cache_peak := 0
 		var maximum_chunks := 0
 		var peak_static := 0
 		for x: int in [0, 4, 8, 12, 16, 20, 24, 20, 16, 12, 8, 4, 0]:
@@ -25,11 +27,15 @@ func _run() -> void:
 			times.append(Time.get_ticks_usec() - start)
 			maximum_chunks = maxi(maximum_chunks, map._filled_chunks.size())
 			peak_static = maxi(peak_static, int(Performance.get_monitor(Performance.MEMORY_STATIC)))
+			active_cache_peak = maxi(active_cache_peak, map.state._chunks.size())
 			await process_frame
+			frame_times_us.append(roundi(Performance.get_monitor(Performance.TIME_PROCESS) * 1000000.0))
 		times.sort()
-		print(JSON.stringify({"extent": tiles, "seed": 12345, "display": DisplayServer.get_name(),
+		frame_times_us.sort()
+		print(JSON.stringify({"extent": tiles, "seed": 12345, "display": DisplayServer.get_name(), "window": str(root.size),
+			"process_median_us": frame_times_us[frame_times_us.size() / 2], "process_max_us": frame_times_us.back(),
 			"stream_update_median_us": times[times.size() / 2], "stream_update_max_us": times.back(),
-			"peak_visible_chunks": maximum_chunks, "peak_engine_static_bytes": peak_static,
+			"peak_visible_chunks": maximum_chunks, "peak_cached_chunks": active_cache_peak, "peak_engine_static_bytes": peak_static,
 			"native_save_bytes": game.workshop.export_save().to_utf8_buffer().size()}))
 	print("CHUNK ROUTE BENCH DONE")
 	quit()

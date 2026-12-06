@@ -38,6 +38,7 @@ var player: CharacterBody2D
 var _bodies: Node2D
 var _bodied := {}
 var _filled_chunks := {}
+var _terrain_palettes: Array[String] = []
 var _stream_window := Rect2i()
 var _region_label: Label
 var _toast: Label
@@ -63,7 +64,13 @@ func _ready() -> void:
 	state.discovered.connect(_on_discovered)
 	ground = get_parent().get_node("Ground")
 	player = get_parent().get_node_or_null("Player")
-	ground.tile_set = WorldTiles.make_tileset()
+	var tints: Array[Color] = []
+	if state.seeded.get("size") == WorldState.LARGE_SEEDED_SIZE:
+		for zone: String in WorldState.FRONTIER_COLORS:
+			if zone != "meadow":
+				_terrain_palettes.append(zone)
+				tints.append(WorldState.FRONTIER_COLORS[zone])
+	ground.tile_set = WorldTiles.make_tileset(tints)
 	_bodies = Node2D.new()
 	_bodies.name = "Obstacles"
 	add_child(_bodies)
@@ -107,17 +114,31 @@ func _fill_legacy() -> void:
 	if state.is_seeded():
 		_fill_tiles(Rect2i(40, -4, 18, 6)) # the connector through the old east border
 
-func _fill_tiles(r: Rect2i) -> void:
-	for ty in range(r.position.y, r.end.y):
-		for tx in range(r.position.x, r.end.x):
-			var t: int = state.tile_type(tx, ty)
+func _fill_tiles(r: Rect2i, palette := 0) -> void:
+	# Cache one tile of padding for collision adjacency instead of fetching the
+	# same terrain from its generator for each of the surrounding rock tiles.
+	var padded := r.grow(1)
+	var width := padded.size.x
+	var cells := PackedByteArray()
+	cells.resize(padded.get_area())
+	for y in padded.size.y:
+		for x in width:
+			cells[y * width + x] = state.tile_type(padded.position.x + x, padded.position.y + y)
+	for y in range(1, padded.size.y - 1):
+		for x in range(1, width - 1):
+			var tx := padded.position.x + x
+			var ty := padded.position.y + y
+			var index := y * width + x
+			var t := int(cells[index])
 			var collide := false
 			if t in WorldTiles.SOLID_TILES:
-				for dy in range(-1, 2):
+				for dy in [-width, 0, width]:
 					for dx in range(-1, 2):
-						if state.tile_type(tx + dx, ty + dy) in WorldTerrain.WALKABLE_TILES:
+						if int(cells[index + dy + dx]) in WorldTerrain.WALKABLE_TILES:
 							collide = true
-			ground.set_cell(Vector2i(tx, ty), 0, WorldTiles.atlas_for(t, tx, ty, collide))
+			var atlas := WorldTiles.atlas_for(t, tx, ty, collide)
+			atlas.y += palette * WorldTiles.BASE.size()
+			ground.set_cell(Vector2i(tx, ty), 0, atlas)
 
 ## Seeded world: paint the chunks round the player the first time they come near.
 func _fill_seeded_near(at: Vector2) -> void:
@@ -151,7 +172,11 @@ func _fill_seeded_near(at: Vector2) -> void:
 			# the legacy middle (-12..12) is already painted
 			if r.position.x >= -48 and r.end.x <= 48 and r.position.y >= -48 and r.end.y <= 48:
 				continue
-			_fill_tiles(r)
+			var palette := 0
+			if not _terrain_palettes.is_empty():
+				var zone := WorldState.frontier_zone(Vector2(key) * 8.0 + Vector2(4, 4))
+				palette = _terrain_palettes.find(zone) + 1
+			_fill_tiles(r, palette)
 	_sync_bodies()
 
 func _fit_camera() -> void:
