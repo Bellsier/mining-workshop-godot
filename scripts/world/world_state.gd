@@ -231,6 +231,11 @@ const FRONTIER_STOPS := {
 	"starlight": "별빛 관측소", "volcano": "지열 제련 터", "moss": "숲길 쉼터", "mist": "물가 쉼터",
 }
 
+const FRONTIER_WILDLIFE := {
+	"moss": {"name": "산토끼", "note": "숲길을 따라 걷다 멈춰 풀잎을 뜯는다."},
+	"mist": {"name": "물새", "note": "물가에서 고개를 기울여 물결을 살핀다."},
+}
+
 const FRONTIER_COLORS := {
 	"meadow": Color("#91a568"), "frost": Color("#afcccd"), "canyon": Color("#b78467"),
 	"starlight": Color("#9a90b4"), "volcano": Color("#9b7165"),

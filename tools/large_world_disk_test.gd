@@ -53,6 +53,8 @@ func _run() -> void:
 	workshop.visit_frontier("frost")
 	workshop.visit_frontier("mist")
 	workshop.visit_frontier("moss")
+	workshop.observe_wildlife("moss")
+	workshop.observe_wildlife("moss")
 	workshop.visit_frontier("canyon")
 	if not workshop.village_activity("cook") or not workshop.village_activity("freight"):
 		quit(1)
@@ -118,6 +120,7 @@ func _run() -> void:
 	var notes: Array = workshop._historic_notes()
 	workshop.world.expedition["pillar"] = true
 	ok = ok and notes.size() == 1 and notes == workshop._historic_notes()
+	ok = ok and workshop.state.get("wildlife_notes", {}).size() == 1
 	ok = ok and workshop.state.get("frontier_samples", {}).get(ore_name) == true
 	ok = ok and workshop.state.get("guide_company") == true and workshop.state.get("travel_mode") == "horse"
 	ok = ok and workshop.state.get("compass_goal") == "frost" and workshop.state.village_life.get("lodge_open") == true

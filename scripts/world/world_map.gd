@@ -40,6 +40,7 @@ var _bodied := {}
 var _filled_chunks := {}
 var _terrain_palettes: Array[String] = []
 var _stream_window := Rect2i()
+var _last_life_second := -1
 var _region_label: Label
 var _toast: Label
 var _toast_left := 0.0
@@ -286,6 +287,11 @@ func _physics_process(delta: float) -> void:
 	var text: String = place.label
 	if state.seeded.get("size") == 1024:
 		var economy := _economy()
+		if economy != null:
+			var active: int = economy.state.active_seconds
+			if active != _last_life_second:
+				_last_life_second = active
+				queue_redraw()
 		var goal := str(economy.state.get("compass_goal", "")) if economy != null else ""
 		if WorldState.FRONTIER_NAMES.has(goal):
 			var offset := WorldState.frontier_stop(goal) - at
@@ -372,6 +378,11 @@ func _guide_position(economy: Node) -> Vector2:
 		return Vector2(plaza.x, plaza.y) + Vector2(0.2, 0.4)
 	return Vector2(state.base) + Vector2(-0.9, 0.65)
 
+func _wildlife_position(zone: String) -> Vector2:
+	var economy := _economy()
+	var active: int = economy.state.get("active_seconds", 0) if economy != null else 0
+	return WorldState.frontier_stop(zone) + Vector2(0.75 + sin(float(active) / 3.0) * 0.42, -0.8)
+
 func _draw() -> void:
 	if state.seeded.get("size") == 1024:
 		var economy := _economy()
@@ -384,6 +395,12 @@ func _draw() -> void:
 			if zone == "meadow":
 				continue
 			var point := to_px(WorldState.frontier_stop(zone))
+			if WorldState.FRONTIER_WILDLIFE.has(zone):
+				var animal := to_px(_wildlife_position(zone))
+				var coat := Color("#c9ac8e") if zone == "moss" else Color("#d1dcc9")
+				draw_circle(animal + Vector2(-1, -3), 5, coat)
+				draw_rect(Rect2(animal + Vector2(2, -9), Vector2(3, 7)), coat)
+				draw_rect(Rect2(animal + Vector2(5, -8), Vector2(2, 3)), Color("#47372b"))
 			draw_rect(Rect2(point + Vector2(-1, -14), Vector2(3, 15)), Color("#705440"))
 			draw_rect(Rect2(point + Vector2(-10, -20), Vector2(22, 9)), Color("#e1cc9f"))
 			draw_string_outline(FONT, point + Vector2(-27, -24), WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color("#302822"))
@@ -468,6 +485,10 @@ func find_target(at: Vector2, facing: String) -> Dictionary:
 			if zone == "meadow":
 				continue
 			var stop := WorldState.frontier_stop(zone)
+			if WorldState.FRONTIER_WILDLIFE.has(zone):
+				var animal := _wildlife_position(zone)
+				consider.call({"type": "wildlife", "id": zone, "x": animal.x, "y": animal.y,
+					"label": WorldState.FRONTIER_WILDLIFE[zone].name + " 관찰"}, at.distance_to(animal), 0.0)
 			consider.call({"type": "frontier", "id": zone, "x": stop.x, "y": stop.y,
 				"label": WorldState.FRONTIER_STOPS[zone] + " 둘러보기"}, at.distance_to(stop), 0.0)
 	if state.tunnel_unlocked and WorldTerrain.region_at(at.x, at.y) == "beyond":
@@ -603,6 +624,8 @@ func interact(id: String) -> String:
 	var t := _target
 	var feet := to_units(player.position) if is_instance_valid(player) else Vector2(t.x, t.y)
 	match str(t.type):
+		"wildlife":
+			show_toast(economy.observe_wildlife(str(t.id)))
 		"resident":
 			var request: Dictionary = economy.guide_request(str(Time.get_ticks_usec()), "greet" if not economy.state.get("guide_company", false) else "talk", state.place_at(feet).label)
 			show_toast(str(economy.guide_reply(request).text))

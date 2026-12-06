@@ -957,7 +957,7 @@ func _panel_key(state: Dictionary, inventory: Dictionary, recipes: Array, gold: 
 	var completed: Dictionary = state.get("completed_research", {})
 	match _active_tab:
 		TAB_INVENTORY: return JSON.stringify([_workshop.state.get("frontier_samples", {}), shown_quantities, state.get("expedition_goals", []),
-			state.get("expedition_stamps", []), state.get("story_journal", []), _log.size(), _log.front() if not _log.is_empty() else ""])
+			state.get("expedition_stamps", []), state.get("historic_followup", {}), state.get("story_journal", []), _log.size(), _log.front() if not _log.is_empty() else ""])
 		TAB_MINING: return JSON.stringify([state.get("mining", {}), state.get("hint", ""), floorf(gold)])
 		TAB_CRAFT:
 			var remaining := []
@@ -993,6 +993,10 @@ func _render_expedition_notebook(state: Dictionary) -> void:
 		_add_row("탐사 인장 · %d/5" % stamps.size(), "  ·  ".join(PackedStringArray(stamps)))
 	for note: Dictionary in notes:
 		_add_row(note.title, note.text)
+	var followup: Dictionary = state.get("historic_followup", {})
+	if not followup.is_empty():
+		var action := "" if followup.done else "돕기"
+		_add_row(followup.title, followup.detail, action, "complete_historic_followup", "historic_followup")
 
 
 ## Reference value per raw ore, Blueprint B.2.1 v0.8.

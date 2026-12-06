@@ -58,6 +58,10 @@ func _run() -> void:
 	if not workshop.world.expedition.get("mirror", false):
 		_fail("second ending missing"); return
 	await _return_to_surface()
+	if workshop.complete_historic_followup() or not workshop.unlock("previewDynamo") or not workshop.unlock("previewArchiveLens"):
+		_fail("historic followup prerequisites"); return
+	if not workshop.complete_historic_followup() or workshop.complete_historic_followup():
+		_fail("historic followup completion or duplicate"); return
 	if not workshop.expedition_goals().is_empty() or workshop.state.historic_event != "mirror":
 		_fail("ending changed historical branch or left a repeated goal"); return
 	if not await _surface_action(World.frontier_stop("frost"), "frontier:frost"):

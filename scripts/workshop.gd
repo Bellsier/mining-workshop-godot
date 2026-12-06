@@ -1048,6 +1048,27 @@ func set_guide_company(choice: String) -> bool:
 	state["guide_company"] = choice == "join"
 	return _updated("길잡이가 함께 걸어요." if state.guide_company else "길잡이가 마을로 돌아갔어요.")
 
+func observe_wildlife(zone: String) -> String:
+	if input_frozen() or world.seeded.get("size") != World.LARGE_SEEDED_SIZE or not World.FRONTIER_WILDLIFE.has(zone):
+		return ""
+	var notes: Dictionary = state.get("wildlife_notes", {}).duplicate()
+	var animal: Dictionary = World.FRONTIER_WILDLIFE[zone]
+	if notes.has(zone):
+		return animal.note
+	notes[zone] = true
+	state["wildlife_notes"] = notes
+	_mark_dirty()
+	changed.emit()
+	return "%s · 도감에 기록했어요." % animal.name
+
+func _wildlife_notes() -> Array:
+	var entries: Array = []
+	for zone: String in state.get("wildlife_notes", {}):
+		var animal: Dictionary = World.FRONTIER_WILDLIFE.get(zone, {})
+		if not animal.is_empty():
+			entries.append({"id": "wildlife_" + zone, "title": animal.name, "text": animal.note})
+	return entries
+
 func visit_frontier(zone: String) -> String:
 	if input_frozen() or world.seeded.get("size") != World.LARGE_SEEDED_SIZE or not World.FRONTIER_STOPS.has(zone):
 		return ""
@@ -1119,6 +1140,22 @@ func set_compass_goal(zone: String) -> void:
 		return
 	_mark_dirty()
 
+func historic_followup() -> Dictionary:
+	if _historic_notes().is_empty() or not world.expedition.get("rescued", false):
+		return {}
+	var mirror: bool = state.historic_event == "mirror"
+	var title := "백미러 · 파편 분리" if mirror else "돌기둥 · 안전 구조"
+	var detail := "과학자와 함께 생존자의 의식에 남은 파편을 분리해 보관한다." if mirror else "인지 차단 장치를 가동하고 봉인이 유지되는 동안 생존자를 데려온다."
+	if state.get("historic_followup_done", false):
+		detail = "생존자가 마을에서 회복 중이다. 공동 연구대에 구조와 회복 과정을 남겼다."
+	return {"title": title, "detail": detail, "done": state.get("historic_followup_done", false)}
+
+func complete_historic_followup(_id := "") -> bool:
+	if input_frozen() or historic_followup().is_empty() or state.get("historic_followup_done", false):
+		return false
+	state["historic_followup_done"] = true
+	return _updated("생존자의 회복을 도왔어요.")
+
 func _historic_notes() -> Array:
 	if not state.completed_research.get("previewArchiveLens", false):
 		return []
@@ -1169,7 +1206,8 @@ func snapshot() -> Dictionary:
 		sites.append({"id": row.key, "name": row.name, "cost": {"gold": row.unlockCost, "products": row.unlockProducts},
 			"unlocked": state.unlocked_sites.get(row.key, false)})
 	return {"expedition_goals": expedition_goals(), "expedition_stamps": Guidance.stamps(world.expedition),
-		"story_journal": World.Story.journal(world.story) + World.Expeditions.journal(world.expedition) + _historic_notes(), "gold": state.gold, "inventory": state.inventory, "resources": resources, "recipes": recipes,
+		"historic_followup": historic_followup(),
+		"story_journal": World.Story.journal(world.story) + World.Expeditions.journal(world.expedition) + _historic_notes() + _wildlife_notes(), "gold": state.gold, "inventory": state.inventory, "resources": resources, "recipes": recipes,
 		"workers": [{"id": "ticket", "name": "인부 뽑기 (가챠권)", "cost": 0, "tickets": state.tickets},
 			{"id": "gold", "name": "인부 뽑기 (골드)", "cost": data.balance.gacha.PULL_COST_GOLD}],
 		"owned_workers": assigned, "worker_details": workers, "tickets": state.tickets, "research": research,
@@ -2238,6 +2276,13 @@ func _valid_save_state(imported: Dictionary) -> bool:
 	# NaN and infinity never enter the game (the JSON reader already refuses them in text).
 	if not _finite_numbers(imported, 0):
 		return false
+	if imported.has("wildlife_notes"):
+		var notes: Variant = imported.wildlife_notes
+		if not notes is Dictionary:
+			return false
+		for zone: Variant in notes:
+			if not World.FRONTIER_WILDLIFE.has(zone) or not is_same(notes[zone], true):
+				return false
 	if imported.has("frontier_samples"):
 		var samples: Variant = imported.frontier_samples
 		if not samples is Dictionary:
@@ -2253,6 +2298,8 @@ func _valid_save_state(imported: Dictionary) -> bool:
 		var plan: Variant = imported.hut_plan
 		if not plan is Dictionary or not CraftHuts.is_valid_cell(plan.get("x"), "x", true, World.LARGE_SEEDED_SIZE) or not CraftHuts.is_valid_cell(plan.get("y"), "y", true, World.LARGE_SEEDED_SIZE):
 			return false
+	if imported.has("historic_followup_done") and not imported.historic_followup_done is bool:
+		return false
 	if imported.has("historic_event") and imported.historic_event not in ["mirror", "pillar"]:
 		return false
 	if imported.has("rest"):
