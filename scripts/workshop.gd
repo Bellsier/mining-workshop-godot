@@ -128,18 +128,21 @@ func _load_initial_state(saved: Dictionary, present: bool) -> void:
 		return
 	_save_blocked = false
 	_save_error = OK
-	if not present and OS.get_cmdline_user_args().has("--world-1024"):
-		var preview := World.new_game(-1, true)
-		preview.seeded["size"] = World.LARGE_SEEDED_SIZE
-		_restore({"world": preview.to_dict(), "historic_event": "mirror" if preview.layout_seed % 2 == 0 else "pillar"})
-	else:
-		_restore(saved)
+	_restore(saved if present else _new_desktop_world())
 	if not present:
 		_dirty = persistence_enabled
 		_dirty_gameplay = persistence_enabled
 	_last_commit_at = _now() if present else -INF
 	# Normalizing an older save can change it; it is then saved again on the next tick.
 	_set_save_status("pending" if _dirty or not present else "saved")
+
+func _new_desktop_world() -> Dictionary:
+	if Save.active_path() == Save.SAVE_PATH:
+		return {}
+	var preview := World.new_game(-1, true)
+	preview.seeded["size"] = World.LARGE_SEEDED_SIZE
+	var history := "mirror" if preview.layout_seed % 2 == 0 else "pillar"
+	return {"world": preview.to_dict(), "historic_event": history}
 
 func input_frozen() -> bool:
 	return _web_operation in ["claim", "loading", "import", "set_aside"] or _choice_pending
@@ -421,7 +424,7 @@ func set_aside_protected(replacement: Dictionary) -> bool:
 		return _reject("먼저 원본 저장을 내보내 주세요. 원본은 그대로 보호하고 있어요.")
 	if not _web_operation.is_empty():
 		return _reject("저장 확인 중이에요. 잠시 후 다시 시도해 주세요.")
-	var candidate := _prepare_replacement(replacement)
+	var candidate := _prepare_replacement(_new_desktop_world() if replacement.is_empty() else replacement)
 	if OS.has_feature("web") and persistence_enabled:
 		var backup := WEB_PROTECTED_BACKUP + (_protected_revision if not _protected_revision.is_empty() else Crypto.new().generate_random_bytes(8).hex_encode())
 		var expected := _protected_revision if _protected_source == "slot:main" else ""

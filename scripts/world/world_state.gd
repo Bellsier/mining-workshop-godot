@@ -26,8 +26,6 @@ const SEEDED_SIZE := 256
 const LARGE_SEEDED_SIZE := 1024
 const LEGACY_EDGE := 12.0
 const CHUNK_UNITS := 8
-const CHUNK_MIN := -4
-const CHUNK_MAX := 3
 ## The seeded world's corridor through the old east border (web WORLD_CONNECTOR).
 const CONNECTOR := {"minX": 10.0, "maxX": 14.25, "minY": -0.5, "maxY": 0.5}
 
@@ -278,7 +276,7 @@ func place_at(at: Vector2) -> Dictionary:
 func is_seeded() -> bool:
 	return not seeded.is_empty()
 
-## The drawn world in units: legacy -12..12, seeded -32..32.
+## The drawn world in units, centered on the original coordinate system.
 func map_rect() -> Rect2:
 	if is_seeded():
 		var side := float(seeded["size"]) / WorldTerrain.TILES_PER_UNIT

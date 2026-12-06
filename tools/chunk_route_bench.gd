@@ -7,7 +7,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var game := root.get_node("Game")
-	for tiles: int in [256, 1024]:
+	var extents := [256, 1024]
+	var args := OS.get_cmdline_user_args()
+	if args.has("--bench-256"):
+		extents = [256]
+	elif args.has("--bench-1024"):
+		extents = [1024]
+	for tiles: int in extents:
 		var state := World.new_game(42, true, 12345)
 		state.seeded["size"] = tiles
 		game.workshop._restore({"world": state.to_dict()})

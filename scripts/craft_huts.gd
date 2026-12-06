@@ -15,8 +15,6 @@ const WorldData := preload("res://scripts/world/world_data.gd")
 const WorldTerrain := preload("res://scripts/world/world_terrain.gd")
 const VillageLayout := preload("res://scripts/village_layout.gd")
 
-## The 256 test world's edge (web WORLD256.EDGE): saved cells there may reach +-31.
-const SEEDED_EDGE := 31
 const TWO_53 := 9007199254740992.0
 
 

@@ -15,6 +15,10 @@ func _run() -> void:
 	var primary := FileAccess.open(Workshop.Save.SAVE_PATH, FileAccess.WRITE)
 	primary.store_string("protected test sentinel")
 	primary.close()
+	var other_path := "user://workshop_preview_2.json" if Workshop.Save.active_path().ends_with("_1.json") else "user://workshop_preview_1.json"
+	var other_slot := FileAccess.open(other_path, FileAccess.WRITE)
+	other_slot.store_string("other preview slot test sentinel")
+	other_slot.close()
 	var workshop := Workshop.new()
 	workshop.persistence_enabled = true
 	root.add_child(workshop)
@@ -133,6 +137,7 @@ func _run() -> void:
 	var before: float = workshop.state.inventory.get(outer_resource, 0)
 	workshop._tick()
 	ok = ok and before > 0 and workshop.state.inventory.get(outer_resource, 0) > before
+	ok = ok and FileAccess.get_file_as_string(other_path) == "other preview slot test sentinel"
 	ok = ok and FileAccess.get_file_as_string(Workshop.Save.SAVE_PATH) == "protected test sentinel"
 	print("LARGE WORLD DISK ", "PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
