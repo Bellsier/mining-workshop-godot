@@ -1008,16 +1008,21 @@ func _render_frontier_compass() -> void:
 		return
 	var destination := OptionButton.new()
 	destination.add_item("목적지 선택")
+	var zones: Array[String] = [""]
 	for zone: String in _workshop.world.FRONTIER_NAMES:
+		zones.append(zone)
 		destination.add_item(_workshop.world.FRONTIER_NAMES[zone])
 		var index := destination.item_count - 1
-		destination.set_item_metadata(index, zone)
 		if _workshop.state.get("compass_goal") == zone:
 			destination.select(index)
-	destination.item_selected.connect(func(index: int):
-		_workshop.set_compass_goal(str(destination.get_item_metadata(index)) if index > 0 else ""))
+	destination.set_meta("row_id", "frontier_compass")
+	destination.item_selected.connect(_choose_compass.bind(zones))
+	destination.get_popup().popup_hide.connect(_schedule_refresh)
 	_rows.add_child(_label("나침반", 12))
 	_rows.add_child(destination)
+
+func _choose_compass(index: int, zones: Array[String]) -> void:
+	_workshop.set_compass_goal(zones[index])
 
 func _render_ore_reference() -> void:
 	var selector := OptionButton.new()
@@ -1029,19 +1034,30 @@ func _render_ore_reference() -> void:
 		var checked := " · 기록됨" if samples.has(ore) else ""
 		selector.add_item("%s · %d G%s" % [ore, Ores.VALUES[ore], checked])
 	selector.select(_reference_ore_index)
+	selector.set_meta("row_id", "ore_reference")
+	selector.item_selected.connect(_choose_ore)
+	selector.get_popup().popup_hide.connect(_schedule_refresh)
 	_rows.add_child(_label("원광 도감 · %d/29" % samples.size() if preview else "원광 기준 가치", 12))
 	_rows.add_child(selector)
 	if not preview:
-		selector.item_selected.connect(func(index: int): _reference_ore_index = index)
 		return
-	var record := _button("소지 표본 기록", func(): _workshop.record_ore_sample(ores[_reference_ore_index]))
+	var record := _button("소지 표본 기록", _record_selected_ore)
+	record.set_meta("row_id", "record_ore_sample")
+	record.disabled = not _can_record_selected_ore()
 	_rows.add_child(record)
-	var update := func(index: int):
-		_reference_ore_index = index
-		var ore: String = ores[index]
-		record.disabled = samples.has(ore) or _workshop.state.inventory.get(Ores.inventory_id(ore), 0) < 1.0
-	update.call(_reference_ore_index)
-	selector.item_selected.connect(update)
+
+func _choose_ore(index: int) -> void:
+	_reference_ore_index = index
+	var record: Button = _buttons_by_id.get("record_ore_sample")
+	if is_instance_valid(record):
+		record.disabled = not _can_record_selected_ore()
+
+func _can_record_selected_ore() -> bool:
+	var ore: String = Ores.VALUES.keys()[_reference_ore_index]
+	return not _workshop.state.get("frontier_samples", {}).has(ore) and _workshop.state.inventory.get(Ores.inventory_id(ore), 0) >= 1.0
+
+func _record_selected_ore() -> void:
+	_workshop.record_ore_sample(Ores.VALUES.keys()[_reference_ore_index])
 
 func _render_inventory(inventory: Dictionary) -> void:
 	for key in inventory:

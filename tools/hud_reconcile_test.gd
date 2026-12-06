@@ -47,6 +47,7 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/world/world_map.tscn")
 	await _frames(6)
 	await _kept_controls_act_as_new()
+	await _ore_reference_uses_live_controls()
 	_random_lists()
 	if _failures.is_empty():
 		print("HUD RECONCILE PASS")
@@ -54,6 +55,32 @@ func _run() -> void:
 	else:
 		print("HUD RECONCILE FAIL %d" % _failures.size())
 		quit(1)
+
+func _ore_reference_uses_live_controls() -> void:
+	var world := World.new_game(42, true, 12345)
+	world.seeded["size"] = 1024
+	eco._restore({"world": world.to_dict(), "inventory": {"coal": 2, "iron": 2}})
+	hud.open_tab("inventory")
+	await _frames(3)
+	var picker: OptionButton = hud._buttons_by_id.get("ore_reference")
+	var record: Button = hud._buttons_by_id.get("record_ore_sample")
+	_check(picker != null and record != null, "ore picker and record action have stable identities")
+	if picker == null or record == null:
+		return
+	picker.select(0)
+	picker.item_selected.emit(0)
+	_check(not record.disabled, "owned coal can be recorded")
+	record.pressed.emit()
+	await _frames(3)
+	picker = hud._buttons_by_id.get("ore_reference")
+	record = hud._buttons_by_id.get("record_ore_sample")
+	_check(record.disabled, "recorded coal is unavailable after redraw")
+	picker.select(3)
+	picker.item_selected.emit(3)
+	_check(not record.disabled, "live action follows the newly selected iron")
+	record.pressed.emit()
+	_check(eco.state.get("frontier_samples", {}).has("철"), "record action uses the current choice")
+	hud.close_workshop()
 
 
 # --- 1. kept controls act as new ones -------------------------------------------------------------------------
