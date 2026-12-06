@@ -956,7 +956,7 @@ func _panel_key(state: Dictionary, inventory: Dictionary, recipes: Array, gold: 
 	var automation: Dictionary = state.get("automation", {})
 	var completed: Dictionary = state.get("completed_research", {})
 	match _active_tab:
-		TAB_INVENTORY: return JSON.stringify([shown_quantities, state.get("expedition_goals", []),
+		TAB_INVENTORY: return JSON.stringify([_workshop.state.get("frontier_samples", {}), shown_quantities, state.get("expedition_goals", []),
 			state.get("expedition_stamps", []), state.get("story_journal", []), _log.size(), _log.front() if not _log.is_empty() else ""])
 		TAB_MINING: return JSON.stringify([state.get("mining", {}), state.get("hint", ""), floorf(gold)])
 		TAB_CRAFT:
@@ -1018,12 +1018,26 @@ func _render_frontier_compass() -> void:
 func _render_ore_reference() -> void:
 	var selector := OptionButton.new()
 	selector.tooltip_text = "원광 1개 기준 가치"
-	for ore: String in Ores.VALUES:
-		selector.add_item("%s · %d G" % [ore, Ores.VALUES[ore]])
+	var preview: bool = _workshop.world.seeded.get("size") == 1024
+	var samples: Dictionary = _workshop.state.get("frontier_samples", {})
+	var ores := Ores.VALUES.keys()
+	for ore: String in ores:
+		var checked := " · 기록됨" if samples.has(ore) else ""
+		selector.add_item("%s · %d G%s" % [ore, Ores.VALUES[ore], checked])
 	selector.select(_reference_ore_index)
-	selector.item_selected.connect(func(index: int): _reference_ore_index = index)
-	_rows.add_child(_label("원광 기준 가치", 12))
+	_rows.add_child(_label("원광 도감 · %d/29" % samples.size() if preview else "원광 기준 가치", 12))
 	_rows.add_child(selector)
+	if not preview:
+		selector.item_selected.connect(func(index: int): _reference_ore_index = index)
+		return
+	var record := _button("소지 표본 기록", func(): _workshop.record_ore_sample(ores[_reference_ore_index]))
+	_rows.add_child(record)
+	var update := func(index: int):
+		_reference_ore_index = index
+		var ore: String = ores[index]
+		record.disabled = samples.has(ore) or _workshop.state.inventory.get(Ores.inventory_id(ore), 0) < 1.0
+	update.call(_reference_ore_index)
+	selector.item_selected.connect(update)
 
 func _render_inventory(inventory: Dictionary) -> void:
 	for key in inventory:

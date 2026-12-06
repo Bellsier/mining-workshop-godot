@@ -1096,6 +1096,20 @@ func change_travel(mode: String) -> bool:
 	state["travel_mode"] = mode
 	return _updated("말에서 내렸어요." if mode == "walk" else "말을 탔어요.")
 
+## Catalogue samples without spending ore or duplicating a museum award.
+func record_ore_sample(ore: String) -> bool:
+	if input_frozen() or world.seeded.get("size") != World.LARGE_SEEDED_SIZE or not World.Ores.VALUES.has(ore):
+		return false
+	var id := World.Ores.inventory_id(ore)
+	if state.inventory.get(id, 0) < 1.0:
+		return false
+	var samples: Dictionary = state.get("frontier_samples", {}).duplicate()
+	if samples.has(ore):
+		return false
+	samples[ore] = true
+	state["frontier_samples"] = samples
+	return _updated("표본 기록 · " + ore)
+
 func set_compass_goal(zone: String) -> void:
 	if zone.is_empty():
 		state.erase("compass_goal")
@@ -2224,6 +2238,13 @@ func _valid_save_state(imported: Dictionary) -> bool:
 	# NaN and infinity never enter the game (the JSON reader already refuses them in text).
 	if not _finite_numbers(imported, 0):
 		return false
+	if imported.has("frontier_samples"):
+		var samples: Variant = imported.frontier_samples
+		if not samples is Dictionary:
+			return false
+		for ore: Variant in samples:
+			if not World.Ores.VALUES.has(ore) or not is_same(samples[ore], true):
+				return false
 	if imported.has("guide_company") and not imported.guide_company is bool:
 		return false
 	if imported.has("travel_mode") and imported.travel_mode not in ["walk", "horse"]:

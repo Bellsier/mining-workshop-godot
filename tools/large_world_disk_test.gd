@@ -93,6 +93,12 @@ func _run() -> void:
 		printerr("Outer vein could not be discovered, secured and mined")
 		quit(1)
 		return
+	var ore_name := outer_resource.trim_prefix("ore:")
+	var quantity: float = workshop.state.inventory[outer_resource]
+	if not workshop.record_ore_sample(ore_name) or workshop.record_ore_sample(ore_name) or workshop.state.inventory[outer_resource] != quantity:
+		printerr("Ore sample recording changed inventory or allowed duplication")
+		quit(1)
+		return
 	workshop.world.workshops = [{"id": "outer", "x": -127, "y": 119, "level": 1}]
 	workshop.world.torches = [{"x": 126.5, "y": -126.75}]
 	workshop.state.position = {"scene": "res://scenes/world/world_map.tscn", "x": -7990.25, "y": 7640.5}
@@ -112,6 +118,7 @@ func _run() -> void:
 	var notes: Array = workshop._historic_notes()
 	workshop.world.expedition["pillar"] = true
 	ok = ok and notes.size() == 1 and notes == workshop._historic_notes()
+	ok = ok and workshop.state.get("frontier_samples", {}).get(ore_name) == true
 	ok = ok and workshop.state.get("guide_company") == true and workshop.state.get("travel_mode") == "horse"
 	ok = ok and workshop.state.get("compass_goal") == "frost" and workshop.state.village_life.get("lodge_open") == true
 	var invalid: Dictionary = Workshop.Save.parse_game(workshop.export_save())

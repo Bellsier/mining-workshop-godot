@@ -47,7 +47,9 @@ const EXISTING := {"석탄": "coal", "철": "iron", "마정석": "mana", "수정
 static func resource_for(zone: String, roll: int) -> String:
 	var candidates: Array = DEEP if roll % 7 == 0 else GROUPS[zone]
 	var ore: String = candidates[(roll / 7) % candidates.size()]
-	return EXISTING.get(ore, "ore:" + ore)
+	return inventory_id(ore)
 
 static func is_new_ore(id: String) -> bool:
 	return id.begins_with("ore:") and VALUES.has(id.trim_prefix("ore:"))
+static func inventory_id(ore: String) -> String:
+	return EXISTING.get(ore, "ore:" + ore)
