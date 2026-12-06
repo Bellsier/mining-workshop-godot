@@ -120,11 +120,7 @@ func _fill_tiles(r: Rect2i, palette := 0) -> void:
 	# same terrain from its generator for each of the surrounding rock tiles.
 	var padded := r.grow(1)
 	var width := padded.size.x
-	var cells := PackedByteArray()
-	cells.resize(padded.get_area())
-	for y in padded.size.y:
-		for x in width:
-			cells[y * width + x] = state.tile_type(padded.position.x + x, padded.position.y + y)
+	var cells: PackedByteArray = state.tile_patch(padded)
 	for y in range(1, padded.size.y - 1):
 		for x in range(1, width - 1):
 			var tx := padded.position.x + x
@@ -163,10 +159,11 @@ func _fill_seeded_near(at: Vector2) -> void:
 				var cell := Vector2i(x, y)
 				if not Rect2i(-48, -48, 96, 96).has_point(cell) and not Rect2i(40, -4, 18, 6).has_point(cell):
 					ground.erase_cell(cell)
-	for cy in range(int(floor((at.y - 10) / 8.0)), int(floor((at.y + 10) / 8.0)) + 1):
-		for cx in range(int(floor((at.x - 10) / 8.0)), int(floor((at.x + 10) / 8.0)) + 1):
+	var active: Rect2i = visible.intersection(state.chunk_bounds())
+	for cy in range(active.position.y, active.end.y):
+		for cx in range(active.position.x, active.end.x):
 			var key := Vector2i(cx, cy)
-			if _filled_chunks.has(key) or not state.chunk_bounds().has_point(key):
+			if _filled_chunks.has(key):
 				continue
 			_filled_chunks[key] = true
 			var r := Rect2i(cx * 32, cy * 32, 32, 32)

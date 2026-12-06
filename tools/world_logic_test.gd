@@ -61,6 +61,7 @@ func _run() -> void:
 	_layouts(fx.worlds)
 	_chunks(fx)
 	_compare_absolute_chunk_sampling()
+	_compare_tile_patches()
 	_state(fx.worlds[0])
 
 	for line in _failures.slice(0, 20):
@@ -214,3 +215,18 @@ func _compare_absolute_chunk_sampling() -> void:
 				for x in ChunkGen.CHUNK_TILES:
 					matches = matches and chunk.tiles[y * ChunkGen.CHUNK_TILES + x] == ChunkGen.sample_tile(context, origin.x + x, origin.y + y)
 			_expect(matches, "streamed tiles match absolute sampling at %s for %d" % [key, context["size"]])
+
+func _compare_tile_patches() -> void:
+	var unseeded := WorldState.new_game(42)
+	var original := WorldState.new_game(42, true, 12345)
+	var preview := WorldState.new_game(42, true, 12345)
+	preview.seeded["size"] = 1024
+	for world in [unseeded, original, preview]:
+		for rect: Rect2i in [Rect2i(-49, -49, 34, 34), Rect2i(39, -4, 35, 7),
+			Rect2i(-66, 63, 34, 34), Rect2i(118, 118, 21, 21), Rect2i(-520, 490, 25, 29)]:
+			var patch: PackedByteArray = world.tile_patch(rect)
+			var matches := patch.size() == rect.get_area()
+			for y in rect.size.y:
+				for x in rect.size.x:
+					matches = matches and patch[y * rect.size.x + x] == world.tile_type(rect.position.x + x, rect.position.y + y)
+			_expect(matches, "tile patch matches absolute sampling at %s for %d" % [rect, world.seeded.get("size", 96)])

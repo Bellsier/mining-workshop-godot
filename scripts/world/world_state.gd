@@ -307,6 +307,39 @@ func tile_type(tx: int, ty: int) -> int:
 			return chunk.tiles[(ty - cy * 32) * 32 + tx - cx * 32]
 	return WorldTerrain.tile_at(x, y, tunnel_unlocked, Vector2(base))
 
+## Reads a rectangle in row-major order, reusing each generated chunk across the whole patch.
+func tile_patch(rect: Rect2i) -> PackedByteArray:
+	var result := PackedByteArray()
+	if not rect.has_area():
+		return result
+	result.resize(rect.get_area())
+	var scale := WorldTerrain.TILES_PER_UNIT
+	var edge := int(LEGACY_EDGE * scale)
+	var legacy := Rect2i(-edge, -edge, edge * 2, edge * 2)
+	var connector := Rect2i(int(CONNECTOR.minX * scale), int(CONNECTOR.minY * scale),
+		int((CONNECTOR.maxX - CONNECTOR.minX) * scale), int((CONNECTOR.maxY - CONNECTOR.minY) * scale))
+	if not is_seeded() or rect.intersects(legacy) or rect.intersects(connector):
+		for y in rect.size.y:
+			for x in rect.size.x:
+				result[y * rect.size.x + x] = tile_type(rect.position.x + x, rect.position.y + y)
+		return result
+	result.fill(WorldTerrain.Tile.EDGE)
+	var side := ChunkGen.CHUNK_TILES
+	var first := Vector2i((Vector2(rect.position) / side).floor())
+	var last := Vector2i((Vector2(rect.end - Vector2i.ONE) / side).floor())
+	var active := Rect2i(first, last - first + Vector2i.ONE).intersection(chunk_bounds())
+	for cy in range(active.position.y, active.end.y):
+		for cx in range(active.position.x, active.end.x):
+			var origin := Vector2i(cx, cy) * side
+			var overlap := rect.intersection(Rect2i(origin, Vector2i(side, side)))
+			var tiles: PackedByteArray = chunk_at(cx, cy).tiles
+			for y in range(overlap.position.y, overlap.end.y):
+				var source := (y - origin.y) * side + overlap.position.x - origin.x
+				var dest := (y - rect.position.y) * rect.size.x + overlap.position.x - rect.position.x
+				for x in overlap.size.x:
+					result[dest + x] = tiles[source + x]
+	return result
+
 static func decode_chunk_key(key: Variant, bounds: Rect2i) -> Variant:
 	if not key is String or key.length() > 7:
 		return null
