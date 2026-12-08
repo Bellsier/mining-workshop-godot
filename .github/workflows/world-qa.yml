@@ -98,6 +98,10 @@ jobs:
         shell: bash
         run: |
           MINING_QA_ISOLATED=1 XDG_DATA_HOME="$(mktemp -d)" tools/run_godot_qa.sh 120 "$QA_LOG_DIR/save-integrity.log" 'SAVE INTEGRITY PASS' godot --headless --path . --script res://tools/save_integrity_test.gd
+      - name: Save conflict keeps both copies
+        shell: bash
+        run: |
+          tools/run_godot_qa.sh 60 "$QA_LOG_DIR/save-conflict.log" 'SAVE CONFLICT PASS' godot --headless --path . --script res://tools/save_conflict_test.gd
       - name: Verify save parity, recovery and expedition progression
         if: github.event_name != 'pull_request'
         run: |

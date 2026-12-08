@@ -2089,7 +2089,7 @@ func _on_save_action(id: String, from_recovery: bool) -> void:
 		_save_draft = text
 		_mark_draft_current()
 		_select_save_text()
-	_show_feedback("선택된 저장 텍스트를 복사해 보관하세요." + (" 파일로도 내려받았어요." if OS.has_feature("web") and id == "export_raw" else ""))
+	_show_feedback("선택된 저장 텍스트를 복사해 보관하세요." + (" 파일로도 내려받았어요." if OS.has_feature("web") and (id == "export_raw" or (id == "export_current" and str(_workshop.get("save_status")) == "conflict")) else ""))
 	_update_recovery()
 
 func _save_notice_key(notice: Dictionary) -> String:

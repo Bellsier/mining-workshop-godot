@@ -73,6 +73,8 @@ var _offline := false
 var _protected_raw := ""
 var _protected_reason := ""
 var _protected_revision := ""
+## Set once this tab's progress has been exported after a conflict; only then may it be replaced.
+var _conflict_exported := false
 var _protected_source := ""
 var _protected_exported := false
 var _dirty := false
@@ -314,6 +316,8 @@ func _clear_protected() -> void:
 	_protected_exported = false
 
 func _enter_choice(status: String, detail := "") -> void:
+	if status == "conflict" and save_status != "conflict":
+		_conflict_exported = false
 	_choice_pending = true
 	_set_save_status(status, detail)
 	changed.emit()
@@ -341,9 +345,9 @@ func save_notice() -> Dictionary:
 			actions.append({"id": "offline", "label": "저장 없이 둘러보기", "enabled": _choice_pending})
 		"conflict":
 			notice.title = "다른 곳에서 더 최근에 저장했어요"
-			notice.message = "이 탭의 진행은 저장되지 않았어요. 필요하면 내보낸 뒤 최신 저장을 불러오세요."
+			notice.message = "이 탭의 진행은 저장되지 않았고, 다른 곳의 저장도 덮어쓰지 않았어요. 두 진행을 모두 지키려면 이 탭 진행을 먼저 내보내세요. 내보낸 뒤에만 최신 저장을 불러올 수 있어요."
 			actions.append({"id": "export_current", "label": "이 탭 진행 내보내기", "enabled": true})
-			actions.append({"id": "retry", "label": "최신 저장 불러오기", "enabled": true})
+			actions.append({"id": "retry", "label": "최신 저장 불러오기", "enabled": _conflict_exported})
 			actions.append({"id": "offline", "label": "저장 없이 계속", "enabled": _choice_pending})
 		"protected":
 			notice.title = "이 저장은 열 수 없어서 보호 중이에요"
@@ -367,6 +371,9 @@ func save_action(id: String) -> String:
 		"retry":
 			if not OS.has_feature("web") or _web_api == null or not _web_operation.is_empty():
 				return ""
+			if save_status == "conflict" and not _conflict_exported:
+				_reject("이 탭 진행을 먼저 내보내 주세요. 내보내지 않으면 사라져요.")
+				return ""
 			_keep_session_if_missing = _offline and _dirty_gameplay
 			_choice_pending = false
 			if save_status == "other_tab":
@@ -381,7 +388,14 @@ func save_action(id: String) -> String:
 			changed.emit()
 			save_status_changed.emit(save_status)
 		"export_current":
-			return export_save()
+			var text := export_save()
+			if save_status == "conflict" and not text.is_empty():
+				_conflict_exported = true
+				if OS.has_feature("web"):
+					download_save()
+				changed.emit()
+				save_status_changed.emit(save_status)
+			return text
 		"export_raw":
 			return export_protected()
 		"set_aside":
