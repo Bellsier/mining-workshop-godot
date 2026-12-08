@@ -106,6 +106,10 @@ jobs:
         shell: bash
         run: |
           tools/run_godot_qa.sh 90 "$QA_LOG_DIR/frontier-economy.log" 'FRONTIER ECONOMY PASS' godot --headless --path . --script res://tools/frontier_economy_test.gd -- --world-1024
+      - name: Recipe cards keep one payout per craft across a restart
+        shell: bash
+        run: |
+          tools/run_godot_qa.sh 90 "$QA_LOG_DIR/craft-queue.log" 'CRAFT QUEUE PASS' godot --headless --path . --script res://tools/craft_queue_test.gd
       - name: Verify save parity, recovery and expedition progression
         if: github.event_name != 'pull_request'
         run: |
