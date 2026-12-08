@@ -1,0 +1,83 @@
+extends SceneTree
+## The guide's dialogue through the real map interaction (1024 preview), with a fake provider.
+##   godot --headless --path . --fixed-fps 60 --script res://tools/npc_scene_test.gd
+## 1. With no provider the built-in greeting is shown at once.
+## 2. With a slow provider the map shows "thinking", the player can still move, and nothing else changes.
+## 3. Leaving the map cancels the request; a late reply shows nothing and the save is unchanged.
+## Prints "NPC SCENE PASS" and exits 0, or lists the failures and exits 1. Writes no files.
+
+const World := preload("res://scripts/world/world_state.gd")
+
+
+class SlowClient:
+	var requests: Array = []
+	var cancelled: Array = []
+	func request(req: Dictionary, cb: Callable) -> void:
+		requests.append({"req": req, "cb": cb})
+	func cancel(id: String) -> void:
+		cancelled.append(id)
+
+
+var _failures: Array[String] = []
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var game := root.get_node("Game")
+	game.workshop.persistence_enabled = false
+	var world := World.new_game(42, true, 12345)
+	world.seeded["size"] = 1024
+	game.workshop._restore({"world": world.to_dict()})
+	change_scene_to_file(game.SURFACE)
+	for frame in 4:
+		await process_frame
+	var map: Node = current_scene.get_node("World")
+	var economy: Node = game.workshop
+	var guide: Vector2 = map._guide_position(economy)
+	var target := {"type": "resident", "id": "guide", "x": guide.x, "y": guide.y, "label": "길잡이와 대화"}
+	map.player.position = map.to_px(guide + Vector2(0.5, 0.5))
+
+	map._target = target
+	map.interact(map.context_id(target))
+	var greeting: String = economy.guide_reply({"event": "greet"}).text
+	_check(map._toast.text == greeting, "offline: the built-in greeting is shown at once (%s)" % map._toast.text)
+
+	var client := SlowClient.new()
+	economy.npc_talk.client = client
+	var before: String = economy.export_save()
+	map._target = target
+	map.interact(map.context_id(target))
+	_check(client.requests.size() == 1 and map._toast.text.contains("생각"), "slow provider: the map shows the guide thinking")
+	var start: Vector2 = map.player.position
+	Input.action_press("move_right")
+	for frame in 20:
+		await physics_frame
+	Input.action_release("move_right")
+	_check(map.player.position.x > start.x, "slow provider: the player keeps walking while waiting")
+
+	var id: String = client.requests[0].req.request_id
+	# Leave the map through a scene change (a reload of the surface frees this map).
+	change_scene_to_file(game.SURFACE)
+	for frame in 4:
+		await process_frame
+	_check(client.cancelled.has(id) and not economy.npc_talk.is_busy(), "leaving the map cancels the request")
+	before = economy.export_save()
+	client.requests[0].cb.call({"request_id": id, "ok": true, "text": "늦은 대답", "source": "llm", "state_dirty": true})
+	_check(economy.export_save() == before, "a late reply after leaving changes nothing in the save")
+	economy.npc_talk.client = null
+
+	if _failures.is_empty():
+		print("NPC SCENE PASS")
+		quit(0)
+	else:
+		print("NPC SCENE FAIL %d" % _failures.size())
+		quit(1)
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failures.append(what)
+		printerr("NPC SCENE FAIL ", what)

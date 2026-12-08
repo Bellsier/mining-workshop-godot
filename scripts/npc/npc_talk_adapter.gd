@@ -10,10 +10,15 @@ extends RefCounted
 ## - exactly one callback per request, accepted or refused;
 ## - a request_id is used once; a second request with it is refused as bad_request;
 ## - one request per NPC at a time (busy);
-## - 25 s overall limit including queueing, then the built-in line (timeout);
+## - a finite overall limit including queueing (timeout_ms), then the built-in line (timeout);
 ## - replies from an earlier generation (load, import, slot change) or after cancel are dropped.
 
-const TIMEOUT_MS := 25000.0
+## The contract's AI side gives up after 25 s; real runs took up to 30.7 s on this laptop
+## (crown-chime-ai docs/LOCAL_AI.md). The host limit is a provisional 45 s outer guard (director's
+## proposal, not user-approved), settable within MIN..MAX and never unlimited.
+const DEFAULT_TIMEOUT_MS := 45000.0
+const MIN_TIMEOUT_MS := 5000.0
+const MAX_TIMEOUT_MS := 120000.0
 const EVENTS := ["talk", "greet", "gift", "help", "farewell"]
 const STATE_EVENTS := ["gift", "help"]
 const MAX_PLAYER_TEXT := 200
@@ -28,6 +33,7 @@ var clock: Callable = func() -> float: return float(Time.get_ticks_msec())
 var generation := 0
 ## Set when a reply reports state_dirty; the host exports the NPC block with its next save.
 var needs_export := false
+var timeout_ms := DEFAULT_TIMEOUT_MS
 
 var _pending := {}
 var _used_ids := {}
@@ -42,6 +48,11 @@ func _init(fallback_lines: Callable) -> void:
 func begin_generation() -> void:
 	cancel_all()
 	generation += 1
+
+
+## Sets the overall limit; values outside MIN..MAX are clamped and anything not finite keeps the default.
+func set_timeout_ms(value: float) -> void:
+	timeout_ms = clampf(value, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS) if is_finite(value) else DEFAULT_TIMEOUT_MS
 
 
 func is_busy(npc_id := "") -> bool:
@@ -90,7 +101,7 @@ func cancel_all() -> void:
 func poll() -> void:
 	var now := float(clock.call())
 	for id: String in _pending.keys():
-		if _pending.has(id) and now - float(_pending[id].started) >= TIMEOUT_MS:
+		if _pending.has(id) and now - float(_pending[id].started) >= timeout_ms:
 			if client != null:
 				client.call("cancel", id)
 			_finish(id, _result(_pending[id].request, false, "timeout"))

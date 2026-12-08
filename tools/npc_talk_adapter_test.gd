@@ -1,7 +1,7 @@
 extends SceneTree
 ## Host adapter for the crown-chime-ai NPC talk contract v1, with a fake provider (no model, no HTTP).
 ##   godot --headless --path . --script res://tools/npc_talk_adapter_test.gd
-## Covers one callback per request, offline built-in lines, duplicate ids, busy, the 25 s limit,
+## Covers one callback per request, offline built-in lines, duplicate ids, busy, the bounded limit,
 ## cancel and stale replies after a new generation, malformed replies, and that a reply cannot change
 ## the game: the save is byte-identical afterwards and state.crown_chime is kept as stored.
 ## Prints "NPC TALK ADAPTER PASS" and exits 0, or lists the failures and exits 1. Writes no files.
@@ -33,6 +33,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_offline()
 	_rules()
+	_limits()
 	_provider()
 	_game_is_untouched()
 	if _failures.is_empty():
@@ -81,12 +82,26 @@ func _rules() -> void:
 	_check(not adapter.request(_req("x", "attack"), _collect), "rules: unknown events are refused")
 	for r: Dictionary in _results:
 		_check(not str(r.text).is_empty(), "rules: refusals still carry a built-in line")
-	_now = Adapter.TIMEOUT_MS + 1.0
+	_now = 30700.0
+	adapter.poll()
+	_check(adapter.is_busy("frontier_guide"), "timeout: a 30.7 s wait (measured worst case) is still waiting")
+	_now = Adapter.DEFAULT_TIMEOUT_MS + 1.0
 	var before := _results.size()
 	adapter.poll()
 	_check(_results.size() == before + 1 and _results.back().reason == "timeout" and client.cancelled.has("r1"), "timeout: one built-in reply and the provider is cancelled")
 	client.reply(0, {"request_id": "r1", "ok": true, "text": "늦은 대답", "source": "llm"})
 	_check(_results.size() == before + 1, "timeout: a late reply is dropped")
+
+
+func _limits() -> void:
+	var adapter := _adapter()
+	_check(adapter.timeout_ms == 45000.0, "limit: 45 s by default")
+	adapter.set_timeout_ms(1.0)
+	_check(adapter.timeout_ms == Adapter.MIN_TIMEOUT_MS, "limit: too short is raised to the minimum")
+	adapter.set_timeout_ms(1e12)
+	_check(adapter.timeout_ms == Adapter.MAX_TIMEOUT_MS, "limit: too long is capped, never unlimited")
+	adapter.set_timeout_ms(INF)
+	_check(adapter.timeout_ms == Adapter.DEFAULT_TIMEOUT_MS, "limit: infinity keeps the default")
 
 
 func _provider() -> void:

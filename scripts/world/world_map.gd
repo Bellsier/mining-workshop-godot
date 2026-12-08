@@ -54,6 +54,11 @@ var scenery_now: Array = []
 var landmarks: Node2D
 var floats: Node2D
 
+func _exit_tree() -> void:
+	var economy := _economy()
+	if economy != null:
+		economy.npc_talk.cancel_all()
+
 func _ready() -> void:
 	var game := get_node_or_null("/root/Game")
 	var entry: String = game.spawn_name if game != null else "Start"
@@ -651,9 +656,12 @@ func interact(id: String) -> String:
 			show_toast(economy.observe_wildlife(str(t.id)))
 		"resident":
 			var request: Dictionary = economy.guide_request(str(Time.get_ticks_usec()), "greet" if not economy.state.get("guide_company", false) else "talk", state.place_at(feet).label)
+			# The player can keep walking while the guide thinks; leaving the map cancels the request.
 			economy.npc_talk.request(request, func(reply: Dictionary) -> void:
-				if is_instance_valid(self):
+				if is_instance_valid(self) and is_inside_tree() and reply.get("reason") != "cancelled":
 					show_toast(str(reply.text)))
+			if economy.npc_talk.is_busy("frontier_guide"):
+				show_toast("길잡이가 생각하는 중…")
 		"frontier":
 			var already_open: bool = economy.state.get("village_life", {}).get("lodge_open", false)
 			show_toast(economy.visit_frontier(str(t.id)))
