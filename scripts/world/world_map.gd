@@ -340,10 +340,19 @@ func _physics_process(delta: float) -> void:
 		var shown := str(_target.label)
 		if hud != null and hud.has_method("action_text_for"):
 			shown = hud.action_text_for(shown)
-		text += "\nE  ·  " + shown
+		text += "\n%s  ·  %s" % [_key_name(), shown]
+	# The guide's thinking stays on screen until the reply, so a passing toast cannot hide it.
+	var talker := _economy()
+	if talker != null and talker.npc_talk.is_busy("frontier_guide"):
+		text += "\n길잡이 생각 중…  %s  ·  멈추기" % _key_name()
 	if text != _place:
 		_place = text
 		_region_label.text = text
+		# Lines past the second grow upward, so the last line (the guide thinking) stays on a 270 px screen;
+		# the toast moves up with them.
+		var extra := maxf(0.0, float(text.count("\n") - 1)) * FONT.get_height(10)
+		_region_label.position.y = 232.0 - extra
+		_toast.position.y = 216.0 - extra
 	if _toast_left > 0.0:
 		_toast_left -= delta
 		if _toast_left <= 0.0:
@@ -643,6 +652,11 @@ func _garden_target(economy: Node, parts: Dictionary, at: Vector2, fv: Vector2) 
 	return t.merged({"action": "decorPlace", "label": "정원 · " + Layout.decor_def(selected).name + " 놓기"})
 
 
+## How the action is pressed: the action button on a touch screen, E on a keyboard.
+static func _key_name() -> String:
+	return "행동 버튼" if DisplayServer.is_touchscreen_available() else "E"
+
+
 ## Does the target's action (web tdInteract). Returns the HUD tab to open ("" for none).
 func interact(id: String) -> String:
 	if _target.is_empty() or id != context_id(_target) or get_node("/root/Game").world_input_blocked():
@@ -668,7 +682,7 @@ func interact(id: String) -> String:
 				if is_instance_valid(self) and is_inside_tree() and reply.get("reason") != "cancelled":
 					show_toast(str(reply.text)))
 			if economy.npc_talk.is_busy("frontier_guide"):
-				show_toast("길잡이가 생각하는 중… (E: 멈추기)")
+				show_toast("길잡이가 생각하는 중… (%s: 멈추기)" % _key_name())
 		"frontier":
 			var already_open: bool = economy.state.get("village_life", {}).get("lodge_open", false)
 			show_toast(economy.visit_frontier(str(t.id)))

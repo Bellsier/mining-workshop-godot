@@ -133,7 +133,8 @@ func _process(_delta: float) -> void:
 		_context = next
 		_context_action = action
 		_hud.set_action(action, _interact)
-		_hud.set_context_hint("E  ·  " + action if not action.is_empty() else "")
+		# A touch screen has the action button itself; the E hint is for keyboards only.
+		_hud.set_context_hint("E  ·  " + action if not action.is_empty() and not DisplayServer.is_touchscreen_available() else "")
 
 var _context_action := ""
 var _garden_text := ""

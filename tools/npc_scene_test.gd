@@ -60,6 +60,12 @@ func _run() -> void:
 
 	var id: String = client.requests[0].req.request_id
 	_check(map._toast.text.contains("멈추기"), "slow provider: the toast tells how to stop the talk (%s)" % map._toast.text)
+	map.show_toast("새 광맥 발견")
+	await physics_frame
+	_check(map._region_label.text.contains("길잡이 생각 중"), "slow provider: the thinking line stays after another toast (%s)" % map._region_label.text)
+	var bottom: float = map._region_label.position.y + map._region_label.get_line_count() * map.FONT.get_height(10)
+	_check(bottom <= 270.0 and map._toast.position.y + map.FONT.get_height(10) <= map._region_label.position.y + 1.0,
+		"slow provider: every place line fits the 270 px screen and the toast sits above it (bottom %s)" % bottom)
 	var req: Dictionary = client.requests[0].req
 	_check(req.scene.place != "" and req.scene.time == economy.calendar_caption() and req.scene.weather == "" and req.day >= 1,
 		"context: place, game time and day reach the provider; no weather exists yet (%s)" % req.scene)
