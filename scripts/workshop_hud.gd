@@ -1045,16 +1045,30 @@ func _render_ore_reference() -> void:
 	record.set_meta("row_id", "record_ore_sample")
 	record.disabled = not _can_record_selected_ore()
 	_rows.add_child(record)
+	var sell := _button("선택 원광 판매", _sell_selected_ore)
+	sell.set_meta("row_id", "sell_ore")
+	sell.disabled = not _can_sell_selected_ore()
+	_rows.add_child(sell)
 
 func _choose_ore(index: int) -> void:
 	_reference_ore_index = index
 	var record: Button = _buttons_by_id.get("record_ore_sample")
 	if is_instance_valid(record):
 		record.disabled = not _can_record_selected_ore()
+	var sell: Button = _buttons_by_id.get("sell_ore")
+	if is_instance_valid(sell):
+		sell.disabled = not _can_sell_selected_ore()
 
 func _can_record_selected_ore() -> bool:
 	var ore: String = Ores.VALUES.keys()[_reference_ore_index]
 	return not _workshop.state.get("frontier_samples", {}).has(ore) and _workshop.state.inventory.get(Ores.inventory_id(ore), 0) >= 1.0
+
+func _can_sell_selected_ore() -> bool:
+	var ore: String = Ores.VALUES.keys()[_reference_ore_index]
+	return _workshop.ore_sale_value(ore) > 0 and _workshop.state.inventory.get(Ores.inventory_id(ore), 0) >= 1.0
+
+func _sell_selected_ore() -> void:
+	_workshop.sell_ore(Ores.VALUES.keys()[_reference_ore_index])
 
 func _record_selected_ore() -> void:
 	_workshop.record_ore_sample(Ores.VALUES.keys()[_reference_ore_index])

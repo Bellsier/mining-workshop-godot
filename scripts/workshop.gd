@@ -1149,6 +1149,27 @@ func record_ore_sample(ore: String) -> bool:
 	state["frontier_samples"] = samples
 	return _updated("표본 기록 · " + ore)
 
+## Director's provisional rule (not yet user-approved): in the large-world preview a new frontier ore
+## sells by whole units at its approved B.2.1 base value, without the HQ or reputation multiplier.
+## The eight existing resources keep their own routes; fractions stay in stock.
+func ore_sale_value(ore: String) -> int:
+	if not World.Ores.VALUES.has(ore) or World.Ores.EXISTING.has(ore):
+		return 0
+	return int(World.Ores.VALUES[ore])
+
+func sell_ore(ore: String) -> bool:
+	if input_frozen() or world.seeded.get("size") != World.LARGE_SEEDED_SIZE or ore_sale_value(ore) <= 0:
+		return false
+	var id := World.Ores.inventory_id(ore)
+	var units := floori(maxf(0.0, float(state.inventory.get(id, 0))))
+	if units < 1:
+		return _reject("판매할 %s이(가) 없어요." % ore)
+	var earned := float(units * ore_sale_value(ore))
+	state.inventory[id] = float(state.inventory[id]) - units
+	state.gold += earned
+	_check_first_ticket()
+	return _updated("%s %d개 판매 +%d G" % [ore, units, int(earned)])
+
 func set_compass_goal(zone: String) -> void:
 	if zone.is_empty():
 		state.erase("compass_goal")

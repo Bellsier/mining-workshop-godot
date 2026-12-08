@@ -102,6 +102,10 @@ jobs:
         shell: bash
         run: |
           tools/run_godot_qa.sh 60 "$QA_LOG_DIR/save-conflict.log" 'SAVE CONFLICT PASS' godot --headless --path . --script res://tools/save_conflict_test.gd
+      - name: Frontier ores follow the approved prices (preview)
+        shell: bash
+        run: |
+          tools/run_godot_qa.sh 90 "$QA_LOG_DIR/frontier-economy.log" 'FRONTIER ECONOMY PASS' godot --headless --path . --script res://tools/frontier_economy_test.gd -- --world-1024
       - name: Verify save parity, recovery and expedition progression
         if: github.event_name != 'pull_request'
         run: |
