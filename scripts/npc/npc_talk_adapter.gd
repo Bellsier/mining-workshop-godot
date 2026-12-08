@@ -13,16 +13,18 @@ extends RefCounted
 ## - a finite overall limit including queueing (timeout_ms), then the built-in line (timeout);
 ## - replies from an earlier generation (load, import, slot change) or after cancel are dropped.
 
-## The contract's AI side gives up after 25 s; real runs took up to 30.7 s on this laptop
-## (crown-chime-ai docs/LOCAL_AI.md). The host limit is a provisional 45 s outer guard (director's
-## proposal, not user-approved), settable within MIN..MAX and never unlimited.
-const DEFAULT_TIMEOUT_MS := 45000.0
+## Contract v1: 25 s is the overall limit including queueing. NpcTalk replies measured at most 11.6 s;
+## the 24.6-30.7 s seen earlier was another (streaming) path, as the NPC side corrected on 2026-12-08.
+## The limit can be set within MIN..MAX for tests and future contract versions, never unlimited.
+const DEFAULT_TIMEOUT_MS := 25000.0
 const MIN_TIMEOUT_MS := 5000.0
 const MAX_TIMEOUT_MS := 120000.0
 const EVENTS := ["talk", "greet", "gift", "help", "farewell"]
 const STATE_EVENTS := ["gift", "help"]
 const MAX_PLAYER_TEXT := 200
 const SCENE_KEYS := ["place", "time", "weather"]
+const MAX_SCENE_TEXT := 40
+const MAX_EVENT_ID := 64
 
 ## NpcTalk-compatible provider: request(req: Dictionary, cb: Callable) and cancel(request_id: String).
 var client: Object = null
@@ -141,13 +143,13 @@ func _clean(req: Dictionary) -> Dictionary:
 	var text := str(req.get("player_text", ""))
 	if id.is_empty() or npc.is_empty() or event not in EVENTS or text.length() > MAX_PLAYER_TEXT:
 		return {}
-	if event in STATE_EVENTS and str(req.get("event_id", "")).is_empty():
+	if event in STATE_EVENTS and (str(req.get("event_id", "")).is_empty() or str(req.event_id).length() > MAX_EVENT_ID):
 		return {}
 	var scene := {}
 	var raw_scene: Variant = req.get("scene", {})
 	if raw_scene is Dictionary:
 		for key: String in SCENE_KEYS:
-			scene[key] = str(raw_scene.get(key, ""))
+			scene[key] = str(raw_scene.get(key, "")).left(MAX_SCENE_TEXT)
 	var clean := {"request_id": id, "npc_id": npc, "event": event, "player_text": text,
 		"player_name": str(req.get("player_name", "")), "scene": scene, "item": str(req.get("item", "")) if event == "gift" else "",
 		"stream": false}

@@ -75,16 +75,20 @@ func _rules() -> void:
 	var adapter := _adapter(client)
 	_check(adapter.request(_req("r1"), _collect), "rules: first request accepted")
 	_check(not client.requests[0].req.scene.has("secret_flag"), "rules: only visible scene words reach the provider")
+	_check(adapter.request(_req("long", "talk", {"npc_id": "other", "scene": {"place": "가".repeat(60)}}), _collect)
+		and client.requests[1].req.scene.place.length() == 40, "rules: scene words are cut to 40 characters")
+	adapter.cancel("long")
 	_check(not adapter.request(_req("r2"), _collect) and _results.back().reason == "busy", "rules: one request per NPC (busy)")
 	_check(not adapter.request(_req("r1"), _collect) and _results.back().reason == "bad_request", "rules: a request_id is used once")
 	_check(not adapter.request(_req("g", "gift"), _collect) and _results.back().reason == "bad_request", "rules: gift needs an event_id")
+	_check(not adapter.request(_req("g2", "gift", {"event_id": "e".repeat(65)}), _collect), "rules: an event_id over 64 characters is refused")
 	_check(not adapter.request(_req("t", "talk", {"player_text": "가".repeat(201)}), _collect), "rules: player text over 200 characters is refused")
 	_check(not adapter.request(_req("x", "attack"), _collect), "rules: unknown events are refused")
 	for r: Dictionary in _results:
 		_check(not str(r.text).is_empty(), "rules: refusals still carry a built-in line")
-	_now = 30700.0
+	_now = 11600.0
 	adapter.poll()
-	_check(adapter.is_busy("frontier_guide"), "timeout: a 30.7 s wait (measured worst case) is still waiting")
+	_check(adapter.is_busy("frontier_guide"), "timeout: an 11.6 s wait (measured NpcTalk worst case) is still waiting")
 	_now = Adapter.DEFAULT_TIMEOUT_MS + 1.0
 	var before := _results.size()
 	adapter.poll()
@@ -95,7 +99,7 @@ func _rules() -> void:
 
 func _limits() -> void:
 	var adapter := _adapter()
-	_check(adapter.timeout_ms == 45000.0, "limit: 45 s by default")
+	_check(adapter.timeout_ms == 25000.0, "limit: the contract's 25 s by default")
 	adapter.set_timeout_ms(1.0)
 	_check(adapter.timeout_ms == Adapter.MIN_TIMEOUT_MS, "limit: too short is raised to the minimum")
 	adapter.set_timeout_ms(1e12)
