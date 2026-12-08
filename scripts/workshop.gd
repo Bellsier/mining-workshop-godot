@@ -545,7 +545,9 @@ func _restore(source: Dictionary, mark_changes := true) -> void:
 	var remaining_before := float(state.get("tunnel_remaining", 0.0))
 	if world.tunnel_contract.is_empty() and remaining_before > 0.0 and not world.tunnel_unlocked:
 		var duration := float(data.balance.tunnel.DURATION_SEC)
-		world.tunnel_contract = {"startedAt": now_ms() - (duration - minf(remaining_before, duration)) * 1000.0, "durationSec": duration}
+		world.tunnel_contract = {"startedAt": now_ms() - (duration - minf(remaining_before, duration)) * 1000.0, "durationSec": duration,
+			"workSec": duration - minf(remaining_before, duration)}
+	_migrate_wall_clock_tunnel()
 	World.set_current(world)
 	# Like the web researchSyncFromState: huts or automation already in use count as researched.
 	var in_use := CraftHuts.research_in_use(world.workshops, _dictionary(state.automation.get("craft")))
@@ -674,31 +676,49 @@ func auto_rate(id: String) -> float:
 			veins += vein_rate(m)
 	return (workers + workforce + veins) * _multiplier()
 
-## The clock the tunnel job runs on (web gameNowMs: Date.now). Tests set clock_override_ms.
+## Wall time in ms (web gameNowMs: Date.now). The tunnel job only stamps its order time with it and reads it
+## once to move a job from an older build onto active play time. Tests set clock_override_ms.
 var clock_override_ms := -1.0
 
 func now_ms() -> float:
 	return clock_override_ms if clock_override_ms >= 0.0 else Time.get_unix_time_from_system() * 1000.0
 
-## Seconds of tunnel work left (web tunnelWorkRemainingSec), or -1 without a job. A start time in the future
-## (the clock set back) counts as just started.
+## Tunnel work counts active play time (3.1.1, B.3): it stops while the game is closed or paused, and a rest
+## does not skip it. The job is {startedAt (ms, the order time), durationSec, workSec (active seconds done)}.
+
+## Seconds of tunnel work left (web tunnelWorkRemainingSec), or -1 without a job.
 func tunnel_remaining_sec() -> float:
 	var job: Dictionary = world.tunnel_contract
 	if job.is_empty():
 		return -1.0
-	var elapsed := maxf(0.0, (now_ms() - float(job.startedAt)) / 1000.0)
-	return maxf(0.0, float(job.durationSec) - elapsed)
+	return maxf(0.0, float(job.durationSec) - float(job.get("workSec", 0.0)))
 
-## Opens the tunnel when the work is done (web tickTunnelWork). The job runs on real time, so it also goes on
-## while the game is closed. A start time in the future is moved to now. Returns true when it just opened.
+## Adds active play seconds to the job (real seconds, never the accelerated time of a rest).
+## Returns true when the tunnel just opened.
+func advance_tunnel_work(seconds: float) -> bool:
+	var job: Dictionary = world.tunnel_contract
+	if job.is_empty() or not is_finite(seconds) or seconds <= 0.0:
+		return false
+	job["workSec"] = minf(float(job.durationSec), float(job.get("workSec", 0.0)) + seconds)
+	return _tick_tunnel()
+
+## A job from a build that ran it on wall time has no workSec. Policy (recorded for review in
+## docs/qa/tunnel-active-time.md): the wall time that already passed is credited once, capped at the job's
+## duration, exactly as the old rule would have shown it at this load; from then on only active play counts.
+## A start time in the future (the clock set back) credits nothing. An opened tunnel is never closed again.
+func _migrate_wall_clock_tunnel() -> void:
+	var job: Dictionary = world.tunnel_contract
+	if job.is_empty() or job.has("workSec"):
+		return
+	var duration := float(job.durationSec)
+	job["workSec"] = clampf((now_ms() - float(job.startedAt)) / 1000.0, 0.0, duration)
+
+## Opens the tunnel when the work is done (web tickTunnelWork). Returns true when it just opened.
 func _tick_tunnel() -> bool:
 	var job: Dictionary = world.tunnel_contract
 	if job.is_empty():
 		state.tunnel_remaining = 0.0
 		return false
-	var now := now_ms()
-	if float(job.startedAt) > now:
-		job.startedAt = now
 	var left := tunnel_remaining_sec()
 	state.tunnel_remaining = left
 	if left > 0.0:
@@ -716,7 +736,7 @@ func order_tunnel(_id := "") -> bool:
 	var rules: Dictionary = data.balance.tunnel
 	if not _pay({"gold": rules.COMMISSION_GOLD, "products": rules.COMMISSION_PRODUCTS}):
 		return _reject("터널 공사 비용이 부족해요.")
-	world.tunnel_contract = {"startedAt": now_ms(), "durationSec": float(rules.DURATION_SEC)}
+	world.tunnel_contract = {"startedAt": now_ms(), "durationSec": float(rules.DURATION_SEC), "workSec": 0.0}
 	state.tunnel_remaining = float(rules.DURATION_SEC)
 	_record_world()
 	return _updated("터널 공사를 시작했어요.")
@@ -942,7 +962,7 @@ func expedition_goals() -> Array:
 const REST_RECOVERY := {0.5: 0, 1.0: 10, 3.0: 25, 6.0: 60}
 
 ## The prototype advances at eight times active speed during a chosen rest.
-## Each normal production tick still runs, and tunnel jobs retain their wall clock.
+## Each normal production tick still runs; tunnel work only counts the real seconds of the rest.
 func begin_rest(choice: String) -> bool:
 	var hours := float(choice)
 	if input_frozen() or not choice.is_valid_float() or not REST_RECOVERY.has(hours) or state.has("rest"):
@@ -2250,6 +2270,9 @@ func _process(delta: float) -> void:
 		var time_event := calendar_changed or previous_vigor != vigor_level()
 		_mark_dirty(not resting and not time_event, true)
 	_elapsed += simulated_delta if resting else minf(delta, 0.5)
+	# Active play time only: real seconds, also during a rest, never the rest's accelerated time.
+	if advance_tunnel_work(minf(delta, 0.5)):
+		changed.emit()
 	_save_elapsed += delta
 	var mutated := false
 	while _elapsed >= TICK:

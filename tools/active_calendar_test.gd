@@ -85,13 +85,18 @@ func _run() -> void:
 	var balance: float = workshop.state.gold
 	for i in 60:
 		workshop._process(0.5)
-	if workshop.world.tunnel_unlocked or workshop.tunnel_remaining_sec() != 600.0:
-		printerr("Rest accelerated the existing wall-time tunnel job")
+	# 30 real seconds of rest count as 30 s of tunnel work, not the rest's accelerated time.
+	if workshop.world.tunnel_unlocked or not is_equal_approx(workshop.tunnel_remaining_sec(), 570.0):
+		printerr("Rest skipped tunnel work (left %s)" % workshop.tunnel_remaining_sec())
 		quit(1)
 		return
-	workshop.clock_override_ms += 600000.0
+	workshop.clock_override_ms += 6000000.0
 	workshop._process(0.5)
-	workshop._process(0.5)
+	if workshop.world.tunnel_unlocked:
+		printerr("Wall time alone advanced the tunnel")
+		quit(1)
+		return
+	workshop.advance_tunnel_work(569.5)
 	if not workshop.world.tunnel_unlocked or workshop.state.gold != balance:
 		printerr("Tunnel completion either failed or charged again")
 		quit(1)

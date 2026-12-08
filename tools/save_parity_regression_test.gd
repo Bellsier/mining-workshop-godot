@@ -123,7 +123,9 @@ func _test_partial_world() -> void:
 	game = _restart(game)
 	check(game.world.base_level == 3 and game.world.base == Vector2i(2, 0), "prior base survives missing mines and disk restart")
 	check(game.world.mines.is_empty() and game.world.hidden_ids.is_empty(), "missing mines follow the JS empty-list rule")
-	check(game.world.tunnel_contract == saved_world.tunnelContract, "active tunnel work survives")
+	check(float(game.world.tunnel_contract.startedAt) == float(saved_world.tunnelContract.startedAt)
+		and float(game.world.tunnel_contract.durationSec) == float(saved_world.tunnelContract.durationSec)
+		and game.world.tunnel_contract.has("workSec"), "active tunnel work survives and moves onto active play time")
 	check(game.world.workshops.size() == 2 and game.world.torches.size() == 2 and game.state.village.decor.size() == 3,
 		"workshops, torches and the village layout survive")
 	check(game.state.position.get("x") == 168 and game.state.position.get("y") == -28, "player position survives")

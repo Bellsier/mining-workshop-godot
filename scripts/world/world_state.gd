@@ -42,7 +42,8 @@ var hidden_ids: Array[String] = []
 var workshops: Array = []
 ## Torches the player set down (web state.world.torches): {x, y}.
 var torches: Array = []
-## The tunnel construction job (web state.world.tunnelContract): {startedAt (ms), durationSec}, or {} for none.
+## The tunnel construction job (web state.world.tunnelContract): {startedAt (ms), durationSec, workSec (active
+## play seconds; absent in older saves)}, or {} for none.
 var tunnel_contract: Dictionary = {}
 var story: Dictionary = {}
 var expedition: Dictionary = {}
@@ -540,7 +541,11 @@ static func sanitize_contract(raw: Variant) -> Dictionary:
 		return {}
 	if float(raw.startedAt) < 0.0 or float(raw.durationSec) <= 0.0:
 		return {}
-	return {"startedAt": float(raw.startedAt), "durationSec": float(raw.durationSec)}
+	var job := {"startedAt": float(raw.startedAt), "durationSec": float(raw.durationSec)}
+	# Active play seconds done; absent in jobs from builds that ran the tunnel on wall time.
+	if _finite(raw.get("workSec")) and float(raw.workSec) >= 0.0:
+		job["workSec"] = minf(float(raw.workSec), float(raw.durationSec))
+	return job
 
 static func _finite(v: Variant) -> bool:
 	return (v is int or v is float) and is_finite(float(v))

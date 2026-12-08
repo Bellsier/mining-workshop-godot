@@ -28,7 +28,7 @@ func _run() -> void:
 	game._hud.close_workshop()
 	if not _earn_tunnel_contract():
 		_fail("could not commission existing tunnel"); return
-	workshop.clock_override_ms = workshop.now_ms() + 600000.0
+	workshop.advance_tunnel_work(600.0)
 	workshop._tick()
 	await _settle()
 	for clue: String in ["tracks", "ledger", "leaf", "wave", "leaf", "last", "pump", "coil", "incident", "pump", "archive"]:

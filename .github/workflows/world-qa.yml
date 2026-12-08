@@ -114,6 +114,10 @@ jobs:
         shell: bash
         run: |
           tools/run_godot_qa.sh 90 "$QA_LOG_DIR/npc-talk.log" 'NPC TALK ADAPTER PASS' godot --headless --path . --script res://tools/npc_talk_adapter_test.gd
+      - name: Tunnel work on active play time and older saves moved onto it
+        shell: bash
+        run: |
+          tools/run_godot_qa.sh 90 "$QA_LOG_DIR/tunnel-active-time.log" 'TUNNEL ACTIVE TIME PASS' godot --headless --path . --script res://tools/tunnel_active_time_test.gd
       - name: Verify save parity, recovery and expedition progression
         if: github.event_name != 'pull_request'
         run: |
