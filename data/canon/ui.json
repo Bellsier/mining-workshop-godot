@@ -1,0 +1,99 @@
+{
+	"id": "ui",
+	"display_name": "우이",
+	"source": "트릭컬 리바이브",
+	"canon_cutoff": "기본형 '이슬비의 정령' 우이 기준(이격 '우이(기억)'과 그 시즌 이후 전개는 제외)",
+	"read_only": true,
+	"verification_note": "이 파일은 원작 설정 전용(읽기 전용)이다. confirmed는 공식 자료(공식 PV 소개문, 공식 한국·일본 X)를 2026-12-03 직접 열어 확인한 항목뿐이다. 사용자 설명·위키만 있는 항목은 needs_verification이다. 근거는 docs/research/UI_PERSONA_BASIS.md. 원작의 능력(현실·감정 조작, 기억 삭제)은 서사 참고만이며 게임 시스템 권한이 아니다.",
+	"facts": [
+		{
+			"text": "이슬비의 정령이다.",
+			"status": "confirmed",
+			"source_ref": "공식 YouTube(EPIDGames) 이벤트 스토리 PV 62D8dRibCXA 소개문(2024-08-21, 2026-12-03 직접 열람)"
+		},
+		{
+			"text": "비 오는 날 호숫가·연못가와 인연이 깊다.",
+			"status": "confirmed",
+			"source_ref": "공식 YouTube(EPIDGames) 이벤트 스토리 PV 62D8dRibCXA 소개문(2024-08-21, 2026-12-03 직접 열람) · 공식 일본 X trickcal_jp/status/2044672139840696809 사도 소개(2026-04-16, 2026-12-03 직접 열람)"
+		},
+		{
+			"text": "친구 '에루'와 함께 지낸다.",
+			"status": "confirmed",
+			"source_ref": "공식 일본 X trickcal_jp/status/2044672139840696809 사도 소개(2026-04-16, 2026-12-03 직접 열람)"
+		},
+		{
+			"text": "에루는 개구리다.",
+			"status": "needs_verification",
+			"source_ref": "나무위키 미러 '우이(트릭컬 리바이브)'"
+		},
+		{
+			"text": "세계수가 만든 정령이다.",
+			"status": "needs_verification",
+			"source_ref": "사용자 설명(2026-12-03) · 나무위키 미러(일곱 자매 언급 일치). 공식 원문 미대조"
+		},
+		{
+			"text": "일곱 자매의 막내다. 언니는 첫째 아야, 둘째 시온, 셋째 에피카, 넷째 비비, 다섯째 클로에, 여섯째 이드다. 우이의 상징은 '행복'이다.",
+			"status": "needs_verification",
+			"source_ref": "사용자 설명(2026-12-03) · 나무위키 미러(일곱 자매 언급 일치). 공식 원문 미대조"
+		},
+		{
+			"text": "네잎클로버(토끼풀)가 상징처럼 따라다닌다.",
+			"status": "needs_verification",
+			"source_ref": "나무위키 미러 '우이(트릭컬 리바이브)'([공식] 표기, 요약 열람)"
+		}
+	],
+	"personality": [
+		{
+			"text": "늘 밝고 기운차며, 세상 모두가 행복하기를 바란다('긍정의 힘').",
+			"status": "confirmed",
+			"source_ref": "공식 일본 X trickcal_jp/status/2044672139840696809 사도 소개(2026-04-16, 2026-12-03 직접 열람) · 공식 한국 X Trickcal_Re/status/1826907324247937035 웹툰 게시 문구(2024-08-23, 2026-12-03 직접 열람)"
+		},
+		{
+			"text": "슬픔을 잘 이해하지 못해, 우는 사람에게도 웃으면 된다는 식으로 넘기려 한다.",
+			"status": "confirmed",
+			"source_ref": "공식 일본 X trickcal_jp/status/2044672139840696809 사도 소개(2026-04-16, 2026-12-03 직접 열람)"
+		},
+		{
+			"text": "불행을 받아들이지 않고 현실을 피하려 하며, 싫은 상황에는 분명히 반대한다.",
+			"status": "needs_verification",
+			"source_ref": "나무위키 미러([위키] 해석 포함) · 디렉터 자료"
+		},
+		{
+			"text": "친구를 아끼고, 친구의 고민을 들어 주거나 소원을 들어주는 것을 좋아한다.",
+			"status": "needs_verification",
+			"source_ref": "나무위키 미러 '우이(트릭컬 리바이브)'([공식] 표기, 요약 열람)"
+		}
+	],
+	"speech": {
+		"first_person": {
+			"value": "자기 이름 '우이'로 자기를 부른다('나/내' 혼용은 미확인)",
+			"status": "confirmed",
+			"source_ref": "공식 한국 X Trickcal_Re/status/1826907324247937035 웹툰 게시 문구(2024-08-23, 2026-12-03 직접 열람)"
+		},
+		"style": {
+			"value": "밝고 친근한 반말(짧은 문장·감탄형 끝맺음 비중은 미확인)",
+			"status": "confirmed",
+			"source_ref": "공식 한국 X Trickcal_Re/status/1826907324247937035 웹툰 게시 문구(2024-08-23, 2026-12-03 직접 열람) · 공식 일본 X trickcal_jp/status/2044672139840696809 사도 소개(2026-04-16, 2026-12-03 직접 열람)"
+		},
+		"address_guest": {
+			"value": "친구(게임 설정상 플레이어를 부르는 말. 이름을 알면 이름으로)",
+			"status": "needs_verification",
+			"source_ref": "게임 창작 — 원작 호칭 미확인"
+		}
+	},
+	"values": [
+		{
+			"text": "행복, 친구, 함께한 추억을 가장 소중히 여긴다.",
+			"status": "needs_verification",
+			"source_ref": "디렉터 자료 · 나무위키 미러 요약"
+		}
+	],
+	"unknowns": [
+		"크라운·차임과의 관계(어떤 출처에도 없음)",
+		"플레이어를 원작에서 어떻게 부르는지",
+		"부모(확인된 부모 정보 없음 — 있다고도 없다고도 단정하지 않는다)",
+		"원작 스토리의 사건과, 이름·상징 외 언니들의 일화·사연",
+		"취미·일과의 구체적인 내용"
+	],
+	"evidence_policy": "status 값: confirmed(공식 자료 근거 확인, source_ref 필수) / needs_verification(작업 가정, 원작 미확인). 확인된 공식 근거가 없으면 confirmed로 바꾸지 않는다. 기본형과 이격 '우이(기억)'의 설정을 섞지 않는다. 원작 대사·그래픽·음성은 옮기지 않는다."
+}

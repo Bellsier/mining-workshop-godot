@@ -1,0 +1,336 @@
+{
+	"note": "48챕터 이후 독립 분기 세계의 '새 환경 로컬라이징' 설정. 원작 설정이 아니며 회차 진행에 따라 점진적으로 확장한다. 원작과 충돌하면 원작(canon)이 우선한다.",
+	"world": {
+		"name": "꽃의 크라운 왕국",
+		"summary": "꽃밭 한가운데 자리한 아담한 왕국. 왕궁, 정원, 꽃밭, 산책로가 있다. 전쟁의 긴장에서 벗어나 평온한 일상을 꾸려가는 중이다."
+	},
+	"playables": {
+		"guest": {
+			"display_name": "손님",
+			"desc": "왕국을 처음 방문한 손님"
+		},
+		"crown": {
+			"display_name": "크라운",
+			"desc": "이 왕국의 왕, 크라운 본인"
+		},
+		"chime": {
+			"display_name": "차임",
+			"desc": "왕을 보좌하는 차임 본인"
+		}
+	},
+	"romance_openness": {
+		"crown": true,
+		"chime": true,
+		"ui": false
+	},
+	"initial_relationship": {
+		"guest": {
+			"crown": {},
+			"chime": {},
+			"ui": {}
+		},
+		"crown": {
+			"chime": {
+				"affinity": 60.0,
+				"trust": 70.0,
+				"stage": "trusted",
+				"romance_open": false
+			}
+		},
+		"chime": {
+			"crown": {
+				"affinity": 60.0,
+				"trust": 70.0,
+				"stage": "trusted",
+				"romance_open": false
+			}
+		}
+	},
+	"initial_relationship_note": "캐릭터를 플레이할 때 상대와의 시작 관계는 원작의 주종·신뢰 관계를 반영한 '잠정' 작업 가정이다(원작 자료 미확인, 게임 화면에 '잠정 초기관계'로 표시). 두 캐릭터 간 연애 루트는 원작 관계를 임의로 바꾸지 않기 위해 기본 비활성.",
+	"schedules": {
+		"note": "새 환경 로컬라이징 일과(원작 아님). option: spot(고정 지점) 또는 zone(구역 안 산책), follow(따라가기), stay(머무름), helpable(플레이어가 도울 수 있는 일), weight(가중치)",
+		"crown": {
+			"dawn": [
+				{
+					"spot": "palace_rest",
+					"activity": "왕궁에서 늦잠",
+					"stay": true
+				}
+			],
+			"morning": [
+				{
+					"spot": "palace_terrace",
+					"activity": "테라스에서 느긋하게 하루를 시작",
+					"stay": true,
+					"weight": 3
+				},
+				{
+					"zone": "garden",
+					"activity": "아침 정원 둘러보기",
+					"weight": 1
+				}
+			],
+			"afternoon": [
+				{
+					"zone": "flower_field",
+					"activity": "꽃밭 산책",
+					"weight": 3
+				},
+				{
+					"spot": "path_bench",
+					"activity": "산책로 벤치에서 낮잠",
+					"stay": true,
+					"weight": 1
+				},
+				{
+					"spot": "garden_beds",
+					"activity": "정원 꽃 구경",
+					"stay": true,
+					"weight": 1
+				}
+			],
+			"evening": [
+				{
+					"spot": "tea_table",
+					"activity": "정원에서 차 한 잔",
+					"stay": true,
+					"weight": 3
+				},
+				{
+					"spot": "field_edge",
+					"activity": "꽃밭 노을 감상",
+					"stay": true,
+					"weight": 1
+				}
+			],
+			"night": [
+				{
+					"spot": "palace_rest",
+					"activity": "왕궁에서 휴식",
+					"stay": true
+				}
+			],
+			"weather": {
+				"rain": {
+					"periods": [
+						"dawn",
+						"morning",
+						"afternoon",
+						"evening"
+					],
+					"options": [
+						{
+							"spot": "palace_window",
+							"activity": "왕궁 창가에서 빗소리 감상",
+							"stay": true
+						}
+					]
+				},
+				"breeze": {
+					"periods": [
+						"morning",
+						"afternoon"
+					],
+					"options": [
+						{
+							"zone": "flower_field",
+							"activity": "꽃바람 맞으며 산책"
+						}
+					]
+				}
+			}
+		},
+		"chime": {
+			"dawn": [
+				{
+					"spot": "garden_beds",
+					"activity": "정원 손질",
+					"helpable": true,
+					"stay": true
+				}
+			],
+			"morning": [
+				{
+					"zone": "palace",
+					"activity": "왕궁 정돈",
+					"helpable": true,
+					"weight": 2
+				},
+				{
+					"follow": "crown",
+					"zone": "palace",
+					"activity": "아가씨(크라운) 시중",
+					"weight": 2
+				}
+			],
+			"afternoon": [
+				{
+					"follow": "crown",
+					"zone": "flower_field",
+					"activity": "아가씨(크라운) 곁에서 보좌",
+					"weight": 3
+				},
+				{
+					"zone": "flower_field",
+					"activity": "꽃밭 손질",
+					"helpable": true,
+					"weight": 1
+				}
+			],
+			"evening": [
+				{
+					"spot": "tea_table",
+					"activity": "티타임 준비",
+					"helpable": true,
+					"stay": true
+				}
+			],
+			"night": [
+				{
+					"spot": "palace_gate",
+					"activity": "왕궁 문단속",
+					"helpable": true,
+					"stay": true,
+					"weight": 1
+				},
+				{
+					"spot": "palace_rest",
+					"activity": "하루를 마치고 휴식",
+					"stay": true,
+					"weight": 1
+				}
+			],
+			"weather": {
+				"rain": {
+					"periods": [
+						"dawn",
+						"morning",
+						"afternoon",
+						"evening"
+					],
+					"options": [
+						{
+							"zone": "palace",
+							"activity": "비 오는 날 왕궁 실내 정돈",
+							"helpable": true
+						}
+					]
+				}
+			}
+		}
+	},
+	"initial_relationship_status": "provisional",
+	"personas": {
+		"note": "관계 판단·일상 성향 수치. 원작 성격(검증 전)을 바탕으로 한 잠정 작업 가정이며 원작 설정이 아니다. initiative_trust_margin: 캐릭터가 먼저 고백·청혼할 때 필요한 추가 신뢰(차임은 조심스러워 더 높게 잡은 잠정값).",
+		"crown": {
+			"status": "provisional",
+			"offset_lover": {
+				"affinity": 0.0,
+				"trust": -5.0
+			},
+			"offset_spouse": {
+				"affinity": 0.0,
+				"trust": -3.0
+			},
+			"moments_lover": 3,
+			"moments_spouse": 8,
+			"favored_zones": [
+				"flower_field",
+				"garden"
+			],
+			"unfavored_zone_penalty": 5.0,
+			"duty_blocks": false,
+			"initiative_trust_margin": 0.0
+		},
+		"chime": {
+			"status": "provisional",
+			"offset_lover": {
+				"affinity": 0.0,
+				"trust": 5.0
+			},
+			"offset_spouse": {
+				"affinity": 0.0,
+				"trust": 5.0
+			},
+			"moments_lover": 5,
+			"moments_spouse": 10,
+			"favored_zones": [],
+			"unfavored_zone_penalty": 0.0,
+			"duty_blocks": true,
+			"initiative_trust_margin": 10.0
+		},
+		"ui": {
+			"status": "creative",
+			"offset_lover": {
+				"affinity": 0.0,
+				"trust": 0.0
+			},
+			"offset_spouse": {
+				"affinity": 0.0,
+				"trust": 0.0
+			},
+			"moments_lover": 99,
+			"moments_spouse": 99,
+			"favored_zones": [
+				"lake"
+			],
+			"unfavored_zone_penalty": 0.0,
+			"duty_blocks": false,
+			"initiative_trust_margin": 100.0
+		}
+	},
+	"spots": {
+		"palace_terrace": [
+			900,
+			320
+		],
+		"palace_window": [
+			790,
+			300
+		],
+		"palace_gate": [
+			900,
+			368
+		],
+		"palace_rest": [
+			1110,
+			330
+		],
+		"tea_table": [
+			300,
+			690
+		],
+		"garden_beds": [
+			420,
+			505
+		],
+		"garden_bench": [
+			140,
+			780
+		],
+		"path_bench": [
+			700,
+			600
+		],
+		"field_center": [
+			1500,
+			690
+		],
+		"field_edge": [
+			1310,
+			450
+		]
+	},
+	"residence": {
+		"note": "캐릭터가 평소 머무는 곳(게임 창작). village: 이 프로토타입의 왕국 지도에 등장. lake: 공방 세계의 호수(공방 쪽 맵, 이 프로토타입 지도에는 나오지 않음).",
+		"status": "creative",
+		"crown": "village",
+		"chime": "village",
+		"ui": "lake"
+	},
+	"character_world": {
+		"note": "캐릭터별 '지금 사는 곳' 설명(원작 아님). 없으면 world.summary(왕국)를 쓴다.",
+		"status": "creative",
+		"ui": "공방 세계 안의 고요한 호수. 미래의 지상 마을 근처, 물안개와 이슬비가 자주 내리는 곳이다. 우이는 평소 이 호숫가에서 친구 에루와 지낸다. 왕국·크라운·차임과는 아직 아무 인연이 없다."
+	}
+}

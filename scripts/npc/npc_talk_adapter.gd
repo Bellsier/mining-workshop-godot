@@ -25,6 +25,8 @@ const MAX_PLAYER_TEXT := 200
 const SCENE_KEYS := ["place", "time", "weather"]
 const MAX_SCENE_TEXT := 40
 const MAX_EVENT_ID := 64
+const MAX_PLAYER_NAME := 20
+const MAX_ITEM := 40
 
 ## NpcTalk-compatible provider: request(req: Dictionary, cb: Callable) and cancel(request_id: String).
 var client: Object = null
@@ -55,6 +57,13 @@ func begin_generation() -> void:
 ## Sets the overall limit; values outside MIN..MAX are clamped and anything not finite keeps the default.
 func set_timeout_ms(value: float) -> void:
 	timeout_ms = clampf(value, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS) if is_finite(value) else DEFAULT_TIMEOUT_MS
+	_sync_timeout()
+
+
+## A provider with its own timer (NpcTalk) gets the same limit, so both end a request together.
+func _sync_timeout() -> void:
+	if client != null and client.has_method("set_timeout_ms"):
+		client.call("set_timeout_ms", timeout_ms)
 
 
 func is_busy(npc_id := "") -> bool:
@@ -82,6 +91,7 @@ func request(req: Dictionary, callback: Callable) -> bool:
 	if client == null:
 		_finish(id, _result(clean, false, "offline"))
 	else:
+		_sync_timeout()
 		client.call("request", clean, _on_reply.bind(id, generation))
 	return true
 
@@ -135,35 +145,58 @@ func _finish(id: String, result: Dictionary) -> void:
 	entry.callback.call(result)
 
 
-## The request as the contract allows it, or {} when it breaks a rule.
+## The request as the contract allows it, or {} when it breaks a rule (the same rules as NpcTalk.validate_request:
+## known event, text ≤ 200, player_name ≤ 20, only place/time/weather in scene, item ≤ 40 and required for
+## gift, event_id ≤ 64 and required for gift/help, day an integer ≥ 0). Scene words the host wrote itself
+## are cut to 40 characters rather than refused, so a long place name never costs the player a line.
 func _clean(req: Dictionary) -> Dictionary:
-	var id := str(req.get("request_id", ""))
+	var id: Variant = req.get("request_id", "")
 	var npc := str(req.get("npc_id", ""))
 	var event := str(req.get("event", ""))
-	var text := str(req.get("player_text", ""))
-	if id.is_empty() or npc.is_empty() or event not in EVENTS or text.length() > MAX_PLAYER_TEXT:
+	var text: Variant = req.get("player_text", "")
+	var name: Variant = req.get("player_name", "")
+	var item: Variant = req.get("item", "")
+	var event_id: Variant = req.get("event_id", "")
+	if not id is String or str(id).strip_edges().is_empty() or npc.is_empty() or event not in EVENTS:
 		return {}
-	if event in STATE_EVENTS and (str(req.get("event_id", "")).is_empty() or str(req.event_id).length() > MAX_EVENT_ID):
+	if not text is String or str(text).length() > MAX_PLAYER_TEXT or not name is String or str(name).length() > MAX_PLAYER_NAME:
+		return {}
+	if not item is String or str(item).length() > MAX_ITEM or (event == "gift" and str(item).strip_edges().is_empty()):
+		return {}
+	if not event_id is String or str(event_id).length() > MAX_EVENT_ID or (event in STATE_EVENTS and str(event_id).strip_edges().is_empty()):
 		return {}
 	var scene := {}
 	var raw_scene: Variant = req.get("scene", {})
-	if raw_scene is Dictionary:
-		for key: String in SCENE_KEYS:
-			scene[key] = str(raw_scene.get(key, "")).left(MAX_SCENE_TEXT)
+	if not raw_scene is Dictionary:
+		return {}
+	for key: Variant in raw_scene:
+		if not str(key) in SCENE_KEYS or not raw_scene[key] is String:
+			return {}
+	for key: String in SCENE_KEYS:
+		scene[key] = str(raw_scene.get(key, "")).left(MAX_SCENE_TEXT)
 	var clean := {"request_id": id, "npc_id": npc, "event": event, "player_text": text,
-		"player_name": str(req.get("player_name", "")), "scene": scene, "item": str(req.get("item", "")) if event == "gift" else "",
-		"stream": false}
-	var day: Variant = req.get("day")
-	if (day is int or day is float) and float(day) >= 1.0 and floorf(float(day)) == float(day):
+		"player_name": name, "scene": scene, "item": item if event == "gift" else "", "stream": false}
+	if req.has("day"):
+		var day: Variant = req.day
+		if not (day is int or day is float) or not is_finite(float(day)) or float(day) < 0.0 or floorf(float(day)) != float(day):
+			return {}
 		clean["day"] = int(day)
 	if event in STATE_EVENTS:
-		clean["event_id"] = str(req.event_id)
+		clean["event_id"] = event_id
 	return clean
 
 
+## Every refusal or failure still carries a line: the provider's own built-in line for an NPC it voices
+## (so Ui never speaks with the guide's words), else the host's.
 func _result(req: Dictionary, ok: bool, reason: String) -> Dictionary:
-	var line: Variant = fallback.call(req) if fallback.is_valid() else {}
-	var text := str(line.get("text", "")) if line is Dictionary else ""
+	var text := ""
+	if client != null and client.has_method("fallback_text"):
+		text = str(client.call("fallback_text", req))
+	if text.is_empty():
+		var line: Variant = fallback.call(req) if fallback.is_valid() else {}
+		text = str(line.get("text", "")) if line is Dictionary else ""
+	if not ok and reason.is_empty():
+		reason = "invalid_output"
 	var result := {"request_id": str(req.get("request_id", "")), "ok": ok, "text": text, "source": "fallback",
 		"state_dirty": false, "event_applied": false}
 	if not reason.is_empty():

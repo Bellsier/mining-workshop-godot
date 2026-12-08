@@ -58,7 +58,7 @@ func _collect(result: Dictionary) -> void:
 
 func _req(id: String, event := "talk", extra := {}) -> Dictionary:
 	var req := {"request_id": id, "npc_id": "frontier_guide", "event": event, "player_text": "",
-		"scene": {"place": "광장", "time": "1년 봄 1일", "weather": "", "secret_flag": true}, "day": 1}
+		"scene": {"place": "광장", "time": "1년 봄 1일", "weather": ""}, "day": 1}
 	req.merge(extra, true)
 	return req
 
@@ -74,7 +74,7 @@ func _rules() -> void:
 	var client := FakeClient.new()
 	var adapter := _adapter(client)
 	_check(adapter.request(_req("r1"), _collect), "rules: first request accepted")
-	_check(not client.requests[0].req.scene.has("secret_flag"), "rules: only visible scene words reach the provider")
+	_check(client.requests[0].req.scene.keys() == ["place", "time", "weather"], "rules: only place, time and weather reach the provider")
 	_check(adapter.request(_req("long", "talk", {"npc_id": "other", "scene": {"place": "가".repeat(60)}}), _collect)
 		and client.requests[1].req.scene.place.length() == 40, "rules: scene words are cut to 40 characters")
 	adapter.cancel("long")
@@ -84,6 +84,10 @@ func _rules() -> void:
 	_check(not adapter.request(_req("g2", "gift", {"event_id": "e".repeat(65)}), _collect), "rules: an event_id over 64 characters is refused")
 	_check(not adapter.request(_req("t", "talk", {"player_text": "가".repeat(201)}), _collect), "rules: player text over 200 characters is refused")
 	_check(not adapter.request(_req("x", "attack"), _collect), "rules: unknown events are refused")
+	_check(not adapter.request(_req("s", "talk", {"scene": {"place": "광장", "secret_flag": "1"}}), _collect) and _results.back().reason == "bad_request", "rules: a scene key outside place/time/weather is refused")
+	_check(not adapter.request(_req("d", "talk", {"day": -1}), _collect) and _results.back().reason == "bad_request", "rules: a negative day is refused")
+	_check(not adapter.request(_req("n", "talk", {"player_name": "가".repeat(21)}), _collect), "rules: a player name over 20 characters is refused")
+	_check(not adapter.request(_req("i", "gift", {"event_id": "e1"}), _collect), "rules: a gift needs an item")
 	for r: Dictionary in _results:
 		_check(not str(r.text).is_empty(), "rules: refusals still carry a built-in line")
 	_now = 11600.0

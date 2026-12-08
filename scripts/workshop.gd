@@ -9,6 +9,7 @@ signal imported
 
 const Guidance := preload("res://scripts/expedition/guidance.gd")
 const NpcTalkAdapter := preload("res://scripts/npc/npc_talk_adapter.gd")
+const CrownChimeProvider := preload("res://scripts/npc/crown_chime_provider.gd")
 const World = preload("res://scripts/world/world_state.gd")
 const Save = preload("res://scripts/workshop_save.gd")
 const Delivery = preload("res://scripts/workshop_delivery.gd")
@@ -573,9 +574,13 @@ func _restore(source: Dictionary, mark_changes := true) -> void:
 	# Trial-scene pixels are not coordinates on the unified world map.
 	if str(state.position.get("scene", "")) in ["res://scenes/overworld.tscn", "res://scenes/tunnel.tscn"]:
 		state.position = {}
+	# The NPC block is read only once the load is confirmed; it is written back only after a state change.
+	npc_talk.needs_export = false
+	npc_provider.import_state(state.get("crown_chime"))
 	_record_world(false, mark_changes)
 
 func _record_world(background := false, mark_changes := true) -> void:
+	_record_npc(background, mark_changes)
 	if world == null:
 		return
 	var value: Dictionary = world.to_dict()
@@ -1065,11 +1070,14 @@ const PREVIEW_STUDIES := {
 	"previewArchiveLens": {"name": "기록 렌즈 조립", "requires": ["previewDynamo"]},
 }
 
-## Dialogue goes through the contract adapter. No provider is connected, so it answers with guide_reply.
+## Dialogue goes through the contract adapter to the vendored NpcTalk provider. Without a model client
+## NpcTalk answers Ui with its own built-in lines; the frontier guide is host-authored (guide_reply).
 var npc_talk := NpcTalkAdapter.new(Callable())
+var npc_provider := CrownChimeProvider.new()
 
 func _init() -> void:
 	npc_talk.fallback = guide_reply
+	npc_talk.client = npc_provider
 
 ## Read-only fallback for the locally authored village guide. Keep provider
 ## context to visible words, and never apply a dialogue response to game state.
@@ -2469,6 +2477,18 @@ func _dictionary(value: Variant) -> Dictionary:
 
 ## Scenes whose positions are not saved: inside the house the saved position stays on its door step (web).
 const UNSAVED_POSITION_SCENES := ["res://scenes/world/house.tscn"]
+
+## state.crown_chime is written only after a reply reported state_dirty; otherwise the stored block is
+## kept byte for byte (contract v1 §7).
+func _record_npc(background := false, mark_changes := true) -> void:
+	if not npc_talk.needs_export or npc_talk.client != npc_provider:
+		return
+	npc_talk.needs_export = false
+	var block: Variant = npc_provider.export_state()
+	if state.get("crown_chime") != block:
+		state["crown_chime"] = block
+		if mark_changes:
+			_mark_dirty(false, background)
 
 func _record_position() -> void:
 	if not is_instance_valid(player) or get_tree().current_scene == null:
