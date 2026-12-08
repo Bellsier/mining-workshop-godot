@@ -59,13 +59,31 @@ func _run() -> void:
 	_check(map.player.position.x > start.x, "slow provider: the player keeps walking while waiting")
 
 	var id: String = client.requests[0].req.request_id
+	_check(map._toast.text.contains("멈추기"), "slow provider: the toast tells how to stop the talk (%s)" % map._toast.text)
+	var req: Dictionary = client.requests[0].req
+	_check(req.scene.place != "" and req.scene.time == economy.calendar_caption() and req.scene.weather == "" and req.day >= 1,
+		"context: place, game time and day reach the provider; no weather exists yet (%s)" % req.scene)
+	_check(req.player_text == "" and req.player_name == "" and req.get("item", "") == "" and not req.has("event_id"), "context: no player text, name, item or event is sent")
+
+	# A second press while thinking stops the talk; the player keeps playing and the save is unchanged.
+	before = economy.export_save()
+	map._target = target
+	map.interact(map.context_id(target))
+	_check(client.cancelled.has(id) and not economy.npc_talk.is_busy() and map._toast.text.contains("멈췄"), "a second press stops the talk")
+	_check(economy.export_save() == before, "stopping the talk changes nothing in the save")
+	client.requests[0].cb.call({"request_id": id, "ok": true, "text": "멈춘 뒤 대답", "source": "llm"})
+	_check(not map._toast.text.contains("멈춘 뒤"), "a reply after stopping is not shown")
+
+	map._target = target
+	map.interact(map.context_id(target))
+	id = client.requests[1].req.request_id
 	# Leave the map through a scene change (a reload of the surface frees this map).
 	change_scene_to_file(game.SURFACE)
 	for frame in 4:
 		await process_frame
 	_check(client.cancelled.has(id) and not economy.npc_talk.is_busy(), "leaving the map cancels the request")
 	before = economy.export_save()
-	client.requests[0].cb.call({"request_id": id, "ok": true, "text": "늦은 대답", "source": "llm", "state_dirty": true})
+	client.requests[1].cb.call({"request_id": id, "ok": true, "text": "늦은 대답", "source": "llm", "state_dirty": true})
 	_check(economy.export_save() == before, "a late reply after leaving changes nothing in the save")
 	economy.npc_talk.client = null
 

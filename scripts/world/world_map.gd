@@ -44,6 +44,7 @@ var _stream_complete := false
 var _last_life_second := -1
 var _region_label: Label
 var _toast: Label
+var _guide_request_id := ""
 var _toast_left := 0.0
 var _place := ""
 var _near_vein: Dictionary = {}
@@ -508,7 +509,7 @@ func find_target(at: Vector2, facing: String) -> Dictionary:
 	if state.seeded.get("size") == 1024:
 		if economy != null:
 			var guide := _guide_position(economy)
-			consider.call({"type": "resident", "id": "guide", "x": guide.x, "y": guide.y, "label": "길잡이와 대화"}, at.distance_to(guide), -2.0 if economy.state.get("guide_company", false) else 0.0)
+			consider.call({"type": "resident", "id": "guide", "x": guide.x, "y": guide.y, "label": "길잡이 대화 멈추기" if economy.npc_talk.is_busy("frontier_guide") else "길잡이와 대화"}, at.distance_to(guide), -2.0 if economy.state.get("guide_company", false) else 0.0)
 		for zone: String in WorldState.FRONTIER_STOPS:
 			if zone == "meadow":
 				continue
@@ -655,13 +656,19 @@ func interact(id: String) -> String:
 		"wildlife":
 			show_toast(economy.observe_wildlife(str(t.id)))
 		"resident":
-			var request: Dictionary = economy.guide_request(str(Time.get_ticks_usec()), "greet" if not economy.state.get("guide_company", false) else "talk", state.place_at(feet).label)
+			# A second press while the guide is thinking stops the talk; nothing else changes.
+			if economy.npc_talk.is_busy("frontier_guide"):
+				economy.npc_talk.cancel(_guide_request_id)
+				show_toast("길잡이와의 대화를 멈췄어요.")
+				return ""
+			_guide_request_id = "guide-%d" % Time.get_ticks_usec()
+			var request: Dictionary = economy.guide_request(_guide_request_id, "greet" if not economy.state.get("guide_company", false) else "talk", state.place_at(feet).label)
 			# The player can keep walking while the guide thinks; leaving the map cancels the request.
 			economy.npc_talk.request(request, func(reply: Dictionary) -> void:
 				if is_instance_valid(self) and is_inside_tree() and reply.get("reason") != "cancelled":
 					show_toast(str(reply.text)))
 			if economy.npc_talk.is_busy("frontier_guide"):
-				show_toast("길잡이가 생각하는 중…")
+				show_toast("길잡이가 생각하는 중… (E: 멈추기)")
 		"frontier":
 			var already_open: bool = economy.state.get("village_life", {}).get("lodge_open", false)
 			show_toast(economy.visit_frontier(str(t.id)))
