@@ -8,6 +8,7 @@
 - UI·그래픽: [UI_DESIGN_GUIDE](../UI_DESIGN_GUIDE.md), 시각 QA: [VISUAL_QA](../VISUAL_QA.md)
 - 저장: [SAVE_SAFETY](../SAVE_SAFETY.md), [JS 보존 계약](../qa/js-save-preservation-contract.md)
 - 이관·대조: [WORLD_MIGRATION](../WORLD_MIGRATION.md), [FEATURE_PARITY](../FEATURE_PARITY.md)
+- 3차 통합 검증: [full-game-3](../qa/full-game-3.md)
 - 통합 검증 기록: `integration/full-game-2` 브랜치의 `docs/qa/full-game-2.md`, `blueprint-b-first-playable.md`, `blueprint-b-integration-baseline.md`
 
 ## 작업 위치
@@ -19,6 +20,7 @@
 | `mining-workshop-integration-1` | `integration/full-game-1` |
 | `mining-workshop-integration-2` | `integration/full-game-2` |
 | `mining-workshop-mgmt-docs` | `claude/management-docs` |
+| `mining-workshop-integration-3` | `integration/full-game-3` |
 
 로컬 fetch 설정이 main만 받을 수 있다. 비교 전 `git fetch origin "+refs/heads/*:refs/remotes/origin/*"`.
 

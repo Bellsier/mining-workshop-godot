@@ -4,7 +4,11 @@
 
 | 날짜 | 브랜치 | SHA | 내용 |
 |---|---|---|---|
-| 2026-12-08 | `claude/management-docs` | (이 커밋) | 관리 문서 6종 도입 |
+| 2026-12-08 | `integration/full-game-3` | `797c0f1` | I3-04 NPC 계약 어댑터 |
+| 2026-12-08 | `integration/full-game-3` | `e637c33` | I3-03 레시피 큐 회귀 테스트 |
+| 2026-12-08 | `integration/full-game-3` | `bdff9c0` | I3-02 신규 원광 판매(가안) |
+| 2026-12-08 | `integration/full-game-3` | `9750e77` | I3-01 저장 충돌 시 양쪽 보존 |
+| 2026-12-08 | `claude/management-docs` | `f5800ae` | 관리 문서 6종 도입 |
 | 2026-12-08 | `claude/chunk-stream-spike` | `123de2a` | 청크 스트리밍 실험 파일 보관 |
 | 2026-12-06 | `integration/full-game-2` | `2c30e1d` | 2차 통합 검증과 남은 결정 기록 |
 | 2026-12-06 | `integration/full-game-1` | `655b2d0` | 1차 통합, 디스크 픽스처 수면 검증 |
