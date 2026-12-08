@@ -115,6 +115,11 @@ jobs:
         run: |
           tools/run_godot_qa.sh 90 "$QA_LOG_DIR/npc-talk.log" 'NPC TALK ADAPTER PASS' godot --headless --path . --script res://tools/npc_talk_adapter_test.gd
           tools/run_godot_qa.sh 90 "$QA_LOG_DIR/npc-scene.log" 'NPC SCENE PASS' godot --headless --path . --fixed-fps 60 --script res://tools/npc_scene_test.gd
+          tools/run_godot_qa.sh 90 "$QA_LOG_DIR/npc-contract-fixture.log" 'NPC CONTRACT FIXTURE PASS' godot --headless --path . --script res://tools/npc_contract_fixture_test.gd
+      - name: Blueprint values agreed by the user and nothing invented where it is undecided
+        shell: bash
+        run: |
+          tools/run_godot_qa.sh 60 "$QA_LOG_DIR/blueprint-guard.log" 'BLUEPRINT GUARD PASS' godot --headless --path . --script res://tools/blueprint_guard_test.gd
       - name: Tunnel work on active play time and older saves moved onto it
         shell: bash
         run: |
