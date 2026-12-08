@@ -4,6 +4,9 @@
 
 | 날짜 | 브랜치 | SHA | 내용 |
 |---|---|---|---|
+| 2026-12-08 | `integration/full-game-4` | `d9c96f3` | NPC 제한을 계약 25초로, 필드 길이 제한 |
+| 2026-12-08 | `integration/full-game-4` | `4fbeb87` | NPC 대기 중 이동·지도 이탈 시 취소 |
+| 2026-12-08 | `integration/full-game-4` | `33b9add` | 터널 공사를 활성 플레이 시간으로(후보) |
 | 2026-12-08 | `integration/full-game-3` | `797c0f1` | I3-04 NPC 계약 어댑터 |
 | 2026-12-08 | `integration/full-game-3` | `e637c33` | I3-03 레시피 큐 회귀 테스트 |
 | 2026-12-08 | `integration/full-game-3` | `bdff9c0` | I3-02 신규 원광 판매(가안) |
