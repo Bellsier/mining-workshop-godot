@@ -8,6 +8,7 @@ signal save_status_changed(status: String)
 signal imported
 
 const Guidance := preload("res://scripts/expedition/guidance.gd")
+const NpcTalkAdapter := preload("res://scripts/npc/npc_talk_adapter.gd")
 const World = preload("res://scripts/world/world_state.gd")
 const Save = preload("res://scripts/workshop_save.gd")
 const Delivery = preload("res://scripts/workshop_delivery.gd")
@@ -461,6 +462,7 @@ func set_aside_protected(replacement: Dictionary) -> bool:
 	return true
 
 func _restore(source: Dictionary, mark_changes := true) -> void:
+	npc_talk.begin_generation()
 	state = {
 		"gold": 0.0, "inventory": {}, "completed_research": {}, "unlocked_sites": {"abandonedMine": true},
 		"characters": [], "automation": {"craft": {}, "sell_owned": {}, "sell": {}, "target": {}},
@@ -1042,6 +1044,12 @@ const PREVIEW_STUDIES := {
 	"previewHeatCooker": {"name": "융합 · 축열 조리", "requires": ["previewDynamo"]},
 	"previewArchiveLens": {"name": "기록 렌즈 조립", "requires": ["previewDynamo"]},
 }
+
+## Dialogue goes through the contract adapter. No provider is connected, so it answers with guide_reply.
+var npc_talk := NpcTalkAdapter.new(Callable())
+
+func _init() -> void:
+	npc_talk.fallback = guide_reply
 
 ## Read-only fallback for the locally authored village guide. Keep provider
 ## context to visible words, and never apply a dialogue response to game state.
@@ -2222,6 +2230,7 @@ func flush(force := false) -> void:
 		_report_save_failure("write", error_string(result))
 
 func _process(delta: float) -> void:
+	npc_talk.poll()
 	if input_frozen():
 		return
 	_record_position()

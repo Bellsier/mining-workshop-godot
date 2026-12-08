@@ -651,7 +651,9 @@ func interact(id: String) -> String:
 			show_toast(economy.observe_wildlife(str(t.id)))
 		"resident":
 			var request: Dictionary = economy.guide_request(str(Time.get_ticks_usec()), "greet" if not economy.state.get("guide_company", false) else "talk", state.place_at(feet).label)
-			show_toast(str(economy.guide_reply(request).text))
+			economy.npc_talk.request(request, func(reply: Dictionary) -> void:
+				if is_instance_valid(self):
+					show_toast(str(reply.text)))
 		"frontier":
 			var already_open: bool = economy.state.get("village_life", {}).get("lodge_open", false)
 			show_toast(economy.visit_frontier(str(t.id)))

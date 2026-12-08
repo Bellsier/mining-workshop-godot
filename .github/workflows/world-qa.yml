@@ -110,6 +110,10 @@ jobs:
         shell: bash
         run: |
           tools/run_godot_qa.sh 90 "$QA_LOG_DIR/craft-queue.log" 'CRAFT QUEUE PASS' godot --headless --path . --script res://tools/craft_queue_test.gd
+      - name: NPC talk adapter (fake provider, no model or network)
+        shell: bash
+        run: |
+          tools/run_godot_qa.sh 90 "$QA_LOG_DIR/npc-talk.log" 'NPC TALK ADAPTER PASS' godot --headless --path . --script res://tools/npc_talk_adapter_test.gd
       - name: Verify save parity, recovery and expedition progression
         if: github.event_name != 'pull_request'
         run: |
