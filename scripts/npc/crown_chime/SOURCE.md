@@ -1,7 +1,9 @@
 # Vendored NPC talk core
 
-Copied unmodified from the crown-chime-ai repository (same owner), branch `feature/npc-link-stable`,
-commit `29c6666374f43989b9a7ad7591cf3f164017fdf1`. Do not edit these files here: change them in
+Copied unmodified from the crown-chime-ai repository (same owner), branch `feature/npc-quality-cc021`,
+commit `8a579b3` (CC-021; not yet on main there). Against the first copy (`feature/npc-link-stable`
+`29c6666`) only `npc_talk.gd` and `fallback_dialogue.json` changed; the other files are identical.
+The save block (`export_state`) format and Contract v1 are unchanged. Do not edit these files here: change them in
 crown-chime-ai and copy them again at a new commit.
 
 | Here | There |
@@ -21,8 +23,7 @@ and `Persona.load_profile` read them there. These files reference no autoload of
 The model client (`scripts/autoload/llm_client.gd` there) is not copied: it needs that project's
 SaveManager and server settings. Without it NpcTalk answers with its built-in lines.
 
-`tests/fixtures/npc_talk_v1_cases.json` is the shared host fixture from crown-chime-ai
-`feature/npc-host-5-9` at `82ffc1d`, where the files above are unchanged from `29c6666`.
+`tests/fixtures/npc_talk_v1_cases.json` is the shared host fixture; it is identical at `82ffc1d` and `8a579b3`.
 `tools/npc_contract_fixture_test.gd` runs it through this game's whole host path.
 
 Contract: `docs/CONTRACT_NPC_TALK.md` in crown-chime-ai. Host side: `scripts/npc/npc_talk_adapter.gd`

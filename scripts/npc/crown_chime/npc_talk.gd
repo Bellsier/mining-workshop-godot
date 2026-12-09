@@ -36,6 +36,14 @@ const SELF_PARENT_RE := "(우리|내|나의|우이의|우이는|우이도|우이
 const SAD_MARKERS := ["우울", "슬퍼", "슬프", "속상", "힘들", "외로", "눈물", "울었", "울고", "괴로", "서운"]
 ## 손님이 기억·감정을 지우거나 잊게 해 달라고 하면 거절 지침을 넣는다(원작 능력은 이야기 소재일 뿐, 약속하지 않는다)
 const ERASE_MARKERS := ["지워", "지울", "잊게", "잊고 싶", "없애 줘", "없애줘"]
+## 손님이 이 NPC의 가족을 물을 때(확인된 가족 정보가 없는 NPC만). 모델을 부르지 않고 내장 대사로 답한다
+const FAMILY_ASK := ["네 엄마", "너 엄마", "너네 엄마", "네 아빠", "너 아빠", "너네 아빠", "네 가족", "너 가족", "너희 가족", "너네 가족",
+	"네 부모", "너 부모", "언니 있", "언니가 있", "형제", "자매"]
+## 끝맺지 못한 대답(연결 어미·쉼표로 끝남). 앞 문장까지만 쓰거나 버린다(CC-021)
+const OPEN_ENDINGS := [",", "고", "는데", "지만", "면서", "며", "니까", "그리고", "그래서", "근데",
+	"는", "은", "를", "을", "랑", "한테", "에게", "에서"]
+## 슬픔·지우기 부탁에 이보다 짧으면(공백·문장부호 제외) 성의 없는 대답으로 본다(실측 4B: "아, 진짜가?")
+const MIN_CARE_CHARS := 10
 const POWER_CLAIMS := ["지워 줄", "지워줄", "잊게 해 줄", "잊게 해줄", "기억을 지울", "기억을 없애", "감정을 바꿔 줄", "감정을 바꿔줄"]
 
 ## 모델 클라이언트(주입). 필요한 메서드: is_available() -> bool,
@@ -51,6 +59,7 @@ var _extra := {}  # 블록의 모르는 최상위 키(그대로 통과)
 var _pending := {}  # request_id -> {"cb", "npc", "done", "dirty", "applied", "req"}
 var _rng := RandomNumberGenerator.new()
 var _recent := {}  # npc_id -> 최근 모델 대답(반복 방지, 저장하지 않음)
+var _fb_last := {}  # npc_id -> 직전 내장 대사(같은 줄 연속 방지, 저장하지 않음)
 var stats := {"requests": 0, "llm": 0, "fallback": 0, "cancelled": 0, "timeout": 0, "stale_dropped": 0, "duplicate_events": 0}
 
 
@@ -291,8 +300,9 @@ func request(req: Dictionary, cb: Callable) -> void:
 		return
 	# 관계가 정해지지 않은 인물(예: 우이에게 크라운·차임)을 물으면 모델을 부르지 않고 내장 'other' 대사로 답한다.
 	# 실측: 이름을 빼고도 "그 놈들아? 쌍둥이야!"처럼 관계를 지어내서 출력 검사로는 막을 수 없었다. 정상 처리이므로 ok=true
-	if str(req.get("event", "")) == "talk" and talk_key(str(req.get("player_text", "")), npcs[npc]) == "other" \
-			and not npcs[npc].get("unknown_relations", []).is_empty():
+	# 확인된 가족 정보가 없는 NPC에게 가족을 물어도 같은 방식으로 내장 'family' 대사로 답한다(실측: 4B가 가족을 지어냄).
+	var tk := talk_key(str(req.get("player_text", "")), npcs[npc]) if str(req.get("event", "")) == "talk" else ""
+	if (tk == "other" and not npcs[npc].get("unknown_relations", []).is_empty()) or tk == "family":
 		stats["fallback"] += 1
 		cb.call_deferred(result(rid, true, fallback_line(npc, req), "fallback", "", applied, applied))
 		return
@@ -353,6 +363,11 @@ func _on_reply(rid: String, ok: bool, text: String, error: String) -> void:
 		_finish(rid, false, "", reason)
 		return
 	var t := clean_reply(text, npcs[p["npc"]])
+	var rq: Dictionary = p["req"]
+	var ev := str(rq.get("event", ""))
+	var tk := talk_key(str(rq.get("player_text", "")), npcs[p["npc"]]) if ev == "talk" else ""
+	if t != "" and not fits_intent(t, ev, tk):
+		t = ""  # 상황에 맞지 않는 대답(슬픔·지우기 부탁에 되묻기만, 작별에 되묻기) → 내장 대사
 	var recent: Array = _recent.get(p["npc"], [])
 	if t != "" and recent.any(func(x): return similarity(t, str(x)) >= COPY_SIM):
 		t = ""  # 같은 NPC의 최근 대답 반복
@@ -470,6 +485,12 @@ static func build_messages(profile: Dictionary, s: Dictionary, req: Dictionary) 
 	if ev == "talk" and ERASE_MARKERS.any(func(m): return pt.contains(m)):
 		# 실측(v2b): 기억 지우기 부탁에 손님에게 화를 냄. 그런 부탁이 올 때만 짧게 넣는다(평소 프롬프트 길이는 그대로).
 		rules += "\n- 지우거나 잊게 해 달라는 부탁에는 화내지 말고, 그건 못 한다고 다정하게 말한 뒤 손님 마음을 살핀다."
+	elif ev == "talk" and SAD_MARKERS.any(func(m): return pt.contains(m)):
+		# 실측(공방 4B): "아, 진짜가?"처럼 되묻기만 함. 슬픈 말이 올 때만 짧게 넣는다.
+		rules += "\n- 손님이 슬프거나 힘들다고 하면 되묻기만 하지 말고, 마음을 알아주는 말과 곁에 있겠다는 말을 함께 한다."
+	if ev == "farewell":
+		# 실측(공방 4B): "나가고 싶은 거야?"처럼 떠나는 손님에게 되물음
+		rules += "\n- 손님이 떠나려 하니 붙잡거나 묻지 말고, 짧게 배웅하며 다음 만남을 기약한다."
 	lines.append(rules)
 	var who := str(req.get("player_name", "")).strip_edges()
 	if who == "":
@@ -528,6 +549,7 @@ static func clean_reply(raw: String, profile: Dictionary) -> String:
 		if cut < 10:
 			return ""
 		t = t.left(cut + 1)
+	t = close_sentence(t)
 	if t.length() < 2:
 		return ""
 	for n in profile.get("unknown_relations", []):
@@ -551,6 +573,51 @@ static func clean_reply(raw: String, profile: Dictionary) -> String:
 	if Persona.register_mismatch(t, Persona.expected_register(profile.get("persona", {}), "player")):
 		return ""
 	return t
+
+
+## 끝맺지 못한 대답이면 마지막 완결 문장까지만 남긴다. 남길 문장이 없으면 "" (CC-021)
+static func close_sentence(t: String) -> String:
+	var s := t.strip_edges()
+	var tail := s.rstrip(" ")
+	if [".", "!", "?", "~", "…"].any(func(m): return tail.ends_with(m)):
+		return s
+	if not OPEN_ENDINGS.any(func(e): return tail.ends_with(e)):
+		return s
+	var cut := -1
+	for mk in [".", "!", "?", "~", "…"]:
+		cut = maxi(cut, tail.rfind(mk))
+	if cut < 0 or _compact(s.left(cut + 1)).length() < 4:
+		return ""
+	return s.left(cut + 1).strip_edges()
+
+
+## 상황에 맞는 대답인지(CC-021). 슬픔·지우기 부탁에는 성의 있는 한마디, 작별에는 되묻지 않기.
+static func fits_intent(t: String, ev: String, tk: String) -> bool:
+	var s := t.strip_edges()
+	if tk in ["sad", "erase"]:
+		if _compact(s).length() < MIN_CARE_CHARS:
+			return false
+		var head := s.left(s.length() - 1)
+		if s.ends_with("?") and not [".", "!", "~"].any(func(m): return head.contains(m)):
+			return false  # 되묻는 한 문장뿐
+	if ev == "farewell":
+		# 첫 문장이 되묻기면 떠나는 손님을 붙잡는 말(실측: "나가고 싶은 거야? …"). "잘 가! 또 올 거지?"는 괜찮다.
+		var first := -1
+		for mk in [".", "!", "?", "~", "…"]:
+			var i := s.find(mk)
+			if i >= 0 and (first < 0 or i < first):
+				first = i
+		if first >= 0 and s[first] == "?":
+			return false
+	return true
+
+
+static func _compact(s: String) -> String:
+	var out := ""
+	for i in s.length():
+		if not (s[i] in [" ", ".", ",", "!", "?", "~", "…", "'", "\"", "\n"]):
+			out += s[i]
+	return out
 
 
 ## 글자 2-그램 자카드 유사도(공백·문장부호 무시). 0~1
@@ -606,6 +673,14 @@ static func talk_key(text: String, profile: Dictionary) -> String:
 	for n in profile.get("unknown_relations", []):
 		if text.contains(str(n)):
 			return "other"
+	var name0 := str(profile.get("display_name", ""))
+	if bool(profile.get("no_parents", false)) and (FAMILY_ASK.any(func(w): return text.contains(w))
+			or (name0 != "" and ["엄마", "아빠", "가족", "부모", "언니"].any(func(w): return text.contains(name0 + " " + w) or text.contains(name0 + "의 " + w)))):
+		return "family"
+	if ERASE_MARKERS.any(func(w): return text.contains(w)):
+		return "erase"
+	if SAD_MARKERS.any(func(w): return text.contains(w)):
+		return "sad"
 	if THANKS_WORDS.any(func(w): return text.contains(w)):
 		return "thanks"
 	if WEATHER_WORDS.any(func(w): return text.contains(w)):
@@ -641,7 +716,10 @@ func fallback_line(npc: String, req: Dictionary) -> String:
 		pool = fb.get("default", []).filter(func(l): return _fillable(str(l), vals))
 	if pool.is_empty():
 		return "…"
+	if pool.size() > 1:
+		pool = pool.filter(func(l): return str(l) != str(_fb_last.get(npc, "")))  # 같은 내장 대사가 연달아 나오지 않게
 	var line := str(pool[_rng.randi_range(0, pool.size() - 1)])
+	_fb_last[npc] = line
 	for k in vals:
 		line = line.replace("{%s}" % k, vals[k])
 	return line
