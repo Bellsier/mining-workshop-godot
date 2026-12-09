@@ -2,7 +2,7 @@ name: Godot migration QA
 
 on:
   push:
-    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv]
+    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021]
   pull_request:
     branches: [main, codex/godot-world-integration, codex/moss-marsh-stories]
 
@@ -160,6 +160,11 @@ jobs:
           tools/run_godot_qa.sh 120 "$QA_LOG_DIR/web-export.log" '-' godot --headless --path . --export-release Web "$RUNNER_TEMP/web/index.html"
           test -s "$RUNNER_TEMP/web/index.wasm"
           test -s "$RUNNER_TEMP/web/index.pck"
+          npc_core=$(sed -n 's/.*commit `\([0-9a-f]\{7,40\}\)`.*/\1/p' scripts/npc/crown_chime/SOURCE.md | head -1)
+          printf '{"commit":"%s","ref":"%s","run":"%s/%s/actions/runs/%s","godot":"4.4.1-stable","preset":"Web (no threads)","npc_core":"%s","npc_model":"off (built-in lines only)"}\n' \
+            "$GITHUB_SHA" "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$npc_core" > "$RUNNER_TEMP/web/build-info.json"
+          cat "$RUNNER_TEMP/web/build-info.json"
+          (cd "$RUNNER_TEMP/web" && sha256sum index.html index.js index.wasm index.pck > SHA256SUMS)
       - name: Keep headless migration logs
         if: always()
         uses: actions/upload-artifact@v4
