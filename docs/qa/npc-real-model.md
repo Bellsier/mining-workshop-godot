@@ -79,3 +79,8 @@ Get-Process llama-server,Godot* -ErrorAction SilentlyContinue
 - 작별은 CC-021 규칙대로 되묻는 대답을 버리고 내장 작별 대사로 바뀌었다(ok=false, invalid_output → 게임에는 대사가 정상 표시).
 - 품질 관찰(NPC 쪽 판단): 슬픔 대답이 존댓말로 바뀌고 자기 이름을 부름, 기억 지우기 둘째 문장이 뜻이 불분명함, 인사의 "누에야?".
 - 메모리: 켜기 전 4.77GB → 켠 뒤 2.48GB → 끈 뒤 5.41GB. `llama-server.exe` 남지 않음.
+
+## 2026-12-10 NPC main `2504979`(PR #14) 재이식
+
+- `npc_talk.gd` 한 파일만 바뀜(원본 그대로 복사). 나머지 복사 파일·fixture·저장 형식·계약 v1은 같음. 전체 검사 37/37 통과.
+- 실모델 재측정: 차단. 검사 뒤 가용 RAM 3.37GB(기준 4.5GB 미만). 서버를 켜지 않았다.
