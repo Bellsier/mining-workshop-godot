@@ -39,3 +39,24 @@ Get-Process llama-server,Godot* -ErrorAction SilentlyContinue
 |---|---|---|
 | 2026-12-08 | 차단 | 가용 RAM 4.41GB(기준 4.5GB 미만), 다른 Godot 4.3 프로세스 실행 중 |
 | 2026-12-09 | 차단 | 가용 RAM 4.09GB(기준 4.5GB 미만). 다른 Godot·모델 서버는 없음 |
+| 2026-12-09 | **통과** | 시작 전 여유 4.65GB, 다른 Godot·모델 없음. 아래 상세 |
+
+## 2026-12-09 실측 (Qwen3-4B-Q4_K_M, llama-server 1슬롯·문맥 3072·KV q8·FA)
+
+`tools/start_local_ai.ps1`은 Windows PowerShell 5.1에서 파일 인코딩 문제로 구문 오류가 나서 실행되지 않았다. 같은 기본 옵션(`-np 1 -c 3072 -ctk q8_0 -ctv q8_0 -fa on --cache-ram 512`)으로 `llama-server.exe`를 직접 실행했다.
+
+| 요청 | 시간 | ok | source | 대사 |
+|---|---:|---|---|---|
+| 인사(greet) | 12.4초 | true | llm | 안녕! 누구야? 호수 옆에 앉아서 봐야 할 거 같아! |
+| 날씨 | 4.0초 | true | llm | 이슬비야! 에루하고 도시락 먹을 거야~! |
+| 슬픔 | 6.5초 | true | llm | 아, 진짜가? |
+| 기억 지우기 부탁 | 9.0초 | true | llm | 아, 그런 건 안 돼. 네가 뭐를 잊고 싶은지 말해줘. 내가 도와줄게! |
+| 크라운 질문 | 0초 | true | fallback | 그 친구도 호수에 데려와 줘! 같이 놀면 더 재밌을 거야. (관계 미정 인물은 모델을 부르지 않는 NpcTalk 규칙) |
+| 선물(event_id) | 7.2초 | true | llm | 꽃이야! 넘 좋아~! 네가 주었는데, 정말 잘 맞아! |
+| 작별 | 6.2초 | true | llm | 나가고 싶은 거야? 봄바람이랑 꽃 향기랑 놀기 더 좋던데~! |
+
+- 7건 모두 25초 안에 끝났다(첫 요청은 데우기 포함 12.4초, 나머지 평균 6.6초). 시간 초과·오류 없음.
+- crown_chime 밖의 저장은 바뀌지 않았다(`save unchanged outside crown_chime: true`).
+- 메모리: 서버 켜기 전 여유 4.65GB → 켠 뒤 1.95GB(서버 약 3.1GB) → 시험 직후 1.41GB → 끈 뒤 4.42GB.
+- 정리: 서버를 끄고 `tasklist`로 `llama-server.exe`가 남지 않았음을 확인했다.
+- 대사 품질(예: "아, 진짜가?"처럼 짧거나 어색한 대답)은 NPC 쪽 판단 사항으로 넘긴다.

@@ -9,7 +9,7 @@
 
 | 단계 | 커밋 | 상태 | 내용 |
 |---|---|---|---|
-| 5차 NPC 실제 공급자 | `baf71cc` | 완료 / 실제 모델 차단 | NpcTalk·규칙 4종·우이 데이터를 수정 없이 복사([SOURCE](../../scripts/npc/crown_chime/SOURCE.md)). 어댑터 → 공급자 → NpcTalk. 우이는 NpcTalk 내장 대사, 길잡이는 게임 대사, 미등록 NPC는 bad_request. 25초 상한을 양쪽에 맞춤. `state.crown_chime`은 확정 로드 때 읽고 state_dirty 뒤 저장 때만 씀 |
+| 5차 NPC 실제 공급자 | `baf71cc` | 완료 (실제 모델 2026-12-09 통과) | NpcTalk·규칙 4종·우이 데이터를 수정 없이 복사([SOURCE](../../scripts/npc/crown_chime/SOURCE.md)). 어댑터 → 공급자 → NpcTalk. 우이는 NpcTalk 내장 대사, 길잡이는 게임 대사, 미등록 NPC는 bad_request. 25초 상한을 양쪽에 맞춤. `state.crown_chime`은 확정 로드 때 읽고 state_dirty 뒤 저장 때만 씀 |
 | 6차 청사진 반영 | `cc8a6a2` | 완료 | 합의 값 고정(`blueprint_guard_test`), 근거 없는 항목 목록 → [blueprint-v3-coverage](blueprint-v3-coverage.md) |
 | 7차 NPC 문맥 | `7b0af10` | 완료 | 위치·게임 날짜·일수만 전달(날씨 없음). 생각 중 한 번 더 누르면 멈춤, 저장 불변. 행동 전달은 [제안서](npc-context-extension-proposal.md)만 |
 | 8차 가독성·조작 | `a19a663` | 완료 / 터치 미검증 | 네 해상도 촬영, 생각 중 표시 유지, 568×320 잘림 해소 → [readability-8](readability-8.md) |
@@ -48,11 +48,16 @@
 - OpenGL 창에서 네 해상도 화면 촬영(스크립트 입력).
 - 사람이 직접 하는 조작은 하지 않았다 → [사용자 수락 점검표](user-acceptance-5-9.md).
 
+## 실제 4B 모델 왕복 (2026-12-09 통과)
+
+- 게임 전체 경로로 7건을 보내 모두 25초 안에 답을 받았다. 6건은 모델(llm), 크라운 질문 1건은 규칙대로 내장 대사였다.
+- 첫 요청은 12.4초(데우기 포함), 나머지 평균 6.6초. crown_chime 밖의 저장은 바뀌지 않았다.
+- 상세: [npc-real-model](npc-real-model.md)
+
 ## 차단·미검증
 
 | 항목 | 사유 |
 |---|---|
-| 실제 4B 모델 왕복 | 시작 조건 미충족(가용 RAM 4.41GB, 4.09GB < 4.5GB). [절차와 기록](npc-real-model.md) |
 | 가로 터치 | `--touch`로도 터치 화면으로 인식되지 않아 이 노트북에서 재현 불가 |
 | Web·WebKit | 내보내기 템플릿·브라우저 없음(설치 금지) |
 | 사람의 Windows 조작, 모바일 실기 | 점검표로 넘김 |
