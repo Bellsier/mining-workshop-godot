@@ -570,9 +570,24 @@ static func clean_reply(raw: String, profile: Dictionary) -> String:
 	for w in POWER_CLAIMS:
 		if t.contains(w):
 			return ""
-	if Persona.register_mismatch(t, Persona.expected_register(profile.get("persona", {}), "player")):
+	var expect := Persona.expected_register(profile.get("persona", {}), "player")
+	if Persona.register_mismatch(t, expect):
+		return ""
+	if register_drift(t, expect):
 		return ""
 	return t
+
+
+## 말씨가 기대와 반대쪽으로 기운 대답(CC-021 후속). Persona.register_mismatch는 반대 말씨만 있을 때 거르고,
+## 이것은 섞였어도 반대 말씨가 2문장 이상이고 더 많을 때 거른다(실측 4B 우이: "우이야! 저, 어때요? 뭐가 힘들었어요? 곁에 있어줄게요!").
+## persona.gd(본 게임과 공유)는 바꾸지 않는다.
+static func register_drift(t: String, expect: String) -> bool:
+	if expect == "":
+		return false
+	var s := Persona.register_signals(t)
+	var other := int(s["polite"]) if expect == "plain" else int(s["plain"])
+	var own := int(s["plain"]) if expect == "plain" else int(s["polite"])
+	return other >= 2 and other > own
 
 
 ## 끝맺지 못한 대답이면 마지막 완결 문장까지만 남긴다. 남길 문장이 없으면 "" (CC-021)
@@ -580,6 +595,15 @@ static func close_sentence(t: String) -> String:
 	var s := t.strip_edges()
 	var tail := s.rstrip(" ")
 	if [".", "!", "?", "~", "…"].any(func(m): return tail.ends_with(m)):
+		# 마지막 문장이 '…것.'처럼 명사로 끊긴 조각이면 떼어 낸다(실측 4B: "아, 그런 건 안 돼. 우이가 말한 것.")
+		var body := tail.rstrip(".!?~… ")
+		if body.ends_with("것"):
+			var prev := -1
+			for mk in [".", "!", "?", "~", "…"]:
+				prev = maxi(prev, body.rfind(mk))
+			if prev < 0 or _compact(s.left(prev + 1)).length() < 4:
+				return ""
+			return s.left(prev + 1).strip_edges()
 		return s
 	if not OPEN_ENDINGS.any(func(e): return tail.ends_with(e)):
 		return s
