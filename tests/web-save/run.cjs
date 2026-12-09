@@ -174,11 +174,15 @@ async function verifyReload(page, expected) {
   await waitSaved(page);
   const gameplay = ({ key, version, state }) => {
     // Restoring a legacy world may normalize it and autosave again. Live
-    // ticket time can advance while the new page boots.
-    const { ticket_elapsed, ...saved } = state;
+    // ticket time and the active play clock can advance while the new page boots.
+    const { ticket_elapsed, active_seconds, ...saved } = state;
     return { key, version, state: saved };
   };
-  assert.deepEqual(gameplay(await store.read(page)), gameplay(expected));
+  const reloaded = await store.read(page);
+  assert.deepEqual(gameplay(reloaded), gameplay(expected));
+  // The play clock is kept and only moves forward, by about the seconds the reload took.
+  const clock = Number(reloaded.state.active_seconds || 0) - Number(expected.state.active_seconds || 0);
+  assert.ok(clock >= 0 && clock <= 60, 'active play clock kept across reload (moved ' + clock + ' s)');
   const position = await pos(page);
   assert.ok(Math.hypot(position.x - expected.state.position.x, position.y - expected.state.position.y) < 0.01);
 }
