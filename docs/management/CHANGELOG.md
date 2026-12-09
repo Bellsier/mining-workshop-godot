@@ -4,6 +4,11 @@
 
 | 날짜 | 브랜치 | SHA | 내용 |
 |---|---|---|---|
+| 2026-12-08 | `integration/full-game-5-9` | `11e5480` | 9차 전체 흐름·강제 종료 검사, 수락 점검표 |
+| 2026-12-08 | `integration/full-game-5-9` | `a19a663` | 8차 생각 중 표시 유지, 작은 화면 잘림 해소 |
+| 2026-12-08 | `integration/full-game-5-9` | `7b0af10` | 7차 대화 멈추기, 문맥 확인 |
+| 2026-12-08 | `integration/full-game-5-9` | `cc8a6a2` | 6차 청사진 합의 값 고정 |
+| 2026-12-08 | `integration/full-game-5-9` | `baf71cc` | 5차 NpcTalk 실제 공급자 연결 |
 | 2026-12-08 | `integration/full-game-4` | `d9c96f3` | NPC 제한을 계약 25초로, 필드 길이 제한 |
 | 2026-12-08 | `integration/full-game-4` | `4fbeb87` | NPC 대기 중 이동·지도 이탈 시 취소 |
 | 2026-12-08 | `integration/full-game-4` | `33b9add` | 터널 공사를 활성 플레이 시간으로(후보) |

@@ -9,6 +9,7 @@
 - 저장: [SAVE_SAFETY](../SAVE_SAFETY.md), [JS 보존 계약](../qa/js-save-preservation-contract.md)
 - 이관·대조: [WORLD_MIGRATION](../WORLD_MIGRATION.md), [FEATURE_PARITY](../FEATURE_PARITY.md)
 - 3차 통합 검증: [full-game-3](../qa/full-game-3.md), 4차 후보: [full-game-4](../qa/full-game-4.md), 터널 정책: [tunnel-active-time](../qa/tunnel-active-time.md)
+- 5~9차 후보: [full-game-5-9](../qa/full-game-5-9.md), 수락 점검표: [user-acceptance-5-9](../qa/user-acceptance-5-9.md), NPC 실제 모델: [npc-real-model](../qa/npc-real-model.md), 청사진 대조: [blueprint-v3-coverage](../qa/blueprint-v3-coverage.md)
 - 통합 검증 기록: `integration/full-game-2` 브랜치의 `docs/qa/full-game-2.md`, `blueprint-b-first-playable.md`, `blueprint-b-integration-baseline.md`
 
 ## 작업 위치
@@ -22,6 +23,7 @@
 | `mining-workshop-mgmt-docs` | `claude/management-docs` |
 | `mining-workshop-integration-3` | `integration/full-game-3` |
 | `mining-workshop-integration-4` | `integration/full-game-4` |
+| `mining-workshop-integration-5-9` | `integration/full-game-5-9` |
 
 로컬 fetch 설정이 main만 받을 수 있다. 비교 전 `git fetch origin "+refs/heads/*:refs/remotes/origin/*"`.
 
