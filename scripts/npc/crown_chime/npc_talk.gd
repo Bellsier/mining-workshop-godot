@@ -458,14 +458,14 @@ static func build_messages(profile: Dictionary, s: Dictionary, req: Dictionary) 
 	var pt := str(req.get("player_text", ""))
 	var lines := PackedStringArray()
 	var src := str(profile.get("source", ""))
-	lines.append("너는 '%s'다.%s 원작 대사·스토리 사건을 인용하지 않고 늘 새로 말한다." % [name,
+	lines.append("너는 '%s'%s.%s 원작 대사·스토리 사건을 인용하지 않고 늘 새로 말한다." % [name, _ida(name),
 		(" (%s의 캐릭터를 바탕으로 한 비공식 팬 게임. 원작 설정은 작업 가정·미확정)" % src) if src != "" else ""])
 	if str(profile.get("world", "")) != "":
 		lines.append("[지금 사는 곳(원작 아님)] " + str(profile["world"]))
 	var ident: PackedStringArray = profile.get("identity", PackedStringArray())
 	if not ident.is_empty():
 		lines.append("[원작 바탕(요약)]\n" + "\n".join(ident))
-	var st_sec := Persona.static_section(p)
+	var st_sec := mark_avoid(Persona.static_section(p), p)
 	if st_sec != "":
 		lines.append(st_sec)
 	var dom: Dictionary = InnerState.dominant(s.get("mind", {}), inner) if s.get("mind", {}).has("emo") else {"emotion": ""}
@@ -613,6 +613,28 @@ static func self_parent_re(name: String) -> String:
 		for suf in ["의", "는", "도", "가", "이", "랑", "한테도"]:
 			who += "|" + name + suf
 	return "(%s) ?(엄마|아빠|어머니|아버지|어머님|아버님|부모님|부모)" % who
+
+
+## [말투 프로필]의 '피할 것(voice.avoid)' 줄은 Persona.static_section이 표시 없이 다른 지침과 같은 모양으로 넣는다.
+## 모델이 해야 할 일로 읽지 않도록 NpcTalk 프롬프트에서만 "피할 것:"을 붙인다(persona.gd는 본 게임과 공유하므로 그대로).
+static func mark_avoid(sec: String, p: Dictionary) -> String:
+	var av := str(p.get("voice", {}).get("avoid", {}).get("text", ""))
+	if av == "" or sec == "":
+		return sec
+	var at := sec.find("- " + av)
+	if at < 0:
+		return sec
+	return sec.left(at) + "- 피할 것(이렇게 말하지 말 것): " + sec.substr(at + 2)
+
+
+## 받침이 있으면 '이다', 없으면 '다'
+static func _ida(word: String) -> String:
+	if word == "":
+		return "다"
+	var c := word.unicode_at(word.length() - 1)
+	if c < 0xAC00 or c > 0xD7A3:
+		return "다"
+	return "이다" if (c - 0xAC00) % 28 != 0 else "다"
 
 
 ## 받침에 맞는 '과/와'
