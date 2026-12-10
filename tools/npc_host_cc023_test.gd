@@ -98,7 +98,10 @@ func _scene_checks() -> void:
 	_check(_gameplay(economy.state) == before, "talking to Ui changes no game state")
 
 	# Model opt-in, never remembered in this test.
-	_check(not economy.model_enabled() and economy.model_status().contains("꺼짐"), "model: off by default (%s)" % economy.model_status())
+	# Off by default everywhere; where the model cannot be used (web, Linux CI) the status says built-in lines only.
+	var off_word := "꺼짐" if economy.model_supported() else "내장 대사만"
+	_check(not economy.model_enabled() and economy.model_status().contains(off_word), "model: off by default (%s)" % economy.model_status())
+	_check(economy.model_supported() or not economy.set_model_enabled(true, false), "model: cannot be turned on where unsupported")
 	if economy.model_supported():
 		economy.set_model_enabled(true, false)
 		_check(economy.model_enabled() and economy.model_status().contains("켜짐"), "model: on after opt-in")
