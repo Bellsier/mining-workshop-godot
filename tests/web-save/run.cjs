@@ -11,6 +11,7 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const playwright = require('playwright');
 const store = require('./store.cjs');
+const { checkReloadClock } = require('./reload-clock.cjs');
 
 const engine = process.env.SAVE_QA_BROWSER || 'chromium';
 const out = path.resolve(process.env.SAVE_QA_OUTPUT || path.join(__dirname, 'results'), engine);
@@ -180,9 +181,8 @@ async function verifyReload(page, expected) {
   };
   const reloaded = await store.read(page);
   assert.deepEqual(gameplay(reloaded), gameplay(expected));
-  // The play clock is kept and only moves forward, by about the seconds the reload took.
-  const clock = Number(reloaded.state.active_seconds || 0) - Number(expected.state.active_seconds || 0);
-  assert.ok(clock >= 0 && clock <= 60, 'active play clock kept across reload (moved ' + clock + ' s)');
+  // The play clock is kept and only moves forward, by about the seconds the reload took (reload-clock-unit.cjs).
+  checkReloadClock(expected, reloaded);
   const position = await pos(page);
   assert.ok(Math.hypot(position.x - expected.state.position.x, position.y - expected.state.position.y) < 0.01);
 }

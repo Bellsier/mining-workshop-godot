@@ -2,7 +2,7 @@ name: Godot migration QA
 
 on:
   push:
-    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021]
+    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023]
   pull_request:
     branches: [main, codex/godot-world-integration, codex/moss-marsh-stories]
 
@@ -47,6 +47,9 @@ jobs:
       - name: Install save QA dependencies
         working-directory: tests/web-save
         run: npm ci
+      - name: Reload clock tolerance still catches a clock that goes back or jumps
+        working-directory: tests/web-save
+        run: node reload-clock-unit.cjs
       - name: IndexedDB save module in ${{ matrix.browser }}
         working-directory: tests/web-save
         env:

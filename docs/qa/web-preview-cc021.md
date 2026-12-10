@@ -1,6 +1,6 @@
 # Web 미리보기 빌드 (claude/web-preview-cc021)
 
-기준은 `claude/npc-core-cc021` `117078f`(NPC 코어 CC-021 `8a579b3`)이다. 게임·NPC·경제·저장 코드는 바꾸지 않았고, 워크플로 한 개만 수정했다. 공개 배포는 하지 않는다.
+처음 기준은 `claude/npc-core-cc021` `117078f`(NPC 코어 CC-021 `8a579b3`)였다. 이후 `f196ca9`(NPC 코어 `2504979`)를 병합해 최종 빌드 `1af5efd`의 `build-info.json`은 `npc_core` `2504979`를 적는다(Actions 실행 48352499461, 아티팩트 16307009202, zip sha256 `89dda71a…44ad`). 게임·NPC·경제·저장 코드는 바꾸지 않았고, 워크플로 한 개와 저장 시험(`active_seconds` 비교)만 수정했다. 공개 배포는 하지 않는다.
 
 ## 바꾼 것
 
