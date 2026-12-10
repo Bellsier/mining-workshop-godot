@@ -48,8 +48,15 @@ func _provider_checks() -> void:
 
 	var ui_only := {"version": 1, "npcs": {"ui": provider.talk._default_npc("ui")}}
 	ui_only.npcs.ui.relationship.affinity = 7
-	provider.import_state(ui_only.duplicate(true))
-	_check(provider.export_state() == ui_only, "save: a Ui-only block round-trips unchanged")
+	var ui_report: Dictionary = provider.import_state(ui_only.duplicate(true))
+	var ui_out: Variant = provider.export_state()
+	_check(ui_report.ok and ui_out is Dictionary and ui_out.npcs.ui == ui_only.npcs.ui,
+		"save: Ui from a Ui-only block comes back unchanged")
+	for id: String in Provider.CAMEO_NPC_IDS:
+		if Provider.has_profile(id):
+			_check(ui_out.npcs.get(id) == provider.talk._default_npc(id), "save: %s starts from defaults on a Ui-only block" % id)
+		else:
+			_check(not ui_out.npcs.has(id), "save: %s is not added before it is vendored" % id)
 
 	var mixed := ui_only.duplicate(true)
 	mixed.npcs["crown"] = {"relationship": {"affinity": 3}, "note": "kept"}
@@ -57,7 +64,8 @@ func _provider_checks() -> void:
 	mixed["host_extra"] = {"a": 1}
 	var report: Dictionary = provider.import_state(mixed.duplicate(true))
 	var out: Variant = provider.export_state()
-	_check(report.ok, "save: unknown NPC entries do not mark Ui corrupt (%s)" % [report])
+	# Registered or not, Crown/Chime entries that are not valid stay as they were and Ui is not touched.
+	_check(not report.preserved.has("ui"), "save: broken Crown/Chime entries do not mark Ui corrupt (%s)" % [report])
 	_check(out is Dictionary and out.npcs.get("crown") == mixed.npcs.crown and out.npcs.get("chime") == mixed.npcs.chime
 		and out.get("host_extra") == mixed.host_extra and out.npcs.ui == mixed.npcs.ui,
 		"save: Crown/Chime entries and extra keys are kept verbatim")

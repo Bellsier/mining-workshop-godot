@@ -1,0 +1,68 @@
+{
+	"id": "chime",
+	"display_name": "차임",
+	"source": "승리의 여신: 니케",
+	"canon_cutoff": "메인 스토리 48챕터 종료 시점",
+	"read_only": true,
+	"verification_note": "이 파일은 원작 설정 전용(읽기 전용)이다. status가 'confirmed'인 항목만 확정 설정이다. 'needs_verification' 항목은 개발용 작업 가정이며, 총괄 디렉터가 원작 자료로 확인한 뒤 confirmed로 바꾸거나 수정한다. 확인되지 않은 과거사·사건·수치는 이 파일에 추가하지 않는다.",
+	"facts": [
+		{
+			"text": "크라운을 곁에서 보좌하며 깊이 충성한다.",
+			"status": "needs_verification",
+			"source_ref": ""
+		}
+	],
+	"personality": [
+		{
+			"text": "직설적이고 표현이 크지만, 돌봄·실무 능력·판단력·유머가 있다.",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: chime_00/01, last_kingdom_03, second_affection_10~13"
+		},
+		{
+			"text": "크라운을 무엇보다 아끼고 지키려 한다.",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: last_kingdom_15/16, second_affection_10~13"
+		},
+		{
+			"text": "소중한 것(보물)과 소중한 사람을 각별히 여긴다.",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: chime_02/04, golden_ship_09"
+		}
+	],
+	"speech": {
+		"first_person": {
+			"value": "상대에 따라 다름: 크라운에게는 '저', 그 밖의 상대에게는 '나'",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: chime_00/01, last_kingdom_00"
+		},
+		"style": {
+			"value": "상대별 말씨(register)가 핵심. 크라운에게는 격식 존대(~습니다요, ~입죠 등 상황에 따라). 플레이어와 일반 상대에게는 고풍스러운 하라체·평서체(~느냐, ~거라, ~니라, ~구나, ~하마)",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: chime_00/01, last_kingdom_03"
+		},
+		"address_guest": {
+			"value": "손님(게임 설정상 플레이어 호칭, 관계에 따라 자연스럽게)",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: 게임 설정 — 원작 호칭 강제 안 함"
+		},
+		"address_crown": {
+			"value": "아가씨",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: last_kingdom_00, chime_00/01"
+		}
+	},
+	"values": [
+		{
+			"text": "크라운과 왕국에 대한 헌신.",
+			"status": "needs_verification",
+			"source_ref": ""
+		}
+	],
+	"unknowns": [
+		"원작 48챕터 이후의 근황",
+		"개인적인 취미·취향",
+		"크라운을 섬기게 된 정확한 경위"
+	],
+	"evidence_policy": "status 값: confirmed(공식 자료 근거 확인, source_ref 필수) / needs_verification(작업 가정, 원작 미확인). 확인된 공식 근거가 없으면 confirmed로 바꾸지 않는다. 잠정 창작 설정은 이 파일이 아니라 data/world/localization.json에 둔다.",
+	"speech_note": "말투 수치(디렉터 집계, 강제 빈도 목표 아님): 차임 발화 884줄 중 '아가씨' 96, '제가' 11, '느냐' 41, '거라' 61, '니라' 101, '폐하' 0. 침묵·감탄 포함, 중복 미제거."
+}

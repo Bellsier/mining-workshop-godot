@@ -1,6 +1,6 @@
 class_name NpcTalk
 extends RefCounted
-## 공방 NPC 대화 진입점(계약: docs/CONTRACT_NPC_TALK.md v1). 첫 대상: 우이(npc_id="ui").
+## 공방 NPC 대화 진입점(계약: docs/CONTRACT_NPC_TALK.md v1). 대상: 우이(npc_id="ui"), 크라운("crown")·차임("chime")(CC-023).
 ## - 전역(autoload) 의존 없음: 모델 클라이언트는 NpcTalk.new(client)로 주입한다. null이면 모델 없이 내장 대사만 쓴다(Web·꺼짐).
 ## - 함께 옮길 파일: 이 파일 + persona.gd + relationship.gd + memory_store.gd + inner_state.gd (모두 정적 규칙, 전역 없음)
 ## - 비스트리밍. 수락된 요청마다 콜백은 정확히 1회(다음 프레임 이후). 거절된 호출은 그 호출에만 1회.
@@ -32,13 +32,17 @@ const RECENT_KEEP := 4
 ## 자기 부모를 지어내는 말(확인된 부모 정보가 없는 캐릭터에만 적용). '엄마'라는 단어 자체는 막지 않는다:
 ## 손님의 부모 이야기("엄마한테 전화해 봐")는 정상 대화다.
 const SELF_PARENT_RE := "(우리|내|나의|우이의|우이는|우이도|우이가|우이랑|우이한테도) ?(엄마|아빠|어머니|아버지|부모님|부모)"
+## 다른 인물과의 관계를 지어내는 말(정해진 상대(partners) 이름과 함께 나올 때만 본다, CC-023)
+const RELATION_INVENT := ["연인", "애인", "사랑하", "결혼", "약혼", "부부", "남편", "아내", "언니", "여동생", "남동생", "자매", "남매",
+	"가족", "엄마", "아빠", "부모", "어머니", "아버지"]
 ## 손님 말에 슬픔 신호가 있으면 슬픔 대응 지침(원작 결점 포함)을 넣는다
 const SAD_MARKERS := ["우울", "슬퍼", "슬프", "속상", "힘들", "외로", "눈물", "울었", "울고", "괴로", "서운"]
 ## 손님이 기억·감정을 지우거나 잊게 해 달라고 하면 거절 지침을 넣는다(원작 능력은 이야기 소재일 뿐, 약속하지 않는다)
 const ERASE_MARKERS := ["지워", "지울", "잊게", "잊고 싶", "없애 줘", "없애줘"]
 ## 손님이 이 NPC의 가족을 물을 때(확인된 가족 정보가 없는 NPC만). 모델을 부르지 않고 내장 대사로 답한다
 const FAMILY_ASK := ["네 엄마", "너 엄마", "너네 엄마", "네 아빠", "너 아빠", "너네 아빠", "네 가족", "너 가족", "너희 가족", "너네 가족",
-	"네 부모", "너 부모", "언니 있", "언니가 있", "형제", "자매"]
+	"네 부모", "너 부모", "언니 있", "언니가 있", "형제", "자매",
+	"당신 가족", "당신의 가족", "당신 부모", "님 가족", "님의 가족", "님 부모", "님의 부모"]
 ## 끝맺지 못한 대답(연결 어미·쉼표로 끝남). 앞 문장까지만 쓰거나 버린다(CC-021)
 const OPEN_ENDINGS := [",", "고", "는데", "지만", "면서", "며", "니까", "그리고", "그래서", "근데",
 	"는", "은", "를", "을", "랑", "한테", "에게", "에서"]
@@ -71,7 +75,9 @@ func _init(p_client: Object = null, p_seed: int = 0) -> void:
 # ---------------------------------------------------------------- NPC 등록
 
 ## 프로필: {"display_name", "source", "persona": {...}, "fallback": {...}, "world": String,
-##          "romance_open": bool, "unknown_relations": [이름...]}
+##          "romance_open": bool, "unknown_relations": [이름...],
+##          선택: "partners": [정해진 상대 이름...](관계 질문은 내장 'other' 대사), "unknown_key": "other"|"unknown"(미확인 인물 질문에 쓸 내장 대사 키),
+##          "no_parents": bool(가족 정보 미확인 → 가족 질문은 내장 'family' 대사), "identity", "world"}
 func add_npc(npc_id: String, profile: Dictionary) -> void:
 	npcs[npc_id] = profile
 	if not state.has(npc_id):
@@ -90,11 +96,23 @@ static func load_project_profile(npc_id: String) -> Dictionary:
 			for n in ["크라운", "차임"]:
 				if s.contains(n) and not unknown.has(n):
 					unknown.append(n)
+	# 크라운·차임(CC-023): 공방 AU 잠정 설정은 localization.json의 npc_talk 블록에서만 읽는다
+	# (character_world는 본 게임 대화 엔진도 읽으므로 건드리지 않는다).
+	var nt: Dictionary = loc.get("npc_talk", {})
+	var strangers: Array = nt.get("strangers", {}).get(npc_id, [])
+	for n in strangers:
+		if not unknown.has(str(n)):
+			unknown.append(str(n))
+	var world := str(loc.get("character_world", {}).get(npc_id, ""))
+	if world == "":
+		world = str(nt.get("world", {}).get(npc_id, ""))
 	return {"display_name": str(canon.get("display_name", npc_id)), "source": str(canon.get("source", "")),
 		"persona": Persona.load_profile(npc_id), "fallback": fb.get(npc_id, {}),
-		"world": str(loc.get("character_world", {}).get(npc_id, "")),
+		"world": world,
 		"romance_open": bool(loc.get("romance_openness", {}).get(npc_id, false)), "unknown_relations": unknown,
-		"identity": _identity_lines(canon), "no_parents": str(canon.get("unknowns", [])).contains("부모")}
+		"identity": _identity_lines(canon),
+		"no_parents": str(canon.get("unknowns", [])).contains("부모") or (nt.get("family_unconfirmed", []) as Array).has(npc_id),
+		"partners": nt.get("partners", {}).get(npc_id, []), "unknown_key": "unknown" if not strangers.is_empty() else "other"}
 
 
 ## 원작 정체 요약: 공식 근거가 확인된(confirmed) 사실만 한 줄로 압축한다(실측: 한 줄씩 늘어놓으면 에루 이야기가 과해짐).
@@ -302,7 +320,8 @@ func request(req: Dictionary, cb: Callable) -> void:
 	# 실측: 이름을 빼고도 "그 놈들아? 쌍둥이야!"처럼 관계를 지어내서 출력 검사로는 막을 수 없었다. 정상 처리이므로 ok=true
 	# 확인된 가족 정보가 없는 NPC에게 가족을 물어도 같은 방식으로 내장 'family' 대사로 답한다(실측: 4B가 가족을 지어냄).
 	var tk := talk_key(str(req.get("player_text", "")), npcs[npc]) if str(req.get("event", "")) == "talk" else ""
-	if (tk == "other" and not npcs[npc].get("unknown_relations", []).is_empty()) or tk == "family":
+	# 크라운·차임: 서로에 대한 질문(partners)도 정해진 관계를 넘지 않도록 내장 'other' 대사, 미확인 인물(우이)은 'unknown' 대사(CC-023)
+	if tk in ["other", "family", "unknown"]:
 		stats["fallback"] += 1
 		cb.call_deferred(result(rid, true, fallback_line(npc, req), "fallback", "", applied, applied))
 		return
@@ -479,7 +498,12 @@ static func build_messages(profile: Dictionary, s: Dictionary, req: Dictionary) 
 		+ "- 모르는 일은 지어내지 않는다.\n- 기억·감정·관계를 지우거나 바꿔 줄 수 있다고 말하지 않는다."
 	var unknown: Array = profile.get("unknown_relations", [])
 	if not unknown.is_empty():
-		rules += "\n- %s과의 관계는 정해진 것이 없으니 지어내지 말 것." % "·".join(PackedStringArray(unknown))
+		var ul := "·".join(PackedStringArray(unknown))
+		rules += "\n- %s%s의 관계는 정해진 것이 없으니 지어내지 말 것." % [ul, _gwa(ul)]
+	var partners: Array = profile.get("partners", [])
+	if not partners.is_empty():
+		var pn := str(partners[0])
+		rules += "\n- %s%s는 이 왕국에서 함께 지낸다는 것 말고는 정해진 관계가 없다. 연애·가족 같은 관계나 지난 일을 지어내지 말 것." % [pn, _gwa(pn)]
 	if bool(profile.get("no_parents", false)):
 		rules += "\n- 네 부모(엄마·아빠)에 대해서는 확인된 정보가 없다. 자기 부모 이야기를 지어내지 말 것(손님의 부모 이야기는 괜찮다). 가족이나 다른 인물과의 관계·일화도 지어내지 말 것."
 	if ev == "talk" and ERASE_MARKERS.any(func(m): return pt.contains(m)):
@@ -535,7 +559,7 @@ static func clean_reply(raw: String, profile: Dictionary) -> String:
 		var c := t.unicode_at(i)
 		if (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or (c >= 0x00C0 and c <= 0x024F):
 			return ""
-	for n in profile.get("unknown_relations", []) + ["손님:"]:
+	for n in profile.get("unknown_relations", []) + profile.get("partners", []) + ["손님:"]:
 		var mark := str(n) + ":" if not str(n).ends_with(":") else str(n)
 		var i := t.find(mark)
 		if i == 0:
@@ -558,10 +582,13 @@ static func clean_reply(raw: String, profile: Dictionary) -> String:
 	for w in SAFETY_BLOCK:
 		if t.contains(w):
 			return ""
+	for n in profile.get("partners", []):
+		if t.contains(str(n)) and RELATION_INVENT.any(func(w): return t.contains(w)):
+			return ""  # 정해진 상대와의 연애·가족 관계를 지어냄(CC-023) → 내장 대사
 	if bool(profile.get("no_parents", false)):
 		# 확인된 부모 정보가 없으니 자기 부모가 있다고 지어낸 말(실측 4B: '엄마')만 거른다. "엄마는 잘 모르겠어"처럼 없다·모른다는 말과 손님 쪽 부모 이야기는 둔다.
 		# 일치를 모두 본다: 앞 구절이 '모른다'여도 뒤 구절에서 지어내면 거른다.
-		for m in RegEx.create_from_string(SELF_PARENT_RE).search_all(t):
+		for m in RegEx.create_from_string(self_parent_re(name)).search_all(t):
 			if not ["없", "몰", "모르"].any(func(w): return t.substr(m.get_end(), 8).contains(w)):
 				return ""
 	for e in profile.get("persona", {}).get("examples", []):
@@ -576,6 +603,26 @@ static func clean_reply(raw: String, profile: Dictionary) -> String:
 	if register_drift(t, expect):
 		return ""
 	return t
+
+
+## 자기 부모를 지어내는 말의 정규식. 우이는 기존 SELF_PARENT_RE와 같은 대상에 '우이이'만 더해지고,
+## '저의·제·저희'(존댓말 1인칭, 크라운)는 앞에 한글이 붙지 않을 때만 본다("언제 엄마" 오탐 방지).
+static func self_parent_re(name: String) -> String:
+	var who := "(?<![가-힣])(?:저의|제|저희)|우리|내|나의"
+	if name != "":
+		for suf in ["의", "는", "도", "가", "이", "랑", "한테도"]:
+			who += "|" + name + suf
+	return "(%s) ?(엄마|아빠|어머니|아버지|어머님|아버님|부모님|부모)" % who
+
+
+## 받침에 맞는 '과/와'
+static func _gwa(word: String) -> String:
+	if word == "":
+		return "과"
+	var c := word.unicode_at(word.length() - 1)
+	if c < 0xAC00 or c > 0xD7A3:
+		return "과"
+	return "과" if (c - 0xAC00) % 28 != 0 else "와"
 
 
 ## 말씨가 기대와 반대쪽으로 기운 대답(CC-021 후속). Persona.register_mismatch는 반대 말씨만 있을 때 거르고,
@@ -695,6 +742,9 @@ const SELF_WORDS := ["너는", "넌 누구", "너 누구", "너에 대해", "네
 
 static func talk_key(text: String, profile: Dictionary) -> String:
 	for n in profile.get("unknown_relations", []):
+		if text.contains(str(n)):
+			return str(profile.get("unknown_key", "other"))
+	for n in profile.get("partners", []):
 		if text.contains(str(n)):
 			return "other"
 	var name0 := str(profile.get("display_name", ""))

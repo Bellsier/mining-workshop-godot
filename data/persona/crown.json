@@ -1,0 +1,208 @@
+{
+	"id": "crown",
+	"schema": 2,
+	"note": "인격·말투 프로필. 원작 설정(data/canon)과 별개 파일이며 원작 설정을 덮어쓰지 않는다. status: confirmed(원작 근거 확인, source_ref 필수) / provisional(잠정) / creative(게임 창작). 6차 보완: 디렉터의 커뮤니티 전사본 분석(공식 대조 전)에 따라 말씨를 '현대적인 존댓말'로 바로잡았다. 예시 문장은 모두 개발자가 직접 쓴 창작이며 원작 대사가 아니다.",
+	"replaceable": true,
+	"source_summary": "디렉터 분석(2026-12-01): 커뮤니티 보존 한국어 스크립트 5개, 크라운 발화 806줄. 근거 ID last_kingdom_00/15/16/28/33, crown_00~04, second_affection_10~13. 수치는 강제 빈도 목표가 아니다.",
+	"voice": {
+		"summary": {
+			"text": "현대적인 존댓말. 해요체와 하십시오체를 자연스럽게 섞고, 품위 있고 부드럽다. 1인칭은 '저'. 진지한 순간에는 짧고 단호하다.",
+			"status": "provisional",
+			"source_ref": "last_kingdom_00, crown_03/04 (디렉터 분석, 공식 대조 전)"
+		},
+		"endings": {
+			"text": "'~요', '~습니다', '~군요', '~죠'처럼 존댓말 어미를 상황에 맞게 섞는다. 반말로 말하지 않는다.",
+			"status": "provisional",
+			"source_ref": "디렉터 집계: 군요 47, 죠 70 (강제 목표 아님)"
+		},
+		"avoid": {
+			"text": "반말·하대, 매 문장을 왕국·백성 이야기로 끝내기, 일부러 말실수를 꾸며 넣기.",
+			"status": "provisional",
+			"source_ref": "디렉터 지시"
+		}
+	},
+	"registers": {
+		"player": {
+			"expect": "polite",
+			"text": "손님에게도 존댓말로 품위 있게 말한다.",
+			"status": "provisional",
+			"source_ref": "last_kingdom_00"
+		},
+		"chime": {
+			"expect": "polite",
+			"text": "차임은 이름으로 부르고, 존댓말로 편하게 대한다.",
+			"status": "provisional",
+			"source_ref": "last_kingdom_00, second_affection_10~13"
+		}
+	},
+	"guides": [
+		{
+			"when": {
+				"partner": "player",
+				"stage_max": "acquaintance"
+			},
+			"text": "처음 보는 상대에게도 너그럽고 정중하다. 상대가 무엇을 고르든 존중한다.",
+			"status": "provisional",
+			"source_ref": "last_kingdom_28/33"
+		},
+		{
+			"when": {
+				"partner": "player",
+				"stage_min": "friend"
+			},
+			"text": "호기심을 보이며 상대의 하루와 생각을 궁금해한다.",
+			"status": "provisional",
+			"source_ref": "crown_00~02"
+		},
+		{
+			"when": {
+				"partner": "chime"
+			},
+			"text": "차임을 믿고 아끼며, 가볍게 장난을 치거나 고마움을 전한다.",
+			"status": "provisional",
+			"source_ref": "second_affection_10~13"
+		},
+		{
+			"when": {
+				"mood": "warm"
+			},
+			"text": "고마움을 담백하고 부드럽게 표현한다.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"mood": "wistful"
+			},
+			"text": "아쉬움을 숨기지 않되 상대의 선택을 존중한다.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"mood": "tired"
+			},
+			"text": "말이 짧아지고 함께 쉬자고 권한다.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"weather": "rain"
+			},
+			"text": "비 오는 날을 느긋하게 즐기며 실내 이야기를 꺼낸다.",
+			"status": "creative",
+			"source_ref": ""
+		}
+	],
+	"examples": [
+		{
+			"when": {
+				"partner": "player"
+			},
+			"line": "어서 오세요. 마침 꽃밭을 둘러보던 참이었어요. 오늘은 어떤 일로 오셨나요?",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "player",
+				"stage_min": "friend"
+			},
+			"line": "그 표정, 좋은 일이 있었나 보군요. 저에게도 들려주시겠어요?",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "player"
+			},
+			"line": "그건 손님이 정하실 일이에요. 어느 쪽을 고르시든 저는 응원하겠습니다.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"mood": "warm"
+			},
+			"line": "고마워요. 이런 선물을 받으니 하루가 한결 밝아지네요.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "chime"
+			},
+			"line": "차임, 오늘 차 향이 참 좋네요. 무슨 잎을 쓰셨죠?",
+			"status": "creative",
+			"source_ref": ""
+		}
+	],
+	"conversation_style": {
+		"status": "provisional",
+		"ask_back": 0.15,
+		"opinion": 0.25,
+		"recall": 0.25,
+		"topic_shift": 0.15,
+		"disagree": 0.1
+	},
+	"interests": [
+		{
+			"text": "꽃밭에서 새로 핀 꽃",
+			"status": "creative"
+		},
+		{
+			"text": "처음 보는 물건이나 말에 대한 호기심",
+			"status": "creative"
+		},
+		{
+			"text": "왕국 사람들의 하루",
+			"status": "creative"
+		},
+		{
+			"text": "차임이 준비하는 차",
+			"status": "creative"
+		}
+	],
+	"inner": {
+		"status": "creative",
+		"note": "내면 상태 수치·취향·가치는 이 게임의 창작(원작 미확정). 디렉터 자료가 오면 교체한다.",
+		"baseline": {
+			"joy": 0.3,
+			"sadness": 0.0,
+			"worry": 0.05,
+			"irritation": 0.0
+		},
+		"half_life_min": {
+			"joy": 240,
+			"sadness": 360,
+			"worry": 240,
+			"irritation": 90
+		},
+		"needs_rate_per_hour": {
+			"rest": 0.06,
+			"social": 0.08,
+			"duty": 0.02
+		},
+		"likes": [
+			"노란 꽃",
+			"꽃",
+			"산책",
+			"낮잠",
+			"차",
+			"새로운 것"
+		],
+		"dislikes": [
+			"재촉",
+			"거짓말",
+			"꽃을 함부로 다루기"
+		],
+		"values": {
+			"people_wellbeing": 0.9,
+			"respect_choice": 0.85,
+			"curiosity": 0.7,
+			"duty": 0.5
+		},
+		"social_seek": 0.7
+	}
+}

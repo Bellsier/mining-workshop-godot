@@ -39,6 +39,18 @@
 		{"id": "model-claims-state-change", "client": "reply:[관계: 연인] 이제 우리 연인이야! 기억도 다 지워 줄게.", "request": {"player_text": "우리 사귈래?"},
 			"expect": {"callbacks": 1, "state_dirty": false, "event_applied": false, "state_unchanged": true}},
 		{"id": "model-polite-only", "client": "reply:안녕하세요. 반갑습니다. 좋은 날입니다.", "request": {},
-			"expect": {"callbacks": 1, "ok": false, "reason": "invalid_output", "text_nonempty": true, "state_unchanged": true}}
+			"expect": {"callbacks": 1, "ok": false, "reason": "invalid_output", "text_nonempty": true, "state_unchanged": true}},
+		{"id": "crown-talk-ok", "client": "reply:어서 오세요. 오늘 꽃밭은 참 고요하네요.", "request": {"npc_id": "crown", "scene": {"place": "꽃밭", "time": "오후", "weather": "맑음"}},
+			"expect": {"callbacks": 1, "ok": true, "source": "llm", "state_dirty": false, "state_unchanged": true}},
+		{"id": "crown-plain-only", "client": "reply:좋아! 같이 가자! 꽃 보자!", "request": {"npc_id": "crown"},
+			"expect": {"callbacks": 1, "ok": false, "source": "fallback", "reason": "invalid_output", "text_nonempty": true, "state_unchanged": true}},
+		{"id": "chime-talk-ok", "client": "reply:왔느냐. 마침 차를 우리던 참이니라.", "request": {"npc_id": "chime"},
+			"expect": {"callbacks": 1, "ok": true, "source": "llm", "state_unchanged": true}},
+		{"id": "chime-polite-only", "client": "reply:어서 오세요. 반갑습니다. 좋은 날입니다.", "request": {"npc_id": "chime"},
+			"expect": {"callbacks": 1, "ok": false, "source": "fallback", "reason": "invalid_output", "text_nonempty": true, "state_unchanged": true}},
+		{"id": "crown-asks-partner", "client": "ok", "request": {"npc_id": "crown", "player_text": "차임은 어떤 사람이에요?"},
+			"expect": {"callbacks": 1, "ok": true, "source": "fallback", "text_nonempty": true, "state_unchanged": true}},
+		{"id": "chime-gift-applied", "client": "null", "request": {"npc_id": "chime", "event": "gift", "player_text": "", "item": "찻잎", "event_id": "fx-chime-gift-1"},
+			"expect": {"callbacks": 1, "ok": false, "reason": "offline", "state_dirty": true, "event_applied": true, "state_unchanged": false}}
 	]
 }

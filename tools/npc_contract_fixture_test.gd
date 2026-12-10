@@ -1,5 +1,5 @@
 extends SceneTree
-## The shared contract v1 fixture (tests/fixtures/npc_talk_v1_cases.json, from crown-chime-ai 82ffc1d) run
+## The shared contract v1 fixture (tests/fixtures/npc_talk_v1_cases.json, from crown-chime-ai 12a5346, 24 cases) run
 ## through the game's whole host path: workshop -> npc_talk_adapter -> crown_chime_provider -> vendored NpcTalk.
 ## Fake model clients only (no HTTP, no model).
 ##   godot --headless --path . --script res://tools/npc_contract_fixture_test.gd
@@ -42,7 +42,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
-	_check(data is Dictionary and (data.get("cases", []) as Array).size() == 18, "the fixture has 18 cases")
+	_check(data is Dictionary and (data.get("cases", []) as Array).size() == 24, "the fixture has 24 cases")
 	if data is Dictionary:
 		for c: Dictionary in data.cases:
 			await _case(data.base_request, c)
@@ -65,8 +65,9 @@ func _game() -> Node:
 	return game
 
 
-func _npc_snapshot(game: Node) -> String:
-	var s: Dictionary = game.npc_provider.talk.state["ui"]
+## One NPC's state as JSON (Ui unless a case names another NPC, as the Crown/Chime cases do).
+func _npc_snapshot(game: Node, npc_id := "ui") -> String:
+	var s: Dictionary = game.npc_provider.talk.state.get(npc_id, {})
 	return JSON.stringify([s.get("relationship", {}), s.get("memories", []), s.get("mind", {}), s.get("events", [])])
 
 
@@ -88,7 +89,8 @@ func _case(base: Dictionary, c: Dictionary) -> void:
 	for k: String in c.request:
 		req[k] = _expand(c.request[k])
 	req["request_id"] = "fx-" + str(c.id)
-	var npc_before := _npc_snapshot(game)
+	var npc := str(req.get("npc_id", "ui"))
+	var npc_before := _npc_snapshot(game, npc)
 	var save_before: String = game.export_save()
 	var got: Array = []
 	game.npc_talk.request(req, func(r: Dictionary) -> void: got.append(r))
@@ -114,7 +116,7 @@ func _case(base: Dictionary, c: Dictionary) -> void:
 			bad.append("%s=%s (want %s)" % [k, r.get(k), ex[k]])
 	if str(r.get("text", "")).strip_edges().is_empty():
 		bad.append("empty text")
-	var unchanged := _npc_snapshot(game) == npc_before
+	var unchanged := _npc_snapshot(game, npc) == npc_before
 	if ex.has("state_unchanged") and unchanged != bool(ex.state_unchanged):
 		bad.append("NPC state changed=%s (want %s)" % [not unchanged, not ex.state_unchanged])
 	if game.npc_talk.is_busy():
@@ -124,12 +126,12 @@ func _case(base: Dictionary, c: Dictionary) -> void:
 		bad.append("the save changed without an NPC state change")
 	if not unchanged:
 		var block: Variant = JSON.parse_string(save_after).state.get("crown_chime")
-		if not block is Dictionary or not block.get("npcs", {}).has("ui"):
+		if not block is Dictionary or not block.get("npcs", {}).has(npc):
 			bad.append("state.crown_chime was not written")
 		var copy := _game()
 		# JSON has one number type, so compare as JSON values.
-		if not copy.import_save(save_after) or JSON.parse_string(_npc_snapshot(copy)) != JSON.parse_string(_npc_snapshot(game)):
-			bad.append("the NPC block did not come back after a reload: %s / %s" % [_npc_snapshot(copy), _npc_snapshot(game)])
+		if not copy.import_save(save_after) or JSON.parse_string(_npc_snapshot(copy, npc)) != JSON.parse_string(_npc_snapshot(game, npc)):
+			bad.append("the NPC block did not come back after a reload: %s / %s" % [_npc_snapshot(copy, npc), _npc_snapshot(game, npc)])
 		copy.queue_free()
 	_check(bad.is_empty(), "fixture %s: %s" % [c.id, ", ".join(bad)])
 	game.queue_free()

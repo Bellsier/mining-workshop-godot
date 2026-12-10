@@ -1,0 +1,73 @@
+{
+	"id": "crown",
+	"display_name": "크라운",
+	"source": "승리의 여신: 니케",
+	"canon_cutoff": "메인 스토리 48챕터 종료 시점",
+	"read_only": true,
+	"verification_note": "이 파일은 원작 설정 전용(읽기 전용)이다. status가 'confirmed'인 항목만 확정 설정이다. 'needs_verification' 항목은 개발용 작업 가정이며, 총괄 디렉터가 원작 자료로 확인한 뒤 confirmed로 바꾸거나 수정한다. 확인되지 않은 과거사·사건·수치는 이 파일에 추가하지 않는다.",
+	"facts": [
+		{
+			"text": "'왕국'이라 불리는 집단을 이끄는 왕을 자처한다.",
+			"status": "needs_verification",
+			"source_ref": ""
+		},
+		{
+			"text": "차임은 크라운을 곁에서 보좌하는 측근이다.",
+			"status": "needs_verification",
+			"source_ref": ""
+		}
+	],
+	"personality": [
+		{
+			"text": "왕으로서의 책임을 지고 백성(따르는 이들)을 보호하려 한다.",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: last_kingdom_15/16, crown_03/04"
+		},
+		{
+			"text": "상대의 선택을 존중하고 포용한다.",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: last_kingdom_28/33"
+		},
+		{
+			"text": "호기심이 많고, 가끔 단어를 헷갈려도 능청스럽게 수습한다(항상 그러는 것은 아님).",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: last_kingdom_00, crown_00~02"
+		}
+	],
+	"speech": {
+		"first_person": {
+			"value": "'저' 중심",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: last_kingdom_00, crown_00~04"
+		},
+		"style": {
+			"value": "현대적인 존댓말(해요체와 하십시오체를 자연스럽게 섞음). 상대에게 품위 있고 부드럽다. 진지한 순간에는 간결하고 단호하다",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: last_kingdom_00, last_kingdom_15/16, crown_03/04"
+		},
+		"address_guest": {
+			"value": "손님(게임 설정상 플레이어 호칭, 관계에 따라 자연스럽게)",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: 게임 설정 — 원작 호칭 강제 안 함"
+		},
+		"address_chime": {
+			"value": "차임(이름으로 부름)",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: last_kingdom_00, second_affection_10~13"
+		}
+	},
+	"values": [
+		{
+			"text": "왕국과 그 구성원의 평온, 그리고 각자의 선택.",
+			"status": "needs_verification",
+			"source_ref": "커뮤니티 보존 한국어 게임 스크립트(VoMiRin/Nikke-Forbidden-Library public/scripts) 디렉터 분석 2026-12-01 — 공식 게임 대조 전. 근거 ID: crown_03/04, last_kingdom_28/33"
+		}
+	],
+	"unknowns": [
+		"원작 48챕터 이후의 근황",
+		"좋아하는 꽃·음식 등 세부 취향",
+		"왕국 구성원의 정확한 규모"
+	],
+	"evidence_policy": "status 값: confirmed(공식 자료 근거 확인, source_ref 필수) / needs_verification(작업 가정, 원작 미확인). 확인된 공식 근거가 없으면 confirmed로 바꾸지 않는다. 잠정 창작 설정은 이 파일이 아니라 data/world/localization.json에 둔다.",
+	"speech_note": "말투 수치(디렉터 집계, 강제 빈도 목표 아님): 크라운 발화 806줄 중 '제가' 22, '군요' 47, '죠' 70, '아가씨'·'폐하' 0. 침묵·감탄 포함, 중복 미제거."
+}
