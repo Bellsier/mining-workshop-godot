@@ -11,6 +11,10 @@ extends RefCounted
 ## No game state is reachable from here: replies are words only.
 
 const NPC_IDS := ["ui"]
+## Crown and Chime (CC-023, cameo scope): registered only once their profile data is vendored
+## (data/canon/<id>.json). Until then a request for them is refused as bad_request like any unknown NPC,
+## and an existing save block keeps their entries verbatim (NpcTalk passes unknown NPCs through).
+const CAMEO_NPC_IDS := ["crown", "chime"]
 ## NPCs whose lines the host writes itself: answered as offline so the adapter uses the host's lines.
 const HOST_NPC_IDS := ["frontier_guide"]
 
@@ -22,6 +26,14 @@ func _init(llm_client: Object = null) -> void:
 	talk = NpcTalk.new(llm_client)
 	for id: String in NPC_IDS:
 		talk.add_npc(id, NpcTalk.load_project_profile(id))
+	for id: String in CAMEO_NPC_IDS:
+		if has_profile(id):
+			talk.add_npc(id, NpcTalk.load_project_profile(id))
+
+
+## Profile data for an NPC is present in this build (canon and persona files).
+static func has_profile(npc_id: String) -> bool:
+	return FileAccess.file_exists("res://data/canon/%s.json" % npc_id) and FileAccess.file_exists("res://data/persona/%s.json" % npc_id)
 
 
 func handles(npc_id: String) -> bool:

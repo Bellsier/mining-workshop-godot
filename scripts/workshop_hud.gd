@@ -1680,6 +1680,30 @@ func _render_save() -> void:
 	if _workshop.has_method("import_save_bytes"):
 		_render_original_controls()
 	_render_save_status()
+	_render_model_setting()
+
+## Ui's local model: off unless the player turns it on (Windows desktop only). The web shows only the note.
+func _render_model_setting() -> void:
+	if not _workshop.has_method("model_status"):
+		return
+	if bool(_workshop.call("model_supported")):
+		var on: bool = _workshop.call("model_enabled")
+		_model_toggle = _button("로컬 모델 끄기" if on else "로컬 모델 켜기 (실험)", _toggle_model)
+		_rows.add_child(_tagged(_model_toggle, "npc_model_toggle"))
+	var note := _label(str(_workshop.call("model_status")), 10)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rows.add_child(_tagged(note, "npc_model_status"))
+
+var _model_toggle: Button
+
+func _toggle_model() -> void:
+	var on := not bool(_workshop.call("model_enabled"))
+	_workshop.call("set_model_enabled", on)
+	if is_instance_valid(_model_toggle):
+		_model_toggle.text = "로컬 모델 끄기" if on else "로컬 모델 켜기 (실험)"
+	for child in _rows.get_children():
+		if child.get_meta("row_id", "") == "npc_model_status":
+			child.text = str(_workshop.call("model_status"))
 
 ## Gives a control an id, so it is found again after a redraw (focus) and by browser QA.
 func _tagged(control: Control, id: String) -> Control:
