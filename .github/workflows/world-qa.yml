@@ -2,7 +2,7 @@ name: World migration QA
 
 on:
   push:
-    branches: [main, 'claude/**', 'codex/godot-world-integration', 'codex/all-region-expeditions']
+    branches: [main, 'claude/**', 'integration/**', 'codex/godot-world-integration', 'codex/all-region-expeditions']
   pull_request:
     branches: [main]
     paths:
