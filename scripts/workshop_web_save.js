@@ -8,12 +8,20 @@
  *                                   They are read for migration and never written or deleted.
  * Every write is a compare-and-swap on "slot:main" inside one readwrite transaction, so a write from a
  * stale tab, an interrupted write or a failed write leaves the previous record exactly as it was.
+ *
+ * Opened with "?world=1024" the page uses the development 1024 world instead: every key above becomes
+ * "slot:preview-1024..." (its own lock too), and legacy "/userfs/..." saves are never read for it.
+ * Nothing switches a page between the two; only the address chooses.
  */
 (globalThis.miningWorkshopSave = (() => {
   "use strict";
   const database = "mining-workshop-godot";
   const store = "saves";
-  const slot = "slot:main";
+  const preview1024 = (() => {
+    try { return new URLSearchParams(globalThis.location?.search ?? "").get("world") === "1024"; }
+    catch { return false; }
+  })();
+  const slot = preview1024 ? "slot:preview-1024" : "slot:main";
   const lockName = "mining-workshop-godot:" + slot;
   // timeoutMs may be lowered by tests; the game uses the default.
   const state = { legacyKeys: [], lockHeld: false, lastDurability: null, hideHooks: false, timeoutMs: 10000 };
@@ -106,6 +114,11 @@
      *   missing  nothing to load
      *   error    detail = timeout | blocked | <DOMException name>    the save was NOT read: never treat as empty
      */
+    /* The record key this page uses ("slot:main" or "slot:preview-1024"). */
+    slotName() {
+      return slot;
+    },
+
     load(legacyKeysJson, callback) {
       const preferred = parseList(legacyKeysJson);
       state.legacyKeys = preferred;
@@ -120,7 +133,8 @@
         const keys = records.getAllKeys();
         const legacy = {};
         keys.onsuccess = () => {
-          const pathKeys = keys.result.filter(k => typeof k === "string" && k.startsWith("/"));
+          // The development world starts fresh: an old build's save belongs to the main slot only.
+          const pathKeys = preview1024 ? [] : keys.result.filter(k => typeof k === "string" && k.startsWith("/"));
           // The current folder key first. Any other single folder key (an earlier project name) next.
           const others = pathKeys.filter(k => !preferred.includes(k));
           const candidates = preferred.filter(k => pathKeys.includes(k));

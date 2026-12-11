@@ -2,7 +2,7 @@ name: Godot migration QA
 
 on:
   push:
-    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, 'integration/**']
+    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/world-1024-select, 'integration/**']
   pull_request:
     branches: [main, codex/godot-world-integration, codex/moss-marsh-stories]
 
@@ -50,6 +50,9 @@ jobs:
       - name: Reload clock tolerance still catches a clock that goes back or jumps
         working-directory: tests/web-save
         run: node reload-clock-unit.cjs
+      - name: Only "?world=1024" opens the development world's own web save slot
+        working-directory: tests/web-save
+        run: node slot-choice-unit.cjs
       - name: IndexedDB save module in ${{ matrix.browser }}
         working-directory: tests/web-save
         env:
