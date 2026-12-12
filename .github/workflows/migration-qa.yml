@@ -74,6 +74,19 @@ jobs:
           else
             node run.cjs
           fi
+      - name: World switch in ${{ matrix.browser }} (one click each way, failed and quota saves stay put)
+        if: ${{ !cancelled() }}
+        working-directory: tests/web-save
+        env:
+          SAVE_QA_BROWSER: ${{ matrix.browser }}
+          SAVE_QA_WEB: ${{ runner.temp }}/save-qa-web
+          SAVE_QA_OUTPUT: ${{ runner.temp }}/save-qa-results
+        run: |
+          if [ "$SAVE_QA_BROWSER" = firefox ]; then
+            SAVE_QA_HEADED=1 xvfb-run -a -s "-screen 0 1280x800x24" node world-switch.cjs
+          else
+            node world-switch.cjs
+          fi
       - name: Repeat WebKit start and reload
         if: ${{ !cancelled() && matrix.browser == 'webkit' }}
         working-directory: tests/web-save
