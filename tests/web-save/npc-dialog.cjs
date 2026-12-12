@@ -29,6 +29,10 @@ const centre = async (page, rect) => {
 // build reads typed Korean only from its hidden input-method field (div.ime), which has the focus while the
 // text box is being edited; the check that it has the focus is part of the test.
 async function typeKorean(page, text) {
+  // The game opens the field on its next frame after the click, which is slow on a software-rendered page.
+  await page.waitForFunction(() => document.activeElement?.classList.contains('ime'), undefined, { timeout: 8000 })
+    .catch(async () => { throw new Error('the input-method field never took the focus; focused: ' +
+      await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120)) + ' ' + JSON.stringify(await dialog(page))); });
   const focused = await page.evaluate(text => {
     const ime = document.activeElement;
     if (!ime || !ime.classList.contains('ime')) return false;
