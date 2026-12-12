@@ -73,6 +73,8 @@ func _ready() -> void:
 	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	entry.add_theme_font_override("font", FONT)
 	entry.add_theme_font_size_override("font_size", 10)
+	# Enter sends but keeps the box in editing mode, so the input method (Korean) stays on for the next line.
+	entry.keep_editing_on_text_submit = true
 	entry.text_submitted.connect(func(_t: String) -> void: send_text())
 	entry.gui_input.connect(_on_entry_input)
 	row.add_child(entry)
@@ -198,6 +200,23 @@ func _focus_input() -> void:
 	# A touch screen would pop its keyboard up on focus; there the player taps the box when they want it.
 	if not DisplayServer.is_touchscreen_available() and is_inside_tree():
 		entry.grab_focus()
+		entry.edit()
+
+
+## A press anywhere but the text box, or the window losing focus, takes the focus off the box. On the web the
+## browser's hidden input-method field closes then, and a box that still showed a caret would ignore Korean
+## until clicked; without focus the player clicks it again, which turns the input method back on.
+func _input(event: InputEvent) -> void:
+	if not visible or not entry.has_focus():
+		return
+	var pressed: bool = (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)
+	if pressed and not entry.get_global_rect().has_point(event.position):
+		entry.release_focus()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and is_instance_valid(entry) and entry.has_focus():
+		entry.release_focus()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
