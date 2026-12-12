@@ -27,7 +27,13 @@ static func _h(a: int, b: int, salt: int) -> int:
 	h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
 	return h ^ (h >> 16)
 
-static func make_tileset(tints: Array[Color] = []) -> TileSet:
+## Art replacement slots (docs/art/art-slots.md): ground.png replaces the painted base looks, and
+## ground__<zone>.png replaces one region's tinted looks (no tint on top). Each is 64 x 96: 4 looks across,
+## one row per tile type (WorldTerrain.Tile order). Collision stays in code (columns 4-7), whatever the picture.
+static var art_dir := "res://art/tiles/"
+
+## zones[i] names the region tints[i] is for (the 1024 world's frontier zones).
+static func make_tileset(tints: Array[Color] = [], zones: Array[String] = []) -> TileSet:
 	var types := BASE.keys()
 	var img := Image.create_empty(TILE * VARIANTS * 2, TILE * types.size() * (1 + tints.size()), false, Image.FORMAT_RGBA8)
 	for t: int in types:
@@ -35,8 +41,11 @@ static func make_tileset(tints: Array[Color] = []) -> TileSet:
 			for copy in 2:
 				_paint(img, (copy * VARIANTS + v) * TILE, t * TILE, t, v)
 	var source := Rect2i(0, 0, img.get_width(), TILE * types.size())
+	_put_art(img, "ground", 0)
 	for index in tints.size():
 		var row := (index + 1) * source.size.y
+		if index < zones.size() and _put_art(img, "ground__" + zones[index], row):
+			continue
 		for y in source.size.y:
 			for x in source.size.x:
 				var pixel := img.get_pixel(x, y)
@@ -60,6 +69,33 @@ static func make_tileset(tints: Array[Color] = []) -> TileSet:
 				data.add_collision_polygon(0)
 				data.set_collision_polygon_points(0, 0, square)
 	return ts
+
+## Copies a ground picture into both halves (plain and solid) of one block of rows. A missing picture or one of
+## the wrong size is left out (the painted looks stay), so a bad file never breaks the map.
+static func _put_art(img: Image, name: String, row: int) -> bool:
+	var picture := ground_art(name)
+	if picture == null:
+		return false
+	for copy in 2:
+		img.blit_rect(picture, Rect2i(Vector2i.ZERO, picture.get_size()), Vector2i(copy * VARIANTS * TILE, row))
+	return true
+
+
+static func ground_art(name: String) -> Image:
+	var path := art_dir.path_join(name + ".png")
+	var image: Image = null
+	if ResourceLoader.exists(path):
+		var texture := load(path) as Texture2D
+		image = texture.get_image() if texture != null else null
+	elif FileAccess.file_exists(path):
+		image = Image.load_from_file(path)
+	if image == null or image.is_empty() or image.get_size() != Vector2i(TILE * VARIANTS, TILE * BASE.size()):
+		return null
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
 
 static func _paint(img: Image, ox: int, oy: int, t: int, v: int) -> void:
 	var base: Color = BASE[t][v]

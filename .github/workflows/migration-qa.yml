@@ -2,7 +2,7 @@ name: Godot migration QA
 
 on:
   push:
-    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, 'integration/**']
+    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/art-replacement-slots, 'integration/**']
   pull_request:
     branches: [main, codex/godot-world-integration, codex/moss-marsh-stories]
 
