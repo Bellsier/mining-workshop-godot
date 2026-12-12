@@ -24,6 +24,18 @@ const centre = async (page, rect) => {
   return { x: x + w / 2, y: y + h / 2 };
 };
 
+// Commits Korean the way a real input method does: a composition, then its commit (Chromium DevTools protocol).
+// Godot's web build reads typed Korean from composition events, so plain inserted text would not reach it.
+async function typeKorean(page, text) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+    await cdp.send('Input.insertText', { text });
+  } finally {
+    await cdp.detach();
+  }
+}
+
 async function untilDialog(page, test, message, timeout = 15000) {
   const deadline = Date.now() + timeout;
   let last;
@@ -109,11 +121,17 @@ async function verify(browser, origin, touch) {
     assert.ok(Math.hypot(after.x - before.x, after.y - before.y) < 0.5, tag + ': the player does not move while talking');
     d = await dialog(page);
     assert.ok(d.open, tag + ': a click beside the window keeps it open');
+    if (!touch) {
+      // The keys above went to the text box (it keeps the focus), not to walking: clear what they typed.
+      await page.keyboard.press('End');
+      for (let i = 0; i < 6; i++) await page.keyboard.press('Backspace');
+      d = await untilDialog(page, s => s.entry_length === 0, 'the text box can be cleared');
+    }
 
     if (!touch) {
       // Type Korean the way an input method commits it, then Enter.
       await page.mouse.click(...Object.values(await centre(page, d.rects.entry)));
-      await page.keyboard.insertText('물가는 어때요');
+      await typeKorean(page, '물가는 어때요');
       await untilDialog(page, s => s.entry_length === 7, 'the Korean words arrive in the text box');
       await page.keyboard.press('Enter');
       d = await untilDialog(page, s => s.last_event === 'talk' && !s.pending && s.shown >= 2, 'Enter sends a talk request and a reply is shown');
@@ -122,7 +140,7 @@ async function verify(browser, origin, touch) {
       console.log('PASS', tag, 'Korean + Enter sent "talk" (7 characters); reply shown:', JSON.stringify(d.text));
       // 보내기 with a click.
       await page.mouse.click(...Object.values(await centre(page, d.rects.entry)));
-      await page.keyboard.insertText('고마워요');
+      await typeKorean(page, '고마워요');
       await page.mouse.click(...Object.values(await centre(page, d.rects.send)));
       d = await untilDialog(page, s => s.last_event === 'talk' && s.last_words_length === 4 && !s.pending && s.shown >= 3, 'the send button sends');
       console.log('PASS', tag, 'the send button sent "talk"; reply shown:', JSON.stringify(d.text));
