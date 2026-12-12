@@ -15,6 +15,10 @@ import json
 import sys
 from pathlib import Path
 
+# Always UTF-8: with "python -I" PYTHONIOENCODING is ignored, and a Windows console would write cp949
+# (that is how the first markdown table in docs/economy/stage-b-sim.md came out broken).
+sys.stdout.reconfigure(encoding="utf-8")
+
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = json.loads((ROOT / "data/web_catalog.json").read_text(encoding="utf-8"))
 VALUES = json.loads((ROOT / "data/economy_values.json").read_text(encoding="utf-8"))["recipes"]
