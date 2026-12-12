@@ -53,6 +53,8 @@ func leave_expedition() -> void:
 
 func _ready() -> void:
 	if get_node_or_null("/root/Game") == self:
+		# GRAPHICS SCALE SPIKE: "--gfx=A|B|C" / "?gfx=A|B|C" picks the internal resolution; none = unchanged.
+		preload("res://scripts/gfx_scale.gd").apply(get_window())
 		workshop = preload("res://scripts/workshop.gd").new()
 		workshop.name = "WorkshopEconomy"
 		workshop.world_replaced.connect(_reload_world)

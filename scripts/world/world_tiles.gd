@@ -6,6 +6,8 @@ extends RefCounted
 
 const WorldTerrain := preload("res://scripts/world/world_terrain.gd")
 const TILE := 16
+## GRAPHICS SCALE SPIKE: texels per logical pixel (1 = current). The ground layer is scaled by 1/density.
+static var density := 1
 const VARIANTS := 4
 const SOLID_TILES := [WorldTerrain.Tile.ROCK, WorldTerrain.Tile.EDGE]
 
@@ -28,13 +30,14 @@ static func _h(a: int, b: int, salt: int) -> int:
 	return h ^ (h >> 16)
 
 static func make_tileset(tints: Array[Color] = []) -> TileSet:
+	var tile := tile_size()
 	var types := BASE.keys()
-	var img := Image.create_empty(TILE * VARIANTS * 2, TILE * types.size() * (1 + tints.size()), false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(tile * VARIANTS * 2, tile * types.size() * (1 + tints.size()), false, Image.FORMAT_RGBA8)
 	for t: int in types:
 		for v in VARIANTS:
 			for copy in 2:
-				_paint(img, (copy * VARIANTS + v) * TILE, t * TILE, t, v)
-	var source := Rect2i(0, 0, img.get_width(), TILE * types.size())
+				_paint(img, (copy * VARIANTS + v) * tile, t * tile, t, v)
+	var source := Rect2i(0, 0, img.get_width(), tile * types.size())
 	for index in tints.size():
 		var row := (index + 1) * source.size.y
 		for y in source.size.y:
@@ -42,14 +45,14 @@ static func make_tileset(tints: Array[Color] = []) -> TileSet:
 				var pixel := img.get_pixel(x, y)
 				img.set_pixel(x, row + y, pixel.lerp(tints[index], 0.48))
 	var ts := TileSet.new()
-	ts.tile_size = Vector2i(TILE, TILE)
+	ts.tile_size = Vector2i(tile, tile)
 	ts.add_physics_layer()
 	ts.set_physics_layer_collision_layer(0, 1)
 	var src := TileSetAtlasSource.new()
 	src.texture = ImageTexture.create_from_image(img)
-	src.texture_region_size = Vector2i(TILE, TILE)
+	src.texture_region_size = Vector2i(tile, tile)
 	ts.add_source(src, 0)
-	var half := TILE / 2.0
+	var half := tile / 2.0
 	var square := PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)])
 	for t in range(types.size() * (1 + tints.size())):
 		for col in VARIANTS * 2:
@@ -61,11 +64,15 @@ static func make_tileset(tints: Array[Color] = []) -> TileSet:
 				data.set_collision_polygon_points(0, 0, square)
 	return ts
 
+static func tile_size() -> int:
+	return 16 * density
+
 static func _paint(img: Image, ox: int, oy: int, t: int, v: int) -> void:
+	var tile := tile_size()
 	var base: Color = BASE[t][v]
 	var detail: Color = DETAIL[t]
-	for y in TILE:
-		for x in TILE:
+	for y in tile:
+		for x in tile:
 			var n := _h(x + ox, y + oy, t) % 100
 			var c := base
 			if n < 6:
@@ -74,16 +81,16 @@ static func _paint(img: Image, ox: int, oy: int, t: int, v: int) -> void:
 				c = base.darkened(0.08)
 			img.set_pixel(ox + x, oy + y, c)
 	# a few marks per look
-	for k in 3 + v:
-		var px := _h(v, k, t + 7) % (TILE - 2)
-		var py := _h(k, v, t + 11) % (TILE - 2)
+	for k in (3 + v) * density * density:
+		var px := _h(v, k, t + 7) % (tile - 2)
+		var py := _h(k, v, t + 11) % (tile - 2)
 		match t:
 			WorldTerrain.Tile.ROCK:
 				img.set_pixel(ox + px, oy + py, detail)
 				img.set_pixel(ox + px + 1, oy + py + 1, detail)
 			WorldTerrain.Tile.TUNNEL:
 				if k == 0:
-					for x in TILE:
+					for x in tile:
 						img.set_pixel(ox + x, oy + 3 + v * 3, detail)
 			_:
 				img.set_pixel(ox + px, oy + py, detail)

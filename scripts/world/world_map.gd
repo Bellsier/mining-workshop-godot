@@ -18,6 +18,7 @@ const WorldObjects := preload("res://scripts/world/world_objects.gd")
 const Layout := preload("res://scripts/village_layout.gd")
 const FONT := preload("res://fonts/Galmuri9.ttf")
 const Sprites := preload("res://scripts/world/world_sprites.gd")
+const GfxScale := preload("res://scripts/gfx_scale.gd")
 const WorldSway := preload("res://scripts/world/world_sway.gd")
 const WorldFloats := preload("res://scripts/world/world_floats.gd")
 
@@ -79,7 +80,11 @@ func _ready() -> void:
 			if zone != "meadow":
 				_terrain_palettes.append(zone)
 				tints.append(WorldState.FRONTIER_COLORS[zone])
+	# GRAPHICS SCALE SPIKE: finer ground texels, same logical tile size.
+	WorldTiles.density = GfxScale.factor()
 	ground.tile_set = WorldTiles.make_tileset(tints)
+	ground.scale = Vector2.ONE / WorldTiles.density
+	GfxScale.dress_player(player)
 	_bodies = Node2D.new()
 	_bodies.name = "Obstacles"
 	add_child(_bodies)
@@ -436,15 +441,20 @@ func _draw() -> void:
 		var economy := _economy()
 		if economy != null:
 			var guide := to_px(_guide_position(economy))
-			draw_rect(Rect2(guide + Vector2(-4, -9), Vector2(8, 8)), Color("#577e79"))
-			draw_circle(guide + Vector2(0, -12), 4, Color("#dec1a2"))
-			draw_rect(Rect2(guide + Vector2(-5, -16), Vector2(10, 3)), Color("#7c604a"))
-			# Ui (development candidate): a pale coat and a light-blue ribbon, so she is not read as the guide.
 			var ui := to_px(_resident_position(economy, "ui"))
-			draw_rect(Rect2(ui + Vector2(-4, -9), Vector2(8, 8)), Color("#d9d2e6"))
-			draw_circle(ui + Vector2(0, -12), 4, Color("#f0d6c0"))
-			draw_rect(Rect2(ui + Vector2(-5, -17), Vector2(10, 3)), Color("#e8e4ef"))
-			draw_rect(Rect2(ui + Vector2(3, -16), Vector2(3, 3)), Color("#8fb8d8"))
+			if GfxScale.active():
+				# GRAPHICS SCALE SPIKE: the same two people as temporary 7.5-head figures.
+				GfxScale.draw_figure(self, guide, "guide")
+				GfxScale.draw_figure(self, ui, "ui")
+			else:
+				draw_rect(Rect2(guide + Vector2(-4, -9), Vector2(8, 8)), Color("#577e79"))
+				draw_circle(guide + Vector2(0, -12), 4, Color("#dec1a2"))
+				draw_rect(Rect2(guide + Vector2(-5, -16), Vector2(10, 3)), Color("#7c604a"))
+				# Ui (development candidate): a pale coat and a light-blue ribbon, so she is not read as the guide.
+				draw_rect(Rect2(ui + Vector2(-4, -9), Vector2(8, 8)), Color("#d9d2e6"))
+				draw_circle(ui + Vector2(0, -12), 4, Color("#f0d6c0"))
+				draw_rect(Rect2(ui + Vector2(-5, -17), Vector2(10, 3)), Color("#e8e4ef"))
+				draw_rect(Rect2(ui + Vector2(3, -16), Vector2(3, 3)), Color("#8fb8d8"))
 		for zone: String in WorldState.FRONTIER_STOPS:
 			if zone == "meadow":
 				continue
