@@ -44,6 +44,9 @@ var _stream_complete := false
 var _last_life_second := -1
 var _region_label: Label
 var _toast: Label
+## The conversation window for residents that have one (DIALOG_RESIDENTS); others keep the one-line toast.
+var dialog: PanelContainer
+const DIALOG_RESIDENTS := ["ui"]
 ## Running talk request per resident id (workshop NPC_RESIDENTS).
 var _talk_ids := {}
 var _toast_left := 0.0
@@ -346,7 +349,8 @@ func _physics_process(delta: float) -> void:
 	var talker := _economy()
 	if talker != null:
 		for rid: String in talker.NPC_RESIDENTS:
-			if talker.npc_talk.is_busy(talker.NPC_RESIDENTS[rid].npc_id):
+			# A resident with a dialog window shows its thinking in the window, where Esc stops it.
+			if rid not in DIALOG_RESIDENTS and talker.npc_talk.is_busy(talker.NPC_RESIDENTS[rid].npc_id):
 				text += "\n%s 생각 중…  %s  ·  멈추기" % [talker.NPC_RESIDENTS[rid].name, _key_name()]
 	if text != _place:
 		_place = text
@@ -407,6 +411,11 @@ func _build_ui() -> void:
 	layer.add_child(minimap)
 	minimap.position = Vector2(6, 6)
 	minimap.setup(state, _economy(), player)
+	dialog = preload("res://scripts/world/npc_dialog.gd").new()
+	dialog.name = "NpcDialog"
+	layer.add_child(dialog)
+	dialog.setup(_economy(), func() -> String:
+		return str(state.place_at(to_units(player.position)).label) if is_instance_valid(player) else "")
 
 # --- drawing --------------------------------------------------------------------------------------------
 
@@ -695,6 +704,10 @@ func interact(id: String) -> String:
 			var rid := str(t.id)
 			var info: Dictionary = economy.NPC_RESIDENTS.get(rid, {})
 			if info.is_empty():
+				return ""
+			# A resident with a dialog window talks there; the window handles its own waiting and cancelling.
+			if rid in DIALOG_RESIDENTS and dialog != null:
+				dialog.open(rid, info)
 				return ""
 			var npc_id := str(info.npc_id)
 			if economy.npc_talk.is_busy(npc_id):
