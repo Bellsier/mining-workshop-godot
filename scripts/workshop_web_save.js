@@ -26,6 +26,13 @@
   // timeoutMs may be lowered by tests; the game uses the default.
   const state = { legacyKeys: [], lockHeld: false, lastDurability: null, hideHooks: false, timeoutMs: 10000 };
 
+  function worldUrl(href, to1024) {
+    const url = new URL(href);
+    if (to1024) url.searchParams.set("world", "1024");
+    else url.searchParams.delete("world");
+    return url.href;
+  }
+
   function errorName(error) {
     return (error && typeof error.name === "string") ? error.name : "";
   }
@@ -117,6 +124,15 @@
     /* The record key this page uses ("slot:main" or "slot:preview-1024"). */
     slotName() {
       return slot;
+    },
+
+    /* The address of the other world: only the "world" parameter changes; every other parameter and
+     * the fragment stay as they are. */
+    worldUrl,
+
+    /* Reopens this tab at the other world. The caller saves first; nothing here writes a save. */
+    openWorld(to1024) {
+      globalThis.location.assign(worldUrl(globalThis.location.href, to1024));
     },
 
     load(legacyKeysJson, callback) {

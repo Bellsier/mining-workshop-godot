@@ -162,10 +162,13 @@ func open_world(to_1024: bool) -> bool:
 	if input_frozen() or is_protected() or _save_blocked or not is_instance_valid(player):
 		return _reject("지금은 월드를 바꿀 수 없어요. 저장 상태를 먼저 확인해 주세요.")
 	flush(true)
-	if _dirty or save_status != "saved":
+	# "saved_basic" is a finished save too (the browser only keeps it without a durability promise).
+	if _dirty or save_status not in ["saved", "saved_basic"]:
 		return _reject("저장이 끝난 뒤에 다시 눌러 주세요. 지금 월드는 그대로예요.")
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("location.search = %s;" % JSON.stringify("?world=1024" if to_1024 else ""), true)
+		if _web_api == null:
+			return _reject("지금은 월드를 바꿀 수 없어요. 저장 상태를 먼저 확인해 주세요.")
+		_web_api.openWorld(to_1024)
 		return true
 	Save.choose_world("1024" if to_1024 else "main")
 	_load_initial_state(Save.load_game(), Save.has_file())
@@ -269,7 +272,8 @@ func _on_web_load(args: Array) -> void:
 		_save_blocked = true
 		_save_error = ERR_CANT_OPEN
 		if not _offline:
-			_restore(_legacy_save if _valid_save_state(_legacy_save) else {})
+			# Shown while the store is unreadable; the 1024 world shows a 1024 world, never the main one.
+			_restore(_legacy_save if _valid_save_state(_legacy_save) else _new_desktop_world())
 		_enter_choice("unavailable", detail)
 		world_replaced.emit()
 		changed.emit()

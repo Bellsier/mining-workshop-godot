@@ -3,7 +3,8 @@ extends SceneTree
 ##   MINING_QA_ISOLATED=1 XDG_DATA_HOME=<empty temp dir> godot --headless --path . --script res://tools/world_1024_select_test.gd
 ## Checks that the default start stays the main world, that opening the 1024 world never changes the main
 ## save's bytes (and the way back never changes the 1024 save), that each world continues where it was
-## left, and that nothing switches while the save is blocked.
+## left, and that nothing switches while the save is blocked or still being written (a finished "basic"
+## save switches).
 ## Prints "WORLD 1024 SELECT PASS" and exits 0, or lists the failures and exits 1.
 
 const Workshop = preload("res://scripts/workshop.gd")
@@ -70,6 +71,10 @@ func _run() -> void:
 	_check(_text(Save.SAVE_PATH) == main_text, "saving the 1024 world left the main save")
 
 	_check(not game.open_world(true), "opening the world already open does nothing")
+	# A save still being written blocks the switch; a finished "basic" save does not.
+	game._set_save_status("saving")
+	_check(not game.open_world(false) and Save.is_preview_1024(), "a save in progress does not switch")
+	game._set_save_status("saved_basic")
 	_check(game.open_world(false), "the way back opens the main world")
 	game.player = body
 	_check(not Save.is_preview_1024() and game.world.seeded.get("size") != 1024, "back in the regular world")
