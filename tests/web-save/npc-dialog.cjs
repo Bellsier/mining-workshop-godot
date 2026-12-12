@@ -9,7 +9,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { chromium } = require('playwright');
-const { serve, ready, untilSaved, prepareSave, position } = require('../visual/browser.cjs');
+const { serve, ready, untilSaved, position } = require('../visual/browser.cjs');
+const store = require('./store.cjs');
 
 // Ui stands at the water rest's stop (76, 76) + (-1.3, 0.6); the player stands just right of her, below.
 const UI = { x: 74.7, y: 76.6 };
@@ -34,8 +35,23 @@ async function untilDialog(page, test, message, timeout = 15000) {
   throw new Error(message + ' ' + JSON.stringify(last));
 }
 
-// Waits for the world action to offer talking to Ui; turns left once if a vein beside her came first.
-async function talkAction(page, touch) {
+// Like visual/browser.cjs prepareSave, but the spot beside Ui touches a fence: the game nudges the player a few
+// pixels out of it on load, so the restored spot is checked within 16 px instead of exactly.
+async function placeBesideUi(page, origin, state) {
+  await untilSaved(page, s => s.world && s.gold === 0, 'fresh save missing');
+  await page.goto(origin + '/__qa_fixture');
+  const current = (await store.read(page))?.state;
+  if (!current || current.gold !== 0) throw new Error('Fresh test record was not found');
+  await store.replace(page, state);
+  await page.goto(origin);
+  await ready(page);
+  await page.waitForFunction(({ x, y }) => Math.hypot(window.__trial_x - x, window.__trial_y - y) < 16,
+    { x: state.position.x, y: state.position.y }, { timeout: 20000 });
+}
+
+// Waits for the world action to offer talking to Ui; turns left (holding the key until the player faces left)
+// if a vein beside her came first.
+async function talkAction(page) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const deadline = Date.now() + 8000;
     while (Date.now() < deadline) {
@@ -43,7 +59,9 @@ async function talkAction(page, touch) {
       if (action && action.text.includes('우이')) return action;
       await delay(200);
     }
-    if (!touch) { await page.keyboard.down('a'); await delay(40); await page.keyboard.up('a'); }
+    await page.keyboard.down('a');
+    await page.waitForFunction(() => window.__trial_facing === 'left', undefined, { timeout: 3000 }).catch(() => {});
+    await page.keyboard.up('a');
   }
   throw new Error('the action never offered talking to Ui: ' + JSON.stringify(await hud(page)));
 }
@@ -61,10 +79,10 @@ async function verify(browser, origin, touch) {
     const state = await untilSaved(page, s => !!s.world, 'new game');
     Object.assign(state.world, { seed: 12345, size: 1024, generatorVersion: 2, chunkEditsVersion: 1, chunkEdits: {} });
     state.position = { scene: 'res://scenes/world/world_map.tscn', x: SPOT.x, y: SPOT.y };
-    await prepareSave(page, origin, state);
+    await placeBesideUi(page, origin, state);
     const tag = touch ? 'phone 568x320 touch' : 'desktop 960x540';
 
-    const action = await talkAction(page, touch);
+    const action = await talkAction(page);
     if (touch) {
       const at = await centre(page, action.rect);
       await page.touchscreen.tap(at.x, at.y);
@@ -118,7 +136,7 @@ async function verify(browser, origin, touch) {
     const close = await centre(page, d.rects.close);
     if (touch) await page.touchscreen.tap(close.x, close.y); else await page.mouse.click(close.x, close.y);
     await untilDialog(page, s => !s.open, 'the close button closes the window');
-    const back = await talkAction(page, touch);
+    const back = await talkAction(page);
     assert.ok(back, tag + ': the world action button is back');
     if (touch) assert.equal((await dialog(page)).stick_visible, true, tag + ': the stick is back');
     console.log('PASS', tag, '닫기 closed it; world controls back');
