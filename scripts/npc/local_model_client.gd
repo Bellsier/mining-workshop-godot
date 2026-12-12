@@ -12,6 +12,8 @@ const DEFAULT_ENDPOINT := "http://127.0.0.1:8080/v1/chat/completions"
 
 var endpoint := DEFAULT_ENDPOINT
 var timeout_sec := 25.0
+## The last outcome, for the HUD status line: "" (none yet), "ok", or an error code.
+var last_error := ""
 
 var _http: HTTPRequest
 var _cb := Callable()
@@ -35,6 +37,7 @@ func is_available() -> bool:
 
 func chat(messages: Array, cb: Callable, max_tokens: int = -1, opts: Dictionary = {}) -> void:
 	if not is_available():
+		last_error = "connect_failed"
 		cb.call_deferred(false, "", "connect_failed")
 		return
 	if _cb.is_valid():
@@ -46,6 +49,7 @@ func chat(messages: Array, cb: Callable, max_tokens: int = -1, opts: Dictionary 
 	var err := _http.request(endpoint, PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST,
 		JSON.stringify(body))
 	if err != OK:
+		last_error = "connect_failed"
 		cb.call_deferred(false, "", "connect_failed")
 		return
 	_cb = cb
@@ -70,15 +74,19 @@ func _on_completed(result: int, code: int, _headers: PackedStringArray, body: Pa
 	_cb = Callable()
 	_tag = ""
 	if result == HTTPRequest.RESULT_TIMEOUT:
+		last_error = "timeout"
 		cb.call(false, "", "timeout")
 		return
 	if result != HTTPRequest.RESULT_SUCCESS:
+		last_error = "connect_failed"
 		cb.call(false, "", "connect_failed")
 		return
 	if code < 200 or code >= 300:
+		last_error = "server_error"
 		cb.call(false, "", "server_error")
 		return
 	var reply := extract_reply(JSON.parse_string(body.get_string_from_utf8()))
+	last_error = "ok" if reply.ok else str(reply.error)
 	cb.call(reply.ok, reply.text, reply.error)
 
 

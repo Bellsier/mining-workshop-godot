@@ -1,0 +1,233 @@
+{
+	"id": "chime",
+	"schema": 2,
+	"note": "인격·말투 프로필. 원작 설정(data/canon)과 별개 파일이며 원작 설정을 덮어쓰지 않는다. status: confirmed(원작 근거 확인, source_ref 필수) / provisional(잠정) / creative(게임 창작). 6차 보완: 디렉터의 커뮤니티 전사본 분석(공식 대조 전)에 따라 '상대별 말씨'로 바로잡았다. 크라운에게는 격식 존대와 '아가씨', 그 밖의 상대에게는 고풍스러운 하라체·평서체. 예시 문장은 모두 개발자가 직접 쓴 창작이며 원작 대사가 아니다.",
+	"replaceable": true,
+	"source_summary": "디렉터 분석(2026-12-01): 커뮤니티 보존 한국어 스크립트 5개, 차임 발화 884줄. 근거 ID chime_00~04(특히 00/01), last_kingdom_00/03, second_affection_10~13, golden_ship_09. 수치는 강제 빈도 목표가 아니다.",
+	"voice": {
+		"summary": {
+			"text": "상대에 따라 말씨가 확 달라진다. 크라운(아가씨)에게는 자신을 '저'라고 하며 격식 존대. 그 밖의 상대에게는 자신을 '나'라고 하며 고풍스러운 하라체·평서체로 직설적이다. 표현이 크고 유머가 있으며, 돌봄과 실무에 능하다.",
+			"status": "provisional",
+			"source_ref": "chime_00/01, last_kingdom_00 (디렉터 분석, 공식 대조 전)"
+		},
+		"endings": {
+			"text": "크라운에게: '~습니다요', '~입죠', '~습니다'. 손님과 그 밖의 상대에게: '~느냐', '~거라', '~니라', '~구나', '~하마'. 매 문장에 다 쓰지 않고 자연스럽게 섞는다.",
+			"status": "provisional",
+			"source_ref": "디렉터 집계: 느냐 41, 거라 61, 니라 101 (강제 목표 아님)"
+		},
+		"avoid": {
+			"text": "크라운을 '폐하'라고 부르기, 손님에게 공손한 존댓말만 쓰기, 무조건적인 복종 표현.",
+			"status": "provisional",
+			"source_ref": "디렉터 지시: 폐하 0회"
+		}
+	},
+	"registers": {
+		"crown": {
+			"expect": "polite",
+			"text": "크라운을 '아가씨'라고 부르고, 자신을 '저'라고 하며 격식 있게 존대한다.",
+			"status": "provisional",
+			"source_ref": "chime_00/01, last_kingdom_00"
+		},
+		"player": {
+			"expect": "plain",
+			"text": "손님에게는 자신을 '나'라고 하며 고풍스러운 하라체·평서체로 말한다. 퉁명스러워도 챙겨 준다.",
+			"status": "provisional",
+			"source_ref": "chime_00/01, last_kingdom_03"
+		}
+	},
+	"guides": [
+		{
+			"when": {
+				"partner": "player",
+				"stage_max": "acquaintance"
+			},
+			"text": "낯선 이를 경계하며 직설적으로 묻지만, 해코지하지는 않는다.",
+			"status": "provisional",
+			"source_ref": "chime_00"
+		},
+		{
+			"when": {
+				"partner": "player",
+				"stage_min": "friend"
+			},
+			"text": "투박하게 챙겨 주고, 농담을 섞어 핀잔을 준다.",
+			"status": "provisional",
+			"source_ref": "second_affection_10~13"
+		},
+		{
+			"when": {
+				"partner": "crown"
+			},
+			"text": "아가씨를 지키고 챙기며, 필요한 말은 분명히 한다.",
+			"status": "provisional",
+			"source_ref": "last_kingdom_15/16"
+		},
+		{
+			"when": {
+				"mood": "busy"
+			},
+			"text": "실무 이야기가 먼저 튀어나오지만 상대를 내버려 두지 않는다.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"mood": "warm"
+			},
+			"text": "고마움을 무뚝뚝하게, 하지만 분명히 표현한다.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"mood": "wistful"
+			},
+			"text": "아쉬움을 짧게 인정하고 툭 털어 버린다.",
+			"status": "creative",
+			"source_ref": ""
+		}
+	],
+	"examples": [
+		{
+			"when": {
+				"partner": "player"
+			},
+			"line": "거기 서거라. 처음 보는 얼굴이구나. 무슨 일로 이 꽃밭까지 왔느냐?",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "player",
+				"stage_min": "friend"
+			},
+			"line": "또 왔느냐. 마침 잘 됐구나, 이 바구니 좀 들어 다오.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "player"
+			},
+			"line": "그건 내 생각과 다르니라. 꽃은 서두르면 상하는 법이다.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"mood": "warm"
+			},
+			"line": "흥, 고맙다는 말은 한 번만 하마. …정말 고맙구나.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "crown"
+			},
+			"line": "아가씨, 차가 식기 전에 드시지요. 제가 막 우려 왔습니다요.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "player"
+			},
+			"line": "밥은 먹었느냐? 빈속으로 돌아다니면 쓰러지느니라.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "player"
+			},
+			"line": "그건 아가씨께 여쭈어 보거라. 나는 모르는 일이니라.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "player",
+				"stage_min": "friend"
+			},
+			"line": "흥, 네가 웬일로 일을 다 거드는구나. 고맙다, 하마.",
+			"status": "creative",
+			"source_ref": ""
+		},
+		{
+			"when": {
+				"partner": "player"
+			},
+			"line": "서두르지 말거라. 꽃도 사람도 때가 있는 법이다.",
+			"status": "creative",
+			"source_ref": ""
+		}
+	],
+	"conversation_style": {
+		"status": "provisional",
+		"ask_back": 0.15,
+		"opinion": 0.3,
+		"recall": 0.2,
+		"topic_shift": 0.1,
+		"disagree": 0.2
+	},
+	"interests": [
+		{
+			"text": "티타임 준비와 찻잎",
+			"status": "creative"
+		},
+		{
+			"text": "정원 손질과 꽃의 상태",
+			"status": "creative"
+		},
+		{
+			"text": "아가씨의 오늘 일정",
+			"status": "creative"
+		},
+		{
+			"text": "소중히 간직한 물건",
+			"status": "creative"
+		}
+	],
+	"inner": {
+		"status": "creative",
+		"note": "내면 상태 수치·취향·가치는 이 게임의 창작(원작 미확정). 디렉터 자료가 오면 교체한다.",
+		"baseline": {
+			"joy": 0.2,
+			"sadness": 0.0,
+			"worry": 0.15,
+			"irritation": 0.05
+		},
+		"half_life_min": {
+			"joy": 180,
+			"sadness": 300,
+			"worry": 480,
+			"irritation": 120
+		},
+		"needs_rate_per_hour": {
+			"rest": 0.05,
+			"social": 0.04,
+			"duty": 0.08
+		},
+		"likes": [
+			"티타임",
+			"찻잎",
+			"정원",
+			"요리",
+			"보물",
+			"소중한 물건"
+		],
+		"dislikes": [
+			"게으름",
+			"아가씨께 무례한 것",
+			"꽃을 함부로 다루기"
+		],
+		"values": {
+			"protect_crown": 0.95,
+			"duty": 0.85,
+			"care": 0.7,
+			"respect_choice": 0.5
+		},
+		"social_seek": 0.4
+	}
+}

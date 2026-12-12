@@ -1,0 +1,1535 @@
+{
+ "status": "design candidate - not read by the game, not applied",
+ "source": {
+  "commit": "5cd0614a4f809ad9b5e2e57e82723306e304a4a9",
+  "path": "docs/CRAFTING_ECONOMY_INTEGRATED_VALIDATION_V0_5.md",
+  "blob": "cbd711e0e6c734ec351deabfb7a89433f815179c",
+  "copy": "docs/economy/source/CRAFTING_ECONOMY_INTEGRATED_VALIDATION_V0_5.md"
+ },
+ "confirmed_ores": {
+  "석탄": 5,
+  "구리": 8,
+  "주석": 11,
+  "철": 15,
+  "녹옥석": 42,
+  "호박석": 102,
+  "생명의 결정": 972,
+  "은": 45,
+  "금": 110,
+  "티타늄": 320,
+  "늪철석": 40,
+  "독안개 결정": 120,
+  "월광석": 350,
+  "빙정석": 50,
+  "서리 은": 140,
+  "영구동토 결정": 1148,
+  "마정석": 74,
+  "자수정": 150,
+  "별빛 결정": 1348,
+  "흑요석": 62,
+  "화염석": 163,
+  "용암 결정": 1724,
+  "고대 합금석": 217,
+  "유물 결정": 431,
+  "에테르 광석": 1475,
+  "수정": 65,
+  "미스릴": 400,
+  "공허석": 1450,
+  "심연 결정": 1739
+ },
+ "existing_resources": [
+  "iron",
+  "coal",
+  "mana",
+  "crystal",
+  "rareMetal",
+  "relic",
+  "cosmicShard",
+  "plasma"
+ ],
+ "mapping_8_to_29": [
+  {
+   "key": "iron",
+   "ore": "철",
+   "status": "aliased_in_preview",
+   "proposal": "keep key; alias candidate once equal"
+  },
+  {
+   "key": "coal",
+   "ore": "석탄",
+   "status": "aliased_in_preview",
+   "proposal": "keep key; explicit alias candidate"
+  },
+  {
+   "key": "mana",
+   "ore": "마정석",
+   "status": "aliased_in_preview",
+   "proposal": "names match; check unlock/yield when regions change"
+  },
+  {
+   "key": "crystal",
+   "ore": "수정",
+   "status": "aliased_in_preview_unconfirmed",
+   "proposal": "keep separate until 결정 = 수정 is confirmed"
+  },
+  {
+   "key": "rareMetal",
+   "ore": "고대 합금석",
+   "status": "calculation_only",
+   "proposal": "keep; never auto-replace a generic rare metal"
+  },
+  {
+   "key": "relic",
+   "ore": "유물 결정",
+   "status": "calculation_only",
+   "proposal": "keep; separate raw relic from village/story relic"
+  },
+  {
+   "key": "cosmicShard",
+   "ore": "별빛 결정",
+   "status": "calculation_only",
+   "proposal": "keep separate until its role is known"
+  },
+  {
+   "key": "plasma",
+   "ore": "용암 결정",
+   "status": "calculation_only",
+   "proposal": "keep separate until its role is known"
+  }
+ ],
+ "unmatched_existing_keys": [
+  "rareMetal",
+  "relic",
+  "cosmicShard",
+  "plasma"
+ ],
+ "items": [
+  {
+   "no": 1,
+   "name": "강철",
+   "inputs": {
+    "철": 2,
+    "석탄": 1
+   },
+   "candidate": {
+    "sell": 44,
+    "craft_s": 0
+   },
+   "recommended": {
+    "sell": 44,
+    "craft_s": 2
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 35,
+    "input_g": 35,
+    "total_s": 2,
+    "g_per_min": 270
+   },
+   "group": "existing",
+   "key": "steel",
+   "live": {
+    "need": {
+     "iron": 2,
+     "coal": 1
+    },
+    "sell": 5,
+    "craft_s": 0,
+    "workshop_only": false
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 2,
+   "name": "석탄 벽돌",
+   "inputs": {
+    "석탄": 3
+   },
+   "candidate": {
+    "sell": 19,
+    "craft_s": 0
+   },
+   "recommended": {
+    "sell": 19,
+    "craft_s": 2
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 15,
+    "input_g": 15,
+    "total_s": 2,
+    "g_per_min": 120
+   },
+   "group": "existing",
+   "key": "coalBrick",
+   "live": {
+    "need": {
+     "coal": 3
+    },
+    "sell": 4,
+    "craft_s": 0,
+    "workshop_only": false
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 3,
+   "name": "마법 합금",
+   "inputs": {
+    "강철": 2,
+    "마정석": 1
+   },
+   "candidate": {
+    "sell": 180,
+    "craft_s": 0
+   },
+   "recommended": {
+    "sell": 180,
+    "craft_s": 3
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 144,
+    "input_g": 162,
+    "total_s": 7,
+    "g_per_min": 309
+   },
+   "group": "existing",
+   "key": "alloy",
+   "live": {
+    "need": {
+     "steel": 2,
+     "mana": 1
+    },
+    "sell": 20,
+    "craft_s": 0,
+    "workshop_only": false
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 4,
+   "name": "결정 합금",
+   "inputs": {
+    "강철": 2,
+    "수정": 1
+   },
+   "candidate": {
+    "sell": 169,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 169,
+    "craft_s": 3
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 135,
+    "input_g": 153,
+    "total_s": 7,
+    "g_per_min": 291
+   },
+   "group": "existing",
+   "key": "crystalAlloy",
+   "live": {
+    "need": {
+     "steel": 2,
+     "crystal": 1
+    },
+    "sell": 22,
+    "craft_s": 3,
+    "workshop_only": false
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 5,
+   "name": "특수 합금",
+   "inputs": {
+    "마법 합금": 3,
+    "석탄": 3
+   },
+   "candidate": {
+    "sell": 559,
+    "craft_s": 4
+   },
+   "recommended": {
+    "sell": 572,
+    "craft_s": 4
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 447,
+    "input_g": 555,
+    "total_s": 25,
+    "g_per_min": 300
+   },
+   "group": "existing",
+   "key": "specialAlloy",
+   "live": {
+    "need": {
+     "alloy": 3,
+     "coal": 3
+    },
+    "sell": 90,
+    "craft_s": 4,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 6,
+   "name": "정밀 부품",
+   "inputs": {
+    "마법 합금": 2,
+    "고대 합금석": 1
+   },
+   "candidate": {
+    "sell": 632,
+    "craft_s": 6
+   },
+   "recommended": {
+    "sell": 632,
+    "craft_s": 6
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 505,
+    "input_g": 577,
+    "total_s": 20,
+    "g_per_min": 381
+   },
+   "group": "existing",
+   "key": "precisionPart",
+   "live": {
+    "need": {
+     "alloy": 2,
+     "rareMetal": 1
+    },
+    "sell": 80,
+    "craft_s": 6,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 7,
+   "name": "유물 부품",
+   "inputs": {
+    "마법 합금": 2,
+    "유물 결정": 1
+   },
+   "candidate": {
+    "sell": 899,
+    "craft_s": 6
+   },
+   "recommended": {
+    "sell": 899,
+    "craft_s": 6
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 719,
+    "input_g": 791,
+    "total_s": 20,
+    "g_per_min": 540
+   },
+   "group": "existing",
+   "key": "relicPart",
+   "live": {
+    "need": {
+     "alloy": 2,
+     "relic": 1
+    },
+    "sell": 85,
+    "craft_s": 6,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 8,
+   "name": "퀀텀 코어",
+   "inputs": {
+    "정밀 부품": 2,
+    "별빛 결정": 1
+   },
+   "candidate": {
+    "sell": 2948,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 2948,
+    "craft_s": 15
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 2358,
+    "input_g": 2612,
+    "total_s": 55,
+    "g_per_min": 644
+   },
+   "group": "existing",
+   "key": "quantumCore",
+   "live": {
+    "need": {
+     "precisionPart": 2,
+     "cosmicShard": 1
+    },
+    "sell": 400,
+    "craft_s": 15,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 9,
+   "name": "플라즈마 코어",
+   "inputs": {
+    "정밀 부품": 2,
+    "용암 결정": 1
+   },
+   "candidate": {
+    "sell": 3418,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 3418,
+    "craft_s": 15
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 2734,
+    "input_g": 2988,
+    "total_s": 55,
+    "g_per_min": 746
+   },
+   "group": "existing",
+   "key": "plasmaCore",
+   "live": {
+    "need": {
+     "precisionPart": 2,
+     "plasma": 1
+    },
+    "sell": 420,
+    "craft_s": 15,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 10,
+   "name": "철제 공구",
+   "inputs": {
+    "철": 4,
+    "석탄 벽돌": 1
+   },
+   "candidate": {
+    "sell": 94,
+    "craft_s": 2
+   },
+   "recommended": {
+    "sell": 94,
+    "craft_s": 2
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 75,
+    "input_g": 79,
+    "total_s": 4,
+    "g_per_min": 285
+   },
+   "group": "existing",
+   "key": "ironTool",
+   "live": {
+    "need": {
+     "iron": 4,
+     "coalBrick": 1
+    },
+    "sell": 14,
+    "craft_s": 2,
+    "workshop_only": false
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 11,
+   "name": "마정 램프",
+   "inputs": {
+    "석탄 벽돌": 2,
+    "마정석": 2
+   },
+   "candidate": {
+    "sell": 223,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 223,
+    "craft_s": 3
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 178,
+    "input_g": 186,
+    "total_s": 7,
+    "g_per_min": 386
+   },
+   "group": "existing",
+   "key": "manaLamp",
+   "live": {
+    "need": {
+     "coalBrick": 2,
+     "mana": 2
+    },
+    "sell": 30,
+    "craft_s": 3,
+    "workshop_only": false
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 12,
+   "name": "결정 렌즈",
+   "inputs": {
+    "수정": 3,
+    "강철": 1
+   },
+   "candidate": {
+    "sell": 288,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 288,
+    "craft_s": 3
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 230,
+    "input_g": 239,
+    "total_s": 5,
+    "g_per_min": 696
+   },
+   "group": "existing",
+   "key": "crystalLens",
+   "live": {
+    "need": {
+     "crystal": 3,
+     "steel": 1
+    },
+    "sell": 35,
+    "craft_s": 3,
+    "workshop_only": false
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 13,
+   "name": "강철 기어",
+   "inputs": {
+    "강철": 3,
+    "고대 합금석": 1
+   },
+   "candidate": {
+    "sell": 403,
+    "craft_s": 4
+   },
+   "recommended": {
+    "sell": 403,
+    "craft_s": 4
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 322,
+    "input_g": 349,
+    "total_s": 10,
+    "g_per_min": 486
+   },
+   "group": "existing",
+   "key": "steelGear",
+   "live": {
+    "need": {
+     "steel": 3,
+     "rareMetal": 1
+    },
+    "sell": 60,
+    "craft_s": 4,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 14,
+   "name": "고대 장식",
+   "inputs": {
+    "결정 합금": 1,
+    "유물 결정": 1
+   },
+   "candidate": {
+    "sell": 708,
+    "craft_s": 5
+   },
+   "recommended": {
+    "sell": 708,
+    "craft_s": 5
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 566,
+    "input_g": 600,
+    "total_s": 12,
+    "g_per_min": 710
+   },
+   "group": "existing",
+   "key": "relicOrnament",
+   "live": {
+    "need": {
+     "crystalAlloy": 1,
+     "relic": 1
+    },
+    "sell": 70,
+    "craft_s": 5,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 15,
+   "name": "마정 엔진",
+   "inputs": {
+    "강철 기어": 2,
+    "마법 합금": 2
+   },
+   "candidate": {
+    "sell": 1165,
+    "craft_s": 8
+   },
+   "recommended": {
+    "sell": 1201,
+    "craft_s": 8
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 932,
+    "input_g": 1166,
+    "total_s": 42,
+    "g_per_min": 384
+   },
+   "group": "existing",
+   "key": "manaEngine",
+   "live": {
+    "need": {
+     "steelGear": 2,
+     "alloy": 2
+    },
+    "sell": 220,
+    "craft_s": 8,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 16,
+   "name": "별빛 렌즈",
+   "inputs": {
+    "결정 렌즈": 2,
+    "별빛 결정": 1
+   },
+   "candidate": {
+    "sell": 2260,
+    "craft_s": 10
+   },
+   "recommended": {
+    "sell": 2260,
+    "craft_s": 10
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 1808,
+    "input_g": 1924,
+    "total_s": 20,
+    "g_per_min": 1356
+   },
+   "group": "existing",
+   "key": "starLens",
+   "live": {
+    "need": {
+     "crystalLens": 2,
+     "cosmicShard": 1
+    },
+    "sell": 260,
+    "craft_s": 10,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 17,
+   "name": "플라즈마 전지",
+   "inputs": {
+    "특수 합금": 2,
+    "용암 결정": 1
+   },
+   "candidate": {
+    "sell": 3273,
+    "craft_s": 10
+   },
+   "recommended": {
+    "sell": 3273,
+    "craft_s": 10
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 2618,
+    "input_g": 2868,
+    "total_s": 60,
+    "g_per_min": 655
+   },
+   "group": "existing",
+   "key": "plasmaCell",
+   "live": {
+    "need": {
+     "specialAlloy": 2,
+     "plasma": 1
+    },
+    "sell": 250,
+    "craft_s": 10,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 18,
+   "name": "정밀 기계",
+   "inputs": {
+    "강철 기어": 2,
+    "정밀 부품": 1
+   },
+   "candidate": {
+    "sell": 1437,
+    "craft_s": 12
+   },
+   "recommended": {
+    "sell": 1482,
+    "craft_s": 12
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 1149,
+    "input_g": 1438,
+    "total_s": 52,
+    "g_per_min": 384
+   },
+   "group": "existing",
+   "key": "precisionMachine",
+   "live": {
+    "need": {
+     "steelGear": 2,
+     "precisionPart": 1
+    },
+    "sell": 330,
+    "craft_s": 12,
+    "workshop_only": true
+   },
+   "note": "inputs written in ore terms for costing only (mapping proposal); live recipe unchanged"
+  },
+  {
+   "no": 19,
+   "name": "구리선",
+   "inputs": {
+    "구리": 3
+   },
+   "candidate": {
+    "sell": 29,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 29,
+    "craft_s": 3
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 24,
+    "input_g": 24,
+    "total_s": 3,
+    "g_per_min": 100
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 20,
+   "name": "청동판",
+   "inputs": {
+    "구리": 3,
+    "주석": 2
+   },
+   "candidate": {
+    "sell": 56,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 56,
+    "craft_s": 3
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 46,
+    "input_g": 46,
+    "total_s": 3,
+    "g_per_min": 200
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 21,
+   "name": "철제 못",
+   "inputs": {
+    "철": 2
+   },
+   "candidate": {
+    "sell": 36,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 36,
+    "craft_s": 3
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 30,
+    "input_g": 30,
+    "total_s": 3,
+    "g_per_min": 120
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 22,
+   "name": "은도금판",
+   "inputs": {
+    "은": 2,
+    "구리": 2
+   },
+   "candidate": {
+    "sell": 128,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 128,
+    "craft_s": 4
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 106,
+    "input_g": 106,
+    "total_s": 4,
+    "g_per_min": 330
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 23,
+   "name": "금박 장식",
+   "inputs": {
+    "금": 2,
+    "은": 1
+   },
+   "candidate": {
+    "sell": 345,
+    "craft_s": 7
+   },
+   "recommended": {
+    "sell": 345,
+    "craft_s": 7
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 265,
+    "input_g": 265,
+    "total_s": 7,
+    "g_per_min": 686
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 24,
+   "name": "수정 유리",
+   "inputs": {
+    "수정": 2,
+    "석탄": 1
+   },
+   "candidate": {
+    "sell": 162,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 162,
+    "craft_s": 5
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 135,
+    "input_g": 135,
+    "total_s": 5,
+    "g_per_min": 324
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 25,
+   "name": "녹옥 장식",
+   "inputs": {
+    "녹옥석": 3,
+    "구리선": 1
+   },
+   "candidate": {
+    "sell": 195,
+    "craft_s": 7
+   },
+   "recommended": {
+    "sell": 195,
+    "craft_s": 7
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 150,
+    "input_g": 155,
+    "total_s": 10,
+    "g_per_min": 270
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 26,
+   "name": "호박 목걸이",
+   "inputs": {
+    "호박석": 2,
+    "은도금판": 1
+   },
+   "candidate": {
+    "sell": 403,
+    "craft_s": 7
+   },
+   "recommended": {
+    "sell": 403,
+    "craft_s": 7
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 310,
+    "input_g": 332,
+    "total_s": 11,
+    "g_per_min": 507
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 27,
+   "name": "생명 촉매",
+   "inputs": {
+    "생명의 결정": 1,
+    "녹옥석": 3
+   },
+   "candidate": {
+    "sell": 1538,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 1538,
+    "craft_s": 19
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 1098,
+    "input_g": 1098,
+    "total_s": 19,
+    "g_per_min": 1389
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 28,
+   "name": "티타늄 결합판",
+   "inputs": {
+    "티타늄": 2,
+    "철제 못": 2
+   },
+   "candidate": {
+    "sell": 980,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 980,
+    "craft_s": 15
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 700,
+    "input_g": 712,
+    "total_s": 21,
+    "g_per_min": 800
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 29,
+   "name": "늪철 합금",
+   "inputs": {
+    "늪철석": 3,
+    "석탄": 2
+   },
+   "candidate": {
+    "sell": 156,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 156,
+    "craft_s": 5
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 130,
+    "input_g": 130,
+    "total_s": 5,
+    "g_per_min": 312
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 30,
+   "name": "독안개 필터",
+   "inputs": {
+    "독안개 결정": 2,
+    "수정 유리": 1
+   },
+   "candidate": {
+    "sell": 488,
+    "craft_s": 7
+   },
+   "recommended": {
+    "sell": 488,
+    "craft_s": 7
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 375,
+    "input_g": 402,
+    "total_s": 12,
+    "g_per_min": 565
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 31,
+   "name": "월광 등불",
+   "inputs": {
+    "월광석": 1,
+    "은도금판": 2
+   },
+   "candidate": {
+    "sell": 731,
+    "craft_s": 7
+   },
+   "recommended": {
+    "sell": 731,
+    "craft_s": 7
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 562,
+    "input_g": 606,
+    "total_s": 15,
+    "g_per_min": 676
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 32,
+   "name": "방독 결정판",
+   "inputs": {
+    "독안개 결정": 2,
+    "늪철 합금": 2
+   },
+   "candidate": {
+    "sell": 700,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 700,
+    "craft_s": 15
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 500,
+    "input_g": 552,
+    "total_s": 25,
+    "g_per_min": 480
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 33,
+   "name": "빙정 유리",
+   "inputs": {
+    "빙정석": 3,
+    "수정": 2
+   },
+   "candidate": {
+    "sell": 336,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 336,
+    "craft_s": 4
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 280,
+    "input_g": 280,
+    "total_s": 4,
+    "g_per_min": 840
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 34,
+   "name": "서리 합금",
+   "inputs": {
+    "서리 은": 2,
+    "철": 2
+   },
+   "candidate": {
+    "sell": 372,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 372,
+    "craft_s": 5
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 310,
+    "input_g": 310,
+    "total_s": 5,
+    "g_per_min": 744
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 35,
+   "name": "영구동토 용기",
+   "inputs": {
+    "영구동토 결정": 1,
+    "서리 합금": 2
+   },
+   "candidate": {
+    "sell": 2476,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 2476,
+    "craft_s": 21
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 1768,
+    "input_g": 1892,
+    "total_s": 31,
+    "g_per_min": 1370
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 36,
+   "name": "냉각 코어",
+   "inputs": {
+    "빙정 유리": 2,
+    "서리 합금": 1
+   },
+   "candidate": {
+    "sell": 1218,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 1218,
+    "craft_s": 15
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 870,
+    "input_g": 1044,
+    "total_s": 28,
+    "g_per_min": 746
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 37,
+   "name": "마력 회로",
+   "inputs": {
+    "마정석": 3,
+    "구리선": 2
+   },
+   "candidate": {
+    "sell": 324,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 324,
+    "craft_s": 3
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 270,
+    "input_g": 280,
+    "total_s": 9,
+    "g_per_min": 360
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 38,
+   "name": "자수정 렌즈",
+   "inputs": {
+    "자수정": 2,
+    "수정 유리": 1
+   },
+   "candidate": {
+    "sell": 522,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 522,
+    "craft_s": 3
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 435,
+    "input_g": 462,
+    "total_s": 8,
+    "g_per_min": 653
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 39,
+   "name": "별빛 증폭기",
+   "inputs": {
+    "별빛 결정": 1,
+    "마력 회로": 2
+   },
+   "candidate": {
+    "sell": 2644,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 2644,
+    "craft_s": 15
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 1888,
+    "input_g": 1996,
+    "total_s": 33,
+    "g_per_min": 1375
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 40,
+   "name": "천체 관측구",
+   "inputs": {
+    "별빛 증폭기": 1,
+    "자수정 렌즈": 2
+   },
+   "candidate": {
+    "sell": 3862,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 3862,
+    "craft_s": 15
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 2758,
+    "input_g": 3688,
+    "total_s": 64,
+    "g_per_min": 1035
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 41,
+   "name": "흑요석 판",
+   "inputs": {
+    "흑요석": 3,
+    "철": 2
+   },
+   "candidate": {
+    "sell": 260,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 260,
+    "craft_s": 4
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 216,
+    "input_g": 216,
+    "total_s": 4,
+    "g_per_min": 660
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 42,
+   "name": "내열 합금",
+   "inputs": {
+    "화염석": 2,
+    "흑요석 판": 1
+   },
+   "candidate": {
+    "sell": 651,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 651,
+    "craft_s": 4
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 542,
+    "input_g": 586,
+    "total_s": 8,
+    "g_per_min": 818
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 43,
+   "name": "화염 축전지",
+   "inputs": {
+    "화염석": 3,
+    "마력 회로": 1
+   },
+   "candidate": {
+    "sell": 987,
+    "craft_s": 7
+   },
+   "recommended": {
+    "sell": 987,
+    "craft_s": 7
+   },
+   "route": "card",
+   "source_columns": {
+    "ore_g": 759,
+    "input_g": 813,
+    "total_s": 16,
+    "g_per_min": 855
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 44,
+   "name": "용암 동력핵",
+   "inputs": {
+    "용암 결정": 1,
+    "내열 합금": 2
+   },
+   "candidate": {
+    "sell": 3932,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 3750,
+    "craft_s": 25
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 2808,
+    "input_g": 3026,
+    "total_s": 41,
+    "g_per_min": 1379
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 45,
+   "name": "고대 기어",
+   "inputs": {
+    "고대 합금석": 2,
+    "티타늄": 1
+   },
+   "candidate": {
+    "sell": 905,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 875,
+    "craft_s": 12
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 754,
+    "input_g": 754,
+    "total_s": 12,
+    "g_per_min": 605
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 46,
+   "name": "유물 공명기",
+   "inputs": {
+    "유물 결정": 2,
+    "고대 기어": 1
+   },
+   "candidate": {
+    "sell": 2263,
+    "craft_s": 15
+   },
+   "recommended": {
+    "sell": 2263,
+    "craft_s": 16
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 1616,
+    "input_g": 1737,
+    "total_s": 28,
+    "g_per_min": 1386
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 47,
+   "name": "에테르 안정기",
+   "inputs": {
+    "에테르 광석": 1,
+    "마력 회로": 2
+   },
+   "candidate": {
+    "sell": 3023,
+    "craft_s": 30
+   },
+   "recommended": {
+    "sell": 3023,
+    "craft_s": 30
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 2015,
+    "input_g": 2123,
+    "total_s": 48,
+    "g_per_min": 1260
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 48,
+   "name": "미스릴 도선",
+   "inputs": {
+    "미스릴": 2,
+    "구리선": 2
+   },
+   "candidate": {
+    "sell": 1018,
+    "craft_s": 3
+   },
+   "recommended": {
+    "sell": 1018,
+    "craft_s": 3
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 848,
+    "input_g": 858,
+    "total_s": 9,
+    "g_per_min": 1133
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 49,
+   "name": "공허 차폐판",
+   "inputs": {
+    "공허석": 1,
+    "미스릴 도선": 2
+   },
+   "candidate": {
+    "sell": 4719,
+    "craft_s": 30
+   },
+   "recommended": {
+    "sell": 4719,
+    "craft_s": 35
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 3146,
+    "input_g": 3486,
+    "total_s": 53,
+    "g_per_min": 1781
+   },
+   "group": "candidate",
+   "key": null
+  },
+  {
+   "no": 50,
+   "name": "심연 봉인구",
+   "inputs": {
+    "심연 결정": 1,
+    "공허 차폐판": 1,
+    "에테르 안정기": 1
+   },
+   "candidate": {
+    "sell": 10350,
+    "craft_s": 30
+   },
+   "recommended": {
+    "sell": 9800,
+    "craft_s": 30
+   },
+   "route": "hut",
+   "source_columns": {
+    "ore_g": 6900,
+    "input_g": 9481,
+    "total_s": 131,
+    "g_per_min": 1328
+   },
+   "group": "candidate",
+   "key": null
+  }
+ ]
+}

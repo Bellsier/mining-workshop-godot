@@ -10,6 +10,7 @@ signal imported
 const Guidance := preload("res://scripts/expedition/guidance.gd")
 const NpcTalkAdapter := preload("res://scripts/npc/npc_talk_adapter.gd")
 const CrownChimeProvider := preload("res://scripts/npc/crown_chime_provider.gd")
+const LocalModelClient := preload("res://scripts/npc/local_model_client.gd")
 const World = preload("res://scripts/world/world_state.gd")
 const Save = preload("res://scripts/workshop_save.gd")
 const Delivery = preload("res://scripts/workshop_delivery.gd")
@@ -119,6 +120,9 @@ func _ready() -> void:
 		_load_initial_state(saved, present)
 		if not persistence_enabled:
 			_set_save_status("idle")
+	# The player's own opt-in from an earlier session; never in headless runs (tests, CI) or on the web.
+	if persistence_enabled and DisplayServer.get_name() != "headless" and model_supported() and _read_model_setting():
+		set_model_enabled(true, false)
 
 ## Desktop start (and the web's Godot-file fallback): a present file that cannot be read is protected.
 func _load_initial_state(saved: Dictionary, present: bool) -> void:
@@ -1079,13 +1083,79 @@ func _init() -> void:
 	npc_talk.fallback = guide_reply
 	npc_talk.client = npc_provider
 
+## People the 1024 preview map shows and the player can talk to. Talking changes nothing in the game:
+## no stock, unlock, story or map change. "ui" is a development candidate (CC-023 host work): placed at the
+## waterside rest stop of the mist marsh, the map's lake-side area; place and look are reversible and not
+## final, and an old save needs nothing to show it. Crown and Chime are not placed (cameo scope, design only).
+const NPC_RESIDENTS := {
+	"guide": {"npc_id": "frontier_guide", "name": "길잡이"},
+	"ui": {"npc_id": "ui", "name": "우이", "zone": "mist", "offset": Vector2(-1.3, 0.6), "candidate": true},
+}
+
+## A contract v1 request with only words the player can see: the place name, the calendar and the day.
+func npc_request(npc_id: String, request_id: String, event: String, place: String) -> Dictionary:
+	var day := floori(float(state.active_seconds) / 900.0) + 1
+	return {"request_id": request_id, "npc_id": npc_id, "event": event,
+		"player_text": "", "player_name": "", "day": day,
+		"scene": {"place": place, "time": calendar_caption(), "weather": ""}}
+
 ## Read-only fallback for the locally authored village guide. Keep provider
 ## context to visible words, and never apply a dialogue response to game state.
 func guide_request(request_id: String, event: String, place: String) -> Dictionary:
-	var day := floori(float(state.active_seconds) / 900.0) + 1
-	return {"request_id": request_id, "npc_id": "frontier_guide", "event": event,
-		"player_text": "", "player_name": "", "day": day,
-		"scene": {"place": place, "time": calendar_caption(), "weather": ""}}
+	return npc_request("frontier_guide", request_id, event, place)
+
+# --- local model (opt-in) ---------------------------------------------------------------------------------
+## Off by default. Only the player turns it on, only on Windows desktop builds, and the choice is kept in its
+## own small file (not in the save). The game never downloads or starts a model: it talks to a model server the
+## player started on this computer (127.0.0.1 only). Any failure answers with the built-in lines.
+const MODEL_SETTING_PATH := "user://npc_model.cfg"
+var model_setting_path := MODEL_SETTING_PATH
+var _model_client: Node = null
+
+func model_supported() -> bool:
+	return not OS.has_feature("web") and OS.get_name() == "Windows"
+
+func model_enabled() -> bool:
+	return _model_client != null
+
+## Turns the local model on or off. `remember` writes the choice for the next start (the HUD toggle does).
+func set_model_enabled(on: bool, remember := true) -> bool:
+	if on and not model_supported():
+		return false
+	if on and _model_client == null:
+		_model_client = LocalModelClient.new()
+		_model_client.name = "LocalModelClient"
+		add_child(_model_client)
+		npc_provider.set_model_client(_model_client)
+	elif not on and _model_client != null:
+		npc_provider.set_model_client(null)
+		_model_client.queue_free()
+		_model_client = null
+	if remember and model_supported():
+		var config := ConfigFile.new()
+		config.set_value("npc", "local_model", on)
+		config.save(model_setting_path)
+	return true
+
+func _read_model_setting() -> bool:
+	var config := ConfigFile.new()
+	return config.load(model_setting_path) == OK and config.get_value("npc", "local_model", false) == true
+
+## One line for the HUD: whether a model is used and what happened last.
+func model_status() -> String:
+	if OS.has_feature("web"):
+		return "웹판은 내장 대사만 써요."
+	if not model_supported():
+		return "이 기기에서는 내장 대사만 써요."
+	if _model_client == null:
+		return "로컬 모델 꺼짐 · 우이는 내장 대사로 답해요."
+	var line := "로컬 모델 켜짐 · 이 컴퓨터의 모델 서버(127.0.0.1:8080)에 물어봐요. 서버는 직접 켜야 해요."
+	var last := str(_model_client.get("last_error"))
+	if last == "ok":
+		return line + " 최근 응답 정상."
+	if not last.is_empty():
+		return line + " 최근 연결 실패(%s) · 내장 대사로 답했어요." % last
+	return line + " 연결이 안 되면 내장 대사로 답해요."
 
 func guide_reply(request: Dictionary) -> Dictionary:
 	var text := "공방으로 돌아가는 길은 가방의 나침반에서 찾을 수 있어요."

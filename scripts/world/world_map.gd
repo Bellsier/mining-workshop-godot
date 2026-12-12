@@ -44,7 +44,8 @@ var _stream_complete := false
 var _last_life_second := -1
 var _region_label: Label
 var _toast: Label
-var _guide_request_id := ""
+## Running talk request per resident id (workshop NPC_RESIDENTS).
+var _talk_ids := {}
 var _toast_left := 0.0
 var _place := ""
 var _near_vein: Dictionary = {}
@@ -343,8 +344,10 @@ func _physics_process(delta: float) -> void:
 		text += "\n%s  ·  %s" % [_key_name(), shown]
 	# The guide's thinking stays on screen until the reply, so a passing toast cannot hide it.
 	var talker := _economy()
-	if talker != null and talker.npc_talk.is_busy("frontier_guide"):
-		text += "\n길잡이 생각 중…  %s  ·  멈추기" % _key_name()
+	if talker != null:
+		for rid: String in talker.NPC_RESIDENTS:
+			if talker.npc_talk.is_busy(talker.NPC_RESIDENTS[rid].npc_id):
+				text += "\n%s 생각 중…  %s  ·  멈추기" % [talker.NPC_RESIDENTS[rid].name, _key_name()]
 	if text != _place:
 		_place = text
 		_region_label.text = text
@@ -416,6 +419,13 @@ func _guide_position(economy: Node) -> Vector2:
 		return Vector2(plaza.x, plaza.y) + Vector2(0.2, 0.4)
 	return Vector2(state.base) + Vector2(-0.9, 0.65)
 
+## Where a resident stands: the guide walks its day; the others keep to their stop.
+func _resident_position(economy: Node, rid: String) -> Vector2:
+	if rid == "guide":
+		return _guide_position(economy)
+	var info: Dictionary = economy.NPC_RESIDENTS[rid]
+	return WorldState.frontier_stop(str(info.zone)) + Vector2(info.offset)
+
 func _wildlife_position(zone: String) -> Vector2:
 	var economy := _economy()
 	var active: int = economy.state.get("active_seconds", 0) if economy != null else 0
@@ -429,6 +439,12 @@ func _draw() -> void:
 			draw_rect(Rect2(guide + Vector2(-4, -9), Vector2(8, 8)), Color("#577e79"))
 			draw_circle(guide + Vector2(0, -12), 4, Color("#dec1a2"))
 			draw_rect(Rect2(guide + Vector2(-5, -16), Vector2(10, 3)), Color("#7c604a"))
+			# Ui (development candidate): a pale coat and a light-blue ribbon, so she is not read as the guide.
+			var ui := to_px(_resident_position(economy, "ui"))
+			draw_rect(Rect2(ui + Vector2(-4, -9), Vector2(8, 8)), Color("#d9d2e6"))
+			draw_circle(ui + Vector2(0, -12), 4, Color("#f0d6c0"))
+			draw_rect(Rect2(ui + Vector2(-5, -17), Vector2(10, 3)), Color("#e8e4ef"))
+			draw_rect(Rect2(ui + Vector2(3, -16), Vector2(3, 3)), Color("#8fb8d8"))
 		for zone: String in WorldState.FRONTIER_STOPS:
 			if zone == "meadow":
 				continue
@@ -517,8 +533,13 @@ func find_target(at: Vector2, facing: String) -> Dictionary:
 			found.d = score
 	if state.seeded.get("size") == 1024:
 		if economy != null:
-			var guide := _guide_position(economy)
-			consider.call({"type": "resident", "id": "guide", "x": guide.x, "y": guide.y, "label": "길잡이 대화 멈추기" if economy.npc_talk.is_busy("frontier_guide") else "길잡이와 대화"}, at.distance_to(guide), -2.0 if economy.state.get("guide_company", false) else 0.0)
+			for rid: String in economy.NPC_RESIDENTS:
+				var info: Dictionary = economy.NPC_RESIDENTS[rid]
+				var where := _resident_position(economy, rid)
+				var busy: bool = economy.npc_talk.is_busy(str(info.npc_id))
+				consider.call({"type": "resident", "id": rid, "x": where.x, "y": where.y,
+					"label": "%s 대화 멈추기" % info.name if busy else "%s와 대화" % info.name},
+					at.distance_to(where), -2.0 if rid == "guide" and economy.state.get("guide_company", false) else 0.0)
 		for zone: String in WorldState.FRONTIER_STOPS:
 			if zone == "meadow":
 				continue
@@ -670,19 +691,26 @@ func interact(id: String) -> String:
 		"wildlife":
 			show_toast(economy.observe_wildlife(str(t.id)))
 		"resident":
-			# A second press while the guide is thinking stops the talk; nothing else changes.
-			if economy.npc_talk.is_busy("frontier_guide"):
-				economy.npc_talk.cancel(_guide_request_id)
-				show_toast("길잡이와의 대화를 멈췄어요.")
+			# A second press while the resident is thinking stops the talk; nothing else changes.
+			var rid := str(t.id)
+			var info: Dictionary = economy.NPC_RESIDENTS.get(rid, {})
+			if info.is_empty():
 				return ""
-			_guide_request_id = "guide-%d" % Time.get_ticks_usec()
-			var request: Dictionary = economy.guide_request(_guide_request_id, "greet" if not economy.state.get("guide_company", false) else "talk", state.place_at(feet).label)
+			var npc_id := str(info.npc_id)
+			if economy.npc_talk.is_busy(npc_id):
+				economy.npc_talk.cancel(str(_talk_ids.get(rid, "")))
+				show_toast("%s와의 대화를 멈췄어요." % info.name)
+				return ""
+			_talk_ids[rid] = "%s-%d" % [rid, Time.get_ticks_usec()]
+			# "talk" needs the player's words; without a text box every resident is greeted.
+			var event := "talk" if rid == "guide" and economy.state.get("guide_company", false) else "greet"
+			var request: Dictionary = economy.npc_request(npc_id, str(_talk_ids[rid]), event, state.place_at(feet).label)
 			# The player can keep walking while the guide thinks; leaving the map cancels the request.
 			economy.npc_talk.request(request, func(reply: Dictionary) -> void:
 				if is_instance_valid(self) and is_inside_tree() and reply.get("reason") != "cancelled":
 					show_toast(str(reply.text)))
-			if economy.npc_talk.is_busy("frontier_guide"):
-				show_toast("길잡이가 생각하는 중… (%s: 멈추기)" % _key_name())
+			if economy.npc_talk.is_busy(npc_id):
+				show_toast("%s가 생각하는 중… (%s: 멈추기)" % [info.name, _key_name()])
 		"frontier":
 			var already_open: bool = economy.state.get("village_life", {}).get("lodge_open", false)
 			show_toast(economy.visit_frontier(str(t.id)))

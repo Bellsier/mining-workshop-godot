@@ -11,6 +11,7 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const playwright = require('playwright');
 const store = require('./store.cjs');
+const { checkReloadClock } = require('./reload-clock.cjs');
 
 const engine = process.env.SAVE_QA_BROWSER || 'chromium';
 const out = path.resolve(process.env.SAVE_QA_OUTPUT || path.join(__dirname, 'results'), engine);
@@ -174,11 +175,14 @@ async function verifyReload(page, expected) {
   await waitSaved(page);
   const gameplay = ({ key, version, state }) => {
     // Restoring a legacy world may normalize it and autosave again. Live
-    // ticket time can advance while the new page boots.
-    const { ticket_elapsed, ...saved } = state;
+    // ticket time and the active play clock can advance while the new page boots.
+    const { ticket_elapsed, active_seconds, ...saved } = state;
     return { key, version, state: saved };
   };
-  assert.deepEqual(gameplay(await store.read(page)), gameplay(expected));
+  const reloaded = await store.read(page);
+  assert.deepEqual(gameplay(reloaded), gameplay(expected));
+  // The play clock is kept and only moves forward, by about the seconds the reload took (reload-clock-unit.cjs).
+  checkReloadClock(expected, reloaded);
   const position = await pos(page);
   assert.ok(Math.hypot(position.x - expected.state.position.x, position.y - expected.state.position.y) < 0.01);
 }
