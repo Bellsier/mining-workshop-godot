@@ -117,6 +117,7 @@ jobs:
           tools/run_godot_qa.sh 90 "$QA_LOG_DIR/npc-scene.log" 'NPC SCENE PASS' godot --headless --path . --fixed-fps 60 --script res://tools/npc_scene_test.gd
           tools/run_godot_qa.sh 90 "$QA_LOG_DIR/npc-contract-fixture.log" 'NPC CONTRACT FIXTURE PASS' godot --headless --path . --script res://tools/npc_contract_fixture_test.gd
           tools/run_godot_qa.sh 90 "$QA_LOG_DIR/npc-host-cc023.log" 'NPC HOST CC023 PASS' godot --headless --path . --fixed-fps 60 --script res://tools/npc_host_cc023_test.gd
+          tools/run_godot_qa.sh 90 "$QA_LOG_DIR/art-slots.log" 'ART SLOTS PASS' godot --headless --path . --script res://tools/art_slots_test.gd
       - name: Crafting economy candidate table (design only, not read by the game)
         shell: bash
         run: PYTHONIOENCODING=utf-8 python3 -I tools/economy/crafting_candidate.py check

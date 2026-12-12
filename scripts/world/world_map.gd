@@ -74,12 +74,14 @@ func _ready() -> void:
 	ground = get_parent().get_node("Ground")
 	player = get_parent().get_node_or_null("Player")
 	var tints: Array[Color] = []
+	var zones: Array[String] = []
 	if state.seeded.get("size") == WorldState.LARGE_SEEDED_SIZE:
 		for zone: String in WorldState.FRONTIER_COLORS:
 			if zone != "meadow":
 				_terrain_palettes.append(zone)
 				tints.append(WorldState.FRONTIER_COLORS[zone])
-	ground.tile_set = WorldTiles.make_tileset(tints)
+				zones.append(zone)
+	ground.tile_set = WorldTiles.make_tileset(tints, zones)
 	_bodies = Node2D.new()
 	_bodies.name = "Obstacles"
 	add_child(_bodies)
@@ -436,15 +438,17 @@ func _draw() -> void:
 		var economy := _economy()
 		if economy != null:
 			var guide := to_px(_guide_position(economy))
-			draw_rect(Rect2(guide + Vector2(-4, -9), Vector2(8, 8)), Color("#577e79"))
-			draw_circle(guide + Vector2(0, -12), 4, Color("#dec1a2"))
-			draw_rect(Rect2(guide + Vector2(-5, -16), Vector2(10, 3)), Color("#7c604a"))
+			if not _draw_art("npc:guide", guide, Sprites.ANCHOR.npc):
+				draw_rect(Rect2(guide + Vector2(-4, -9), Vector2(8, 8)), Color("#577e79"))
+				draw_circle(guide + Vector2(0, -12), 4, Color("#dec1a2"))
+				draw_rect(Rect2(guide + Vector2(-5, -16), Vector2(10, 3)), Color("#7c604a"))
 			# Ui (development candidate): a pale coat and a light-blue ribbon, so she is not read as the guide.
 			var ui := to_px(_resident_position(economy, "ui"))
-			draw_rect(Rect2(ui + Vector2(-4, -9), Vector2(8, 8)), Color("#d9d2e6"))
-			draw_circle(ui + Vector2(0, -12), 4, Color("#f0d6c0"))
-			draw_rect(Rect2(ui + Vector2(-5, -17), Vector2(10, 3)), Color("#e8e4ef"))
-			draw_rect(Rect2(ui + Vector2(3, -16), Vector2(3, 3)), Color("#8fb8d8"))
+			if not _draw_art("npc:ui", ui, Sprites.ANCHOR.npc):
+				draw_rect(Rect2(ui + Vector2(-4, -9), Vector2(8, 8)), Color("#d9d2e6"))
+				draw_circle(ui + Vector2(0, -12), 4, Color("#f0d6c0"))
+				draw_rect(Rect2(ui + Vector2(-5, -17), Vector2(10, 3)), Color("#e8e4ef"))
+				draw_rect(Rect2(ui + Vector2(3, -16), Vector2(3, 3)), Color("#8fb8d8"))
 		for zone: String in WorldState.FRONTIER_STOPS:
 			if zone == "meadow":
 				continue
@@ -455,8 +459,10 @@ func _draw() -> void:
 				draw_circle(animal + Vector2(-1, -3), 5, coat)
 				draw_rect(Rect2(animal + Vector2(2, -9), Vector2(3, 7)), coat)
 				draw_rect(Rect2(animal + Vector2(5, -8), Vector2(2, 3)), Color("#47372b"))
-			draw_rect(Rect2(point + Vector2(-1, -14), Vector2(3, 15)), Color("#705440"))
-			draw_rect(Rect2(point + Vector2(-10, -20), Vector2(22, 9)), Color("#e1cc9f"))
+			# Art slot stop:<zone> (the frost stop's is the snowy lodge); the name stays drawn above it.
+			if not _draw_art("stop:" + zone, point, Sprites.ANCHOR.stop):
+				draw_rect(Rect2(point + Vector2(-1, -14), Vector2(3, 15)), Color("#705440"))
+				draw_rect(Rect2(point + Vector2(-10, -20), Vector2(22, 9)), Color("#e1cc9f"))
 			draw_string_outline(FONT, point + Vector2(-27, -24), WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color("#302822"))
 			draw_string(FONT, point + Vector2(-27, -24), WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f4e4c2"))
 	for p: Dictionary in WorldTerrain.peaks(state.tunnel_unlocked):
@@ -487,6 +493,14 @@ func _draw_vein(m: Dictionary) -> void:
 		draw_string(FONT, at + Vector2(-3, -6), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color8(230, 226, 214))
 	elif not _near_vein.is_empty() and _near_vein.id == m.id:
 		draw_arc(at + Vector2(0, -4), 14.0, 0.0, TAU, 24, Color("f0d599"), 1.0)
+
+## Draws a replacement picture for an art slot at a ground point; false when there is none (draw the old way).
+func _draw_art(key: String, at: Vector2, anchor: int) -> bool:
+	var picture := Sprites.art(key)
+	if picture == null:
+		return false
+	draw_texture(picture, Sprites.origin(picture, at, anchor))
+	return true
 
 ## web tdPropSprite, drawn at the prop's ground point (trees and grass are drawn by the sway layer).
 func _draw_prop(p: Dictionary) -> void:

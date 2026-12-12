@@ -10,9 +10,15 @@ const RES_COLORS := {
 	"cosmicShard": ["#e06fa8", "#ffc0df"], "plasma": ["#ff4fcf", "#ffd0f4"],
 }
 ## web tdDrawSprite anchorY: how many sprite pixels below the ground point the sprite's bottom row is.
-const ANCHOR := {"prop": 2, "ore": 6, "base": 4}
+const ANCHOR := {"prop": 2, "ore": 6, "base": 4, "npc": 1, "stop": 1}
 
+## Art replacement slots (docs/art/art-slots.md). A PNG named after a sprite key (":" written as "__", so
+## "prop:pine" is prop__pine.png) in this folder is drawn instead of the painted sprite, with the same ground
+## point (ANCHOR) and the same collision and interaction (those never come from pictures). No file: the painted
+## sprite, as before. Tests point it at a scratch folder.
+static var art_dir := "res://art/sprites/"
 static var _cache := {}
+static var _art := {}
 
 
 ## Rectangles onto an image, with the canvas's source-over blending for see-through colours (web tdPainter).
@@ -60,10 +66,37 @@ static func parse(color: String) -> Color:
 	return Color.html(color)
 
 
-static func _kept(key: String, paint: Callable) -> ImageTexture:
+static func _kept(key: String, paint: Callable) -> Texture2D:
 	if not _cache.has(key):
-		_cache[key] = paint.call()
+		var picture := art(key)
+		_cache[key] = picture if picture != null else paint.call()
 	return _cache[key]
+
+
+## The replacement picture for a slot key, or null. Imported PNGs (in the game and its exports) load as
+## resources; a plain PNG not yet imported (a file just dropped in while developing) is read directly.
+static func art(key: String) -> Texture2D:
+	if not _art.has(key):
+		var path := art_path(key)
+		var found: Texture2D = null
+		if ResourceLoader.exists(path):
+			found = load(path) as Texture2D
+		elif FileAccess.file_exists(path):
+			var image := Image.load_from_file(path)
+			if image != null and not image.is_empty():
+				found = ImageTexture.create_from_image(image)
+		_art[key] = found
+	return _art[key]
+
+
+static func art_path(key: String) -> String:
+	return art_dir.path_join(key.replace(":", "__") + ".png")
+
+
+## Forget every kept sprite and picture (after art_dir changes, in tests).
+static func clear_cache() -> void:
+	_cache.clear()
+	_art.clear()
 
 
 ## Where a sprite is drawn so its ground point is `at` (web tdDrawSprite: centred, bottom row `anchor` px below).
@@ -72,7 +105,7 @@ static func origin(texture: Texture2D, at: Vector2, anchor: int) -> Vector2:
 
 
 ## web tdPropSprite. Unknown kinds: a pebble, as on the web.
-static func prop(kind: String) -> ImageTexture:
+static func prop(kind: String) -> Texture2D:
 	return _kept("prop:" + kind, func() -> ImageTexture: return _paint_prop(kind))
 
 
@@ -135,7 +168,7 @@ static func _paint_prop(kind: String) -> ImageTexture:
 
 
 ## web tdOreSprite: a vein's rock, by look: "undiscovered" (mossy, no ore), "discovered", "secured" (a staked flag).
-static func ore(resource: String, look: String) -> ImageTexture:
+static func ore(resource: String, look: String) -> Texture2D:
 	var key := "ore:undiscovered" if look == "undiscovered" else "ore:%s:%s" % [resource, look]
 	return _kept(key, func() -> ImageTexture: return _paint_ore(resource, look))
 
@@ -238,7 +271,7 @@ static func _window(p: Painter, x: int, y: int, w: int, h: int, sill: String) ->
 
 
 ## web tdBaseSprite: the miners' cabin (공방), 64 x 58, the door at the bottom centre.
-static func base() -> ImageTexture:
+static func base() -> Texture2D:
 	return _kept("base", _paint_base)
 
 
