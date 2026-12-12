@@ -20,6 +20,8 @@ const VillageLayout = preload("res://scripts/village_layout.gd")
 const Hud = preload("res://scripts/workshop_hud.gd")
 const WorldTerrainScript = preload("res://scripts/world/world_terrain.gd")
 const CATALOG := "res://data/web_catalog.json"
+## Economy stage A: per-recipe permit cost and trade value, kept apart from the sell price (same numbers).
+const ECONOMY_VALUES := "res://data/economy_values.json"
 const TICK := 0.1
 ## web TICKS_PER_SECOND (1000 / TICK_MS): per-tick amounts are rate / this, bit for bit like the original.
 const TICKS_PER_SECOND := 10.0
@@ -102,6 +104,8 @@ func _ready() -> void:
 		set_process(false)
 		return
 	data = catalog
+	var values: Variant = JSON.parse_string(FileAccess.get_file_as_string(ECONOMY_VALUES))
+	data["economy_values"] = values.get("recipes", {}) if values is Dictionary and values.get("recipes") is Dictionary else {}
 	for table in ["resources", "recipes", "research", "sites", "rarity"]:
 		_tables[table] = {}
 		for row: Dictionary in data[table]:
@@ -2601,7 +2605,7 @@ func _check_first_ticket() -> void:
 		state.tickets += 1
 
 func _auto_sell_cost(row: Dictionary) -> int:
-	return int(row.sell) * int(data.balance.selling.AUTO_SELL_COST_MULTIPLIER)
+	return Delivery.permit_cost(data, row)
 
 func _label(id: String) -> String:
 	return id.trim_prefix("ore:") if World.Ores.is_new_ore(id) else str(_tables.resources.get(id, _tables.recipes.get(id, {})).get("name", id))
