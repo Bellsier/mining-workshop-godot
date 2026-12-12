@@ -27,8 +27,12 @@ const TICKS_PER_SECOND := 10.0
 const TICKET_EPSILON := 0.000001
 const WEB_SAVE_SCRIPT := "res://scripts/workshop_web_save.js"
 ## Where an import keeps the save it replaced, and where a set-aside protected save is kept (web).
-const WEB_IMPORT_BACKUP := "slot:main:before-import"
-const WEB_PROTECTED_BACKUP := "slot:main:protected:"
+## Suffixes of the record keys that sit next to the active web slot ("slot:main" or "slot:preview-1024").
+const WEB_IMPORT_BACKUP := ":before-import"
+const WEB_PROTECTED_BACKUP := ":protected:"
+const WEB_PREVIEW_SLOT := "slot:preview-1024"
+## The web store's record key for this page; set when the store script loads.
+var _web_slot := "slot:main"
 const AUTOSAVE_INTERVAL := 2.0
 ## Walking alone is saved at most this often (and whenever the page is hidden or closed).
 const BACKGROUND_SAVE_INTERVAL := 15.0
@@ -144,8 +148,36 @@ func _load_initial_state(saved: Dictionary, present: bool) -> void:
 	# Normalizing an older save can change it; it is then saved again on the next tick.
 	_set_save_status("pending" if _dirty or not present else "saved")
 
+## Opens the other world: the main save or the development 1024 world (its own save, fresh at first).
+## Only from a fully saved state, so leaving never drops progress. The web build reloads the page at the
+## other address; the desktop build swaps the save file in place. Neither save is overwritten.
+func preview_world() -> bool:
+	return Save.is_preview_1024()
+
+func open_world(to_1024: bool) -> bool:
+	if Save.is_preview_1024() == to_1024:
+		return false
+	if not persistence_enabled:
+		return _reject("저장을 쓰지 않는 실행이라 월드를 바꿀 수 없어요.")
+	if input_frozen() or is_protected() or _save_blocked or not is_instance_valid(player):
+		return _reject("지금은 월드를 바꿀 수 없어요. 저장 상태를 먼저 확인해 주세요.")
+	flush(true)
+	# "saved_basic" is a finished save too (the browser only keeps it without a durability promise).
+	if _dirty or save_status not in ["saved", "saved_basic"]:
+		return _reject("저장이 끝난 뒤에 다시 눌러 주세요. 지금 월드는 그대로예요.")
+	if OS.has_feature("web"):
+		if _web_api == null:
+			return _reject("지금은 월드를 바꿀 수 없어요. 저장 상태를 먼저 확인해 주세요.")
+		_web_api.openWorld(to_1024)
+		return true
+	Save.choose_world("1024" if to_1024 else "main")
+	_load_initial_state(Save.load_game(), Save.has_file())
+	world_replaced.emit()
+	changed.emit()
+	return true
+
 func _new_desktop_world() -> Dictionary:
-	if Save.active_path() == Save.SAVE_PATH:
+	if not Save.is_preview_1024():
 		return {}
 	var preview := World.new_game(-1, true)
 	preview.seeded["size"] = World.LARGE_SEEDED_SIZE
@@ -185,6 +217,12 @@ func _start_web() -> void:
 	if _web_api == null:
 		_on_web_load(["error", "", "", "", "no-api"])
 		return
+	_web_slot = str(_web_api.slotName())
+	if _web_slot == WEB_PREVIEW_SLOT:
+		# Opened as "?world=1024": a separate slot that never migrates the first web build's save.
+		Save.choose_world("1024")
+		_legacy_present = false
+		_legacy_save = {}
 	_web_api.onHide(_web_callback(_on_page_hidden))
 	_web_api.persist(false, _web_callback(_on_persist))
 	_claim()
@@ -234,7 +272,8 @@ func _on_web_load(args: Array) -> void:
 		_save_blocked = true
 		_save_error = ERR_CANT_OPEN
 		if not _offline:
-			_restore(_legacy_save if _valid_save_state(_legacy_save) else {})
+			# Shown while the store is unreadable; the 1024 world shows a 1024 world, never the main one.
+			_restore(_legacy_save if _valid_save_state(_legacy_save) else _new_desktop_world())
 		_enter_choice("unavailable", detail)
 		world_replaced.emit()
 		changed.emit()
@@ -280,7 +319,7 @@ func _on_web_load(args: Array) -> void:
 			elif _keep_session_if_missing:
 				_mark_dirty()
 			else:
-				_restore({})
+				_restore(_new_desktop_world())
 				_mark_dirty()
 	_keep_session_if_missing = false
 	# What is in memory now matches the store: walking alone waits a full interval before the next write.
@@ -446,8 +485,8 @@ func set_aside_protected(replacement: Dictionary) -> bool:
 		return _reject("저장 확인 중이에요. 잠시 후 다시 시도해 주세요.")
 	var candidate := _prepare_replacement(_new_desktop_world() if replacement.is_empty() else replacement)
 	if OS.has_feature("web") and persistence_enabled:
-		var backup := WEB_PROTECTED_BACKUP + (_protected_revision if not _protected_revision.is_empty() else Crypto.new().generate_random_bytes(8).hex_encode())
-		var expected := _protected_revision if _protected_source == "slot:main" else ""
+		var backup := _web_slot + WEB_PROTECTED_BACKUP + (_protected_revision if not _protected_revision.is_empty() else Crypto.new().generate_random_bytes(8).hex_encode())
+		var expected := _protected_revision if _protected_source == _web_slot else ""
 		_web_candidate = candidate
 		if _start_web_commit("set_aside", candidate, expected, {"overwriteInvalid": true, "backupKey": backup}):
 			return true
@@ -2157,8 +2196,8 @@ func _import(json_text: String, bytes: PackedByteArray, origin: String) -> bool:
 	var candidate := _prepare_replacement(imported)
 	if persistence_enabled and OS.has_feature("web"):
 		_web_candidate = candidate
-		# The replaced save is kept under WEB_IMPORT_BACKUP in the same transaction.
-		return _start_web_commit("import", candidate, _web_revision, {"backupKey": WEB_IMPORT_BACKUP})
+		# The replaced save is kept under <slot>:before-import in the same transaction.
+		return _start_web_commit("import", candidate, _web_revision, {"backupKey": _web_slot + WEB_IMPORT_BACKUP})
 	if persistence_enabled and Save.save_game(candidate) != OK:
 		_report_save_failure("write")
 		return _reject("가져온 데이터를 저장하지 못해서 적용하지 않았어요. 기존 저장은 그대로예요.")

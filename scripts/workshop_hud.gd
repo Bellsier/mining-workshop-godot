@@ -1681,6 +1681,7 @@ func _render_save() -> void:
 		_render_original_controls()
 	_render_save_status()
 	_render_model_setting()
+	_render_world_choice()
 
 ## Ui's local model: off unless the player turns it on (Windows desktop only). The web shows only the note.
 func _render_model_setting() -> void:
@@ -1695,6 +1696,20 @@ func _render_model_setting() -> void:
 	_rows.add_child(_tagged(note, "npc_model_status"))
 
 var _model_toggle: Button
+
+## Development entry to the 1024 world. It has its own save; the main save and default start stay as they are.
+func _render_world_choice() -> void:
+	if not _workshop.has_method("open_world") or not _workshop.persistence_enabled:
+		return
+	var preview: bool = _workshop.call("preview_world")
+	var button := _button("기본 월드로 돌아가기" if preview else "1024 개발 월드 열기 (별도 저장)", _switch_world)
+	_rows.add_child(_tagged(button, "world_choice"))
+	var note := _label("1024 개발 월드는 따로 저장돼요. 기본 저장은 바뀌지 않아요." if not preview else "지금은 1024 개발 월드예요. 기본 저장은 따로 그대로 있어요.", 10)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rows.add_child(_tagged(note, "world_choice_note"))
+
+func _switch_world() -> void:
+	_workshop.call("open_world", not bool(_workshop.call("preview_world")))
 
 func _toggle_model() -> void:
 	var on := not bool(_workshop.call("model_enabled"))

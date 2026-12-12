@@ -136,6 +136,7 @@ jobs:
           done <<'TESTS'
           save_parity_regression_test|SAVE PARITY REGRESSION PASS
           save_recovery_test|SAVE RECOVERY PASS
+          world_1024_select_test|WORLD 1024 SELECT PASS
           region_story_test|REGION STORY PASS
           expedition_test|EXPEDITION PASS
           expedition_polish_test|EXPEDITION POLISH PASS
