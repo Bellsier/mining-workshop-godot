@@ -12,9 +12,10 @@ const { chromium } = require('playwright');
 const { serve, ready, untilSaved, position } = require('../visual/browser.cjs');
 const store = require('./store.cjs');
 
-// Ui stands at the water rest's stop (76, 76) + (-1.3, 0.6); the player stands just right of her, below.
+// Ui stands at the water rest's stop (76, 76) + (-1.3, 0.6). The player starts just above her: a loaded game
+// faces down, so Ui is straight ahead and no turn is needed (key taps are unreliable on the slow CI page).
 const UI = { x: 74.7, y: 76.6 };
-const SPOT = { x: (UI.x + 0.4) * 64, y: (UI.y + 0.45) * 64 };
+const SPOT = { x: UI.x * 64, y: (UI.y - 0.55) * 64 };
 
 const hud = async page => page.evaluate(() => { window.__trial_hud('hud'); return JSON.parse(window.__trial_hud_out); });
 const dialog = async page => page.evaluate(() => { window.__trial_dialog(); return JSON.parse(window.__trial_dialog_out); });
@@ -61,18 +62,14 @@ async function placeBesideUi(page, origin, state) {
     { x: state.position.x, y: state.position.y }, { timeout: 20000 });
 }
 
-// Waits for the world action to offer talking to Ui; turns left with a short tap if a vein beside her came first.
+// Waits for the world action to offer talking to Ui.
 async function talkAction(page) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const deadline = Date.now() + 8000;
+  {
+    const deadline = Date.now() + 15000;
     while (Date.now() < deadline) {
       const action = (await hud(page)).find(c => c.id === 'action');
       if (action && action.text.includes('우이')) return action;
       await delay(200);
-    }
-    // A short tap turns the player; holding would walk them past Ui on a slow software-rendered page.
-    if (await page.evaluate(() => window.__trial_facing) !== 'left') {
-      await page.keyboard.down('a'); await delay(40); await page.keyboard.up('a');
     }
   }
   throw new Error('the action never offered talking to Ui: ' + JSON.stringify(await hud(page)));
