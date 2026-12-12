@@ -2,7 +2,7 @@ name: Godot migration QA
 
 on:
   push:
-    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/art-replacement-slots, 'integration/**']
+    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/economy-stage-a, claude/world-1024-select, claude/art-replacement-slots, 'integration/**']
   pull_request:
     branches: [main, codex/godot-world-integration, codex/moss-marsh-stories]
 
@@ -50,6 +50,9 @@ jobs:
       - name: Reload clock tolerance still catches a clock that goes back or jumps
         working-directory: tests/web-save
         run: node reload-clock-unit.cjs
+      - name: Only "?world=1024" opens the development world's own web save slot
+        working-directory: tests/web-save
+        run: node slot-choice-unit.cjs
       - name: IndexedDB save module in ${{ matrix.browser }}
         working-directory: tests/web-save
         env:
@@ -70,6 +73,19 @@ jobs:
             SAVE_QA_HEADED=1 xvfb-run -a -s "-screen 0 1280x800x24" node run.cjs
           else
             node run.cjs
+          fi
+      - name: World switch in ${{ matrix.browser }} (one click each way, failed and quota saves stay put)
+        if: ${{ !cancelled() }}
+        working-directory: tests/web-save
+        env:
+          SAVE_QA_BROWSER: ${{ matrix.browser }}
+          SAVE_QA_WEB: ${{ runner.temp }}/save-qa-web
+          SAVE_QA_OUTPUT: ${{ runner.temp }}/save-qa-results
+        run: |
+          if [ "$SAVE_QA_BROWSER" = firefox ]; then
+            SAVE_QA_HEADED=1 xvfb-run -a -s "-screen 0 1280x800x24" node world-switch.cjs
+          else
+            node world-switch.cjs
           fi
       - name: Repeat WebKit start and reload
         if: ${{ !cancelled() && matrix.browser == 'webkit' }}

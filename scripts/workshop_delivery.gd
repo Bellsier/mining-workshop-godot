@@ -249,8 +249,8 @@ static func _next_order(data: Dictionary, state: Dictionary, company: Dictionary
 	var rules := _rules(data, "orders")
 	var last: Dictionary = fixed.back()
 	var last_recipe := _recipe(data, String(last["product"]))
-	var sell := maxf(1.0, float(_recipe(data, product).get("sell", 0)))
-	var base := maxi(1, roundi(float(rules.get("REPEAT_VALUE_SHARE", 0.3)) * int(last["qty"]) * float(last_recipe.get("sell", 0)) / sell))
+	var sell := maxf(1.0, trade_value(data, _recipe(data, product)))
+	var base := maxi(1, roundi(float(rules.get("REPEAT_VALUE_SHARE", 0.3)) * int(last["qty"]) * trade_value(data, last_recipe) / sell))
 	var lap := floori(float(progress["repeatDone"]) / fixed.size())
 	var factor := minf(float(rules.get("REPEAT_QTY_CAP_MULT", 2)), 1.0 + float(rules.get("REPEAT_LAP_GROWTH", 0.2)) * lap)
 	var qty := clampi(roundi(base * factor), 1, int(rules.get("REPEAT_MAX_QTY", 100)))
@@ -297,7 +297,7 @@ static func _regular_trade(data: Dictionary, state: Dictionary, company: Diction
 		var recipe := _recipe(data, product)
 		if qty <= 0 or recipe.is_empty():
 			continue
-		var earned := qty * float(recipe["sell"]) * float(rules.get("TRADE_PRICE_MULT", 1.3)) \
+		var earned := qty * trade_value(data, recipe) * float(rules.get("TRADE_PRICE_MULT", 1.3)) \
 			* (1.0 + reputation_effect(data, state, "tradePrice")) * economy_multiplier
 		inventory[product] = float(inventory[product]) - qty
 		state["gold"] = float(state.get("gold", 0)) + earned
@@ -327,7 +327,7 @@ static func _score(data: Dictionary, company: Dictionary, progress: Dictionary, 
 	var weighted_units := minf(qty, maxf(0.0, decay * (1.0 - floor_weight) - previous_qty))
 	var slope := weighted_units * (1.0 - previous_qty / decay) - weighted_units * (weighted_units - 1.0) / (2.0 * decay)
 	var favorite := float(rules.get("FAVORITE_MULT", 1.5)) if company["favorites"].has(String(recipe["key"])) else 1.0
-	return (slope + (qty - weighted_units) * floor_weight) * float(recipe["sell"]) * favorite
+	return (slope + (qty - weighted_units) * floor_weight) * trade_value(data, recipe) * favorite
 
 
 ## The 납품 tab's company cards (web renderDelivery, companyClosedReason, companyScoreText, tradeStatusText) and
@@ -407,18 +407,18 @@ static func preview(data: Dictionary, state: Dictionary, company_id: String, pro
 
 
 static func _shipping_cost(data: Dictionary, state: Dictionary, company: Dictionary, recipe: Dictionary, qty: int) -> int:
-	return ceili(qty * float(recipe["sell"]) * float(_rules(data, "delivery").get("SHIPPING_RATE", 0.1)) \
+	return ceili(qty * trade_value(data, recipe) * float(_rules(data, "delivery").get("SHIPPING_RATE", 0.1)) \
 		* float(company["distance"]) * (1.0 - reputation_effect(data, state, "shippingDiscount")))
 
 
 static func _order_reputation(data: Dictionary, recipe: Dictionary, qty: int) -> int:
 	var rules := _rules(data, "delivery")
-	return clampi(floori(sqrt(qty * float(recipe["sell"]) / float(rules.get("ORDER_VALUE_DIVISOR", 100)))),
+	return clampi(floori(sqrt(qty * trade_value(data, recipe) / float(rules.get("ORDER_VALUE_DIVISOR", 100)))),
 		0, int(rules.get("ORDER_REPUTATION_CAP", 4)))
 
 
 static func _repeat_pay(data: Dictionary, state: Dictionary, recipe: Dictionary, qty: int) -> float:
-	return qty * float(recipe["sell"]) * float(_rules(data, "orders").get("REPEAT_PAY_MULT", 1.2)) \
+	return qty * trade_value(data, recipe) * float(_rules(data, "orders").get("REPEAT_PAY_MULT", 1.2)) \
 		* (1.0 + reputation_effect(data, state, "tradePrice")) * _economy_multiplier(data, state)
 
 
@@ -438,6 +438,22 @@ static func _fixed_order(fixed: Array, index: int) -> Dictionary:
 static func _company_progress(data: Dictionary, state: Dictionary) -> Dictionary:
 	return _delivery(data, state)["companies"]
 
+
+## Economy stage A: the value deliveries, trade, shipping, reputation and repeat orders are computed from.
+## It equals the recipe's sell price today (data/economy_values.json); a missing entry falls back to the sell
+## price, so a later price change moves these only where the table says so.
+static func trade_value(data: Dictionary, recipe: Dictionary) -> float:
+	var entry: Variant = data.get("economy_values", {}).get(str(recipe.get("key", "")), {})
+	if entry is Dictionary and (entry.get("tradeValue") is int or entry.get("tradeValue") is float):
+		return float(entry.tradeValue)
+	return float(recipe.get("sell", 0))
+
+## Economy stage A: the automatic-selling permit price (was sell x AUTO_SELL_COST_MULTIPLIER, same numbers).
+static func permit_cost(data: Dictionary, recipe: Dictionary) -> int:
+	var entry: Variant = data.get("economy_values", {}).get(str(recipe.get("key", "")), {})
+	if entry is Dictionary and (entry.get("permitCost") is int or entry.get("permitCost") is float):
+		return int(entry.permitCost)
+	return int(recipe.get("sell", 0)) * int(data.balance.selling.AUTO_SELL_COST_MULTIPLIER)
 
 static func _recipe(data: Dictionary, id: String) -> Dictionary:
 	for recipe: Dictionary in data.get("recipes", []):
