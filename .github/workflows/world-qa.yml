@@ -123,6 +123,9 @@ jobs:
       - name: Crafting economy candidate table (design only, not read by the game)
         shell: bash
         run: PYTHONIOENCODING=utf-8 python3 -I tools/economy/crafting_candidate.py check
+      - name: Economy stage B simulation (design only, not read by the game)
+        shell: bash
+        run: PYTHONIOENCODING=utf-8 python3 -I tools/economy/stage_b_sim.py
       - name: Blueprint values agreed by the user and nothing invented where it is undecided
         shell: bash
         run: |
