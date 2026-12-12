@@ -140,7 +140,7 @@ var _context_action := ""
 var _garden_text := ""
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not expedition_region.is_empty() or not (event is InputEventKey and event.pressed and not event.echo) or workshop_is_open():
+	if not expedition_region.is_empty() or not (event is InputEventKey and event.pressed and not event.echo) or workshop_is_open() or dialog_is_open():
 		return
 	match event.physical_keycode:
 		KEY_E, KEY_SPACE:
@@ -159,7 +159,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 
 func _interact() -> void:
-	if workshop.input_frozen() or _context.is_empty() or workshop_is_open():
+	if workshop.input_frozen() or _context.is_empty() or workshop_is_open() or dialog_is_open():
 		return
 	if _context == "workshop":
 		_hud.open_workshop()
@@ -183,8 +183,11 @@ func _on_hud_closed() -> void:
 func workshop_is_open() -> bool:
 	return _hud != null and _hud.is_workshop_open()
 
+func dialog_is_open() -> bool:
+	return is_instance_valid(_world) and _world.get("dialog") != null and is_instance_valid(_world.dialog) and _world.dialog.is_open()
+
 func world_input_blocked() -> bool:
-	return workshop_is_open() or (is_instance_valid(workshop) and (workshop.input_frozen() or workshop.state.has("rest")))
+	return workshop_is_open() or dialog_is_open() or (is_instance_valid(workshop) and (workshop.input_frozen() or workshop.state.has("rest")))
 
 func _notification(what: int) -> void:
 	if is_instance_valid(workshop) and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
