@@ -15,6 +15,7 @@ defaults:
 
 jobs:
   web-save:
+    if: github.head_ref != 'design/village-workshop-preview'
     name: Web save durability (${{ matrix.browser }})
     needs: godot
     runs-on: ubuntu-24.04
@@ -102,6 +103,7 @@ jobs:
           retention-days: 30
 
   godot:
+    if: github.head_ref != 'design/village-workshop-preview'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -177,7 +179,7 @@ jobs:
   visual:
     name: Visual QA (Chromium)
     needs: godot
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.head_ref != 'design/village-workshop-preview' }}
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble

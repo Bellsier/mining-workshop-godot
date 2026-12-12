@@ -11,6 +11,7 @@ const mime = {
 async function serve(root) {
   const server = createServer((req, res) => {
     const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
+    if (pathname === '/favicon.ico') return res.writeHead(204).end();
     if (pathname === '/__qa_fixture') {
       res.setHeader('Content-Type', 'text/html');
       return res.end('<!doctype html><title>Isolated visual QA fixture</title><link rel="icon" href="data:,">');

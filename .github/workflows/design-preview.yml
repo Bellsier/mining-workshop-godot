@@ -1,0 +1,176 @@
+name: Village design preview QA
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.head_ref == 'design/village-workshop-preview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Godot and export templates on the runner
+        run: |
+          release=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
+          archive=Godot_v4.4.1-stable_linux.x86_64.zip
+          templates="$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          mkdir -p "$templates"
+          curl -fsSL --retry 3 "$release/$archive" -o "$RUNNER_TEMP/$archive"
+          unzip -q "$RUNNER_TEMP/$archive" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/${archive%.zip}" "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          curl -fsSL --retry 3 "$release/Godot_v4.4.1-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -qj "$RUNNER_TEMP/templates.tpz" 'templates/web_nothreads_*.zip' -d "$templates"
+      - name: Export baseline and design and check desktop save separation
+        run: |
+          baseline="$RUNNER_TEMP/baseline"
+          output="$RUNNER_TEMP/delivery"
+          export XDG_DATA_HOME="$RUNNER_TEMP/profile"
+          mkdir -p "$XDG_DATA_HOME" "$output"/{web,comparison} "$RUNNER_TEMP/web/baseline" "$RUNNER_TEMP/web/design"
+          git worktree add --detach "$baseline" b0b494b060408753d63b04271891e6084b1da4a5
+          qa() { tools/run_godot_qa.sh 120 "$RUNNER_TEMP/$1.log" '-' "${@:2}"; }
+          qa import-baseline godot --headless --path "$baseline" --editor --import
+          qa import-design godot --headless --path . --editor --import
+          qa baseline-desktop xvfb-run -a godot --audio-driver Dummy --path "$baseline" --fixed-fps 60 --quit-after 420
+          original="$XDG_DATA_HOME/godot/app_userdata/Mining Workshop - Godot trial/workshop_save.json"
+          preview="$XDG_DATA_HOME/godot/app_userdata/Mining Workshop - Village Design Preview/workshop_save.json"
+          test -s "$original"
+          cp "$original" "$RUNNER_TEMP/original-save.json"
+          test ! -e "$preview"
+          qa design-desktop xvfb-run -a godot --audio-driver Dummy --path . --fixed-fps 60 --quit-after 420
+          test -s "$preview"
+          cmp "$original" "$RUNNER_TEMP/original-save.json"
+          echo 'Desktop save isolation PASS (separate files, baseline byte-for-byte unchanged)'
+          unset XDG_DATA_HOME
+          qa web-baseline godot --headless --path "$baseline" --export-release Web "$RUNNER_TEMP/web/baseline/index.html"
+          qa web-design godot --headless --path . --export-release Web "$RUNNER_TEMP/web/design/index.html"
+          cp "$RUNNER_TEMP/web/design/"* "$output/web/"
+          cp tests/visual/serve-preview.cjs "$output/web/"
+      - name: Set up browser checks with the runner's Chrome
+        id: web_setup
+        working-directory: tests/visual
+        run: |
+          npm ci
+          chrome="$(command -v google-chrome)"
+          "$chrome" --version
+          printf 'VISUAL_QA_CHROMIUM=%s\nSAVE_QA_CHROMIUM=%s\n' "$chrome" "$chrome" >> "$GITHUB_ENV"
+      - name: Verify same-origin save isolation and capture matched views
+        id: matched
+        working-directory: tests/visual
+        run: node design-preview.cjs "$RUNNER_TEMP/web" "$RUNNER_TEMP/delivery/comparison" 2>&1 | tee "$RUNNER_TEMP/delivery/comparison-run.log"
+      - name: Run existing visual and interaction scenarios on the design build
+        if: ${{ !cancelled() && steps.web_setup.outcome == 'success' }}
+        working-directory: tests/visual
+        env:
+          WEB_SAVE_QA_DATABASE: mining-workshop-godot-village-design-preview
+          VISUAL_QA_SHA: ${{ github.sha }}
+          VISUAL_QA_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          VISUAL_QA_WEB="$RUNNER_TEMP/web/design" VISUAL_QA_OUTPUT="$RUNNER_TEMP/delivery/visual-qa" npm test
+      - name: Encrypt interim build and capture evidence
+        if: ${{ !cancelled() && steps.web_setup.outcome == 'success' }}
+        run: |
+          (cd "$RUNNER_TEMP/delivery" && zip -qr "$RUNNER_TEMP/interim.zip" .)
+          node tests/visual/preview-package.cjs encrypt tests/visual/preview-recipient.pem "$RUNNER_TEMP/interim.zip" "$RUNNER_TEMP/evidence.encrypted"
+      - name: Upload interim encrypted capture evidence
+        if: ${{ !cancelled() && steps.web_setup.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: village-preview-capture-evidence
+          path: ${{ runner.temp }}/evidence.encrypted
+          retention-days: 7
+      - name: Run browser save integrity and recovery regressions
+        if: ${{ !cancelled() && steps.web_setup.outcome == 'success' }}
+        timeout-minutes: 12
+        working-directory: tests/web-save
+        env:
+          WEB_SAVE_QA_DATABASE: mining-workshop-godot-village-design-preview
+        run: |
+          npm ci
+          export SAVE_QA_WEB="$RUNNER_TEMP/web/design"
+          export SAVE_QA_OUTPUT="$RUNNER_TEMP/delivery/save-qa"
+          node store-unit.cjs
+          node run.cjs
+      - name: Encrypt preview files for personal delivery
+        if: ${{ !cancelled() }}
+        run: |
+          if [ ! -s "$RUNNER_TEMP/delivery/web/index.wasm" ]; then exit 0; fi
+          (cd "$RUNNER_TEMP/delivery" && zip -qr "$RUNNER_TEMP/preview.zip" .)
+          node tests/visual/preview-package.cjs encrypt tests/visual/preview-recipient.pem "$RUNNER_TEMP/preview.zip" "$RUNNER_TEMP/preview.encrypted"
+      - name: Upload encrypted files
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: village-preview-encrypted
+          path: ${{ runner.temp }}/preview.encrypted
+          retention-days: 7
+
+  windows-startup:
+    if: github.head_ref == 'design/village-workshop-preview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Export and start the Windows executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = 'https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable'
+          $archive = 'Godot_v4.4.1-stable_win64.exe.zip'
+          $root = Join-Path $env:RUNNER_TEMP 'windows-preview'
+          $templates = Join-Path $env:APPDATA 'Godot/export_templates/4.4.1.stable'
+          New-Item -ItemType Directory -Path $root, $templates -Force | Out-Null
+          curl.exe -fsSL --retry 3 "$release/$archive" -o "$root/engine.zip"
+          if ($LASTEXITCODE) { throw 'Cannot download Godot for Windows' }
+          Expand-Archive -LiteralPath "$root/engine.zip" -DestinationPath $root
+          curl.exe -fsSL --retry 3 "$release/Godot_v4.4.1-stable_export_templates.tpz" -o "$root/templates.tpz"
+          if ($LASTEXITCODE) { throw 'Cannot download export templates' }
+          tar.exe -xf "$root/templates.tpz" -C $templates --strip-components 1 templates/windows_release_x86_64.exe
+          if ($LASTEXITCODE) { throw 'Cannot extract Windows export template' }
+          $godot = Join-Path $root 'Godot_v4.4.1-stable_win64_console.exe'
+          function Invoke-GodotCheck([string] $binary, [string[]] $arguments, [string] $log) {
+            $started = Start-Process -FilePath $binary -ArgumentList $arguments -PassThru -Wait -NoNewWindow
+            if (-not (Test-Path -LiteralPath $log)) { throw "No Godot log: $log" }
+            Get-Content -LiteralPath $log
+            if ($started.ExitCode -ne 0 -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR:|Parse Error:|^ERROR:')) {
+              throw "Godot check failed: $log"
+            }
+          }
+          $import = Join-Path $root 'import.log'
+          Invoke-GodotCheck $godot @('--headless', '--editor', '--import', '--log-file', $import) $import
+          $export = Join-Path $root 'export.log'
+          $game = Join-Path $root 'MiningWorkshopPreview.exe'
+          Invoke-GodotCheck $godot @('--headless', '--export-release', '"Windows Desktop"', $game, '--log-file', $export) $export
+          $smoke = Join-Path $root 'startup.log'
+          Invoke-GodotCheck $game @('--headless', '--fixed-fps', '60', '--quit-after', '120', '--log-file', $smoke) $smoke
+          if (-not (Select-String -LiteralPath $smoke -SimpleMatch 'Godot Engine v4.4.1')) { throw 'Windows startup marker missing' }
+          Write-Output 'Windows executable startup PASS'
+          Compress-Archive -LiteralPath $game -DestinationPath "$root/preview.zip"
+          node tests/visual/preview-package.cjs encrypt tests/visual/preview-recipient.pem "$root/preview.zip" "$root/windows.encrypted"
+          if ($LASTEXITCODE) { throw 'Cannot encrypt Windows executable' }
+      - name: Upload encrypted Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: village-preview-windows-encrypted
+          path: ${{ runner.temp }}/windows-preview/windows.encrypted
+          if-no-files-found: error
+          retention-days: 7
