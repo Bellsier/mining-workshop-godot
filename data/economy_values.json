@@ -1,0 +1,78 @@
+{
+  "stage": "A",
+  "note": "Economy stage A: values the game used to derive from each recipe's sell price, written out so a later sell-price change does not move them. Every value equals the old formula (permitCost = sell x AUTO_SELL_COST_MULTIPLIER, tradeValue = sell). Not a price change.",
+  "recipes": {
+    "steel": {
+      "permitCost": 100,
+      "tradeValue": 5
+    },
+    "coalBrick": {
+      "permitCost": 80,
+      "tradeValue": 4
+    },
+    "alloy": {
+      "permitCost": 400,
+      "tradeValue": 20
+    },
+    "crystalAlloy": {
+      "permitCost": 440,
+      "tradeValue": 22
+    },
+    "specialAlloy": {
+      "permitCost": 1800,
+      "tradeValue": 90
+    },
+    "precisionPart": {
+      "permitCost": 1600,
+      "tradeValue": 80
+    },
+    "relicPart": {
+      "permitCost": 1700,
+      "tradeValue": 85
+    },
+    "quantumCore": {
+      "permitCost": 8000,
+      "tradeValue": 400
+    },
+    "plasmaCore": {
+      "permitCost": 8400,
+      "tradeValue": 420
+    },
+    "ironTool": {
+      "permitCost": 280,
+      "tradeValue": 14
+    },
+    "manaLamp": {
+      "permitCost": 600,
+      "tradeValue": 30
+    },
+    "crystalLens": {
+      "permitCost": 700,
+      "tradeValue": 35
+    },
+    "steelGear": {
+      "permitCost": 1200,
+      "tradeValue": 60
+    },
+    "relicOrnament": {
+      "permitCost": 1400,
+      "tradeValue": 70
+    },
+    "manaEngine": {
+      "permitCost": 4400,
+      "tradeValue": 220
+    },
+    "starLens": {
+      "permitCost": 5200,
+      "tradeValue": 260
+    },
+    "plasmaCell": {
+      "permitCost": 5000,
+      "tradeValue": 250
+    },
+    "precisionMachine": {
+      "permitCost": 6600,
+      "tradeValue": 330
+    }
+  }
+}
