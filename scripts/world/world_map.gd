@@ -460,11 +460,13 @@ func _draw() -> void:
 				draw_rect(Rect2(animal + Vector2(2, -9), Vector2(3, 7)), coat)
 				draw_rect(Rect2(animal + Vector2(5, -8), Vector2(2, 3)), Color("#47372b"))
 			# Art slot stop:<zone> (the frost stop's is the snowy lodge); the name stays drawn above it.
+			var stop_art := Sprites.art("stop:" + zone)
 			if not _draw_art("stop:" + zone, point, Sprites.ANCHOR.stop):
 				draw_rect(Rect2(point + Vector2(-1, -14), Vector2(3, 15)), Color("#705440"))
 				draw_rect(Rect2(point + Vector2(-10, -20), Vector2(22, 9)), Color("#e1cc9f"))
-			draw_string_outline(FONT, point + Vector2(-27, -24), WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color("#302822"))
-			draw_string(FONT, point + Vector2(-27, -24), WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f4e4c2"))
+			var name_at := point + stop_label_offset(stop_art)
+			draw_string_outline(FONT, name_at, WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color("#302822"))
+			draw_string(FONT, name_at, WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f4e4c2"))
 	for p: Dictionary in WorldTerrain.peaks(state.tunnel_unlocked):
 		_draw_peak(to_px(Vector2(p.x, p.y)), p.size)
 	scenery_now = _scenery()
@@ -493,6 +495,15 @@ func _draw_vein(m: Dictionary) -> void:
 		draw_string(FONT, at + Vector2(-3, -6), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color8(230, 226, 214))
 	elif not _near_vein.is_empty() and _near_vein.id == m.id:
 		draw_arc(at + Vector2(0, -4), 14.0, 0.0, TAU, 24, Color("f0d599"), 1.0)
+
+## Where a stop's name is written (text baseline, from the stop's ground point): the old spot above the painted
+## sign, or, with a taller replacement picture, 3px above its top so the name never covers the picture.
+static func stop_label_offset(picture: Texture2D) -> Vector2:
+	var y := -24.0
+	if picture != null:
+		var top := Sprites.origin(picture, Vector2.ZERO, Sprites.ANCHOR.stop).y
+		y = minf(y, top - 3.0)
+	return Vector2(-27, y)
 
 ## Draws a replacement picture for an art slot at a ground point; false when there is none (draw the old way).
 func _draw_art(key: String, at: Vector2, anchor: int) -> bool:

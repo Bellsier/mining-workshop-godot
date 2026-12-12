@@ -1,11 +1,13 @@
 extends SceneTree
-## Art replacement slots (docs/art/art-slots.md), with pictures written to a scratch folder under user://.
+## Art replacement slots (docs/art/art-slots.md), with pictures written to a scratch folder of its own under
+## user:// (a new name each run, removed at the end; run it with a throwaway APPDATA as CI and tools/ do).
 ##   godot --headless --path . --script res://tools/art_slots_test.gd
 ## 1. No picture: every sprite and the ground are painted exactly as before.
 ## 2. A picture for a sprite key is drawn instead, standing on the same ground point (ANCHOR); other keys stay
 ##    painted. NPC and stop slots return the picture only when one exists.
 ## 3. Ground pictures replace the base looks or one region's looks; a wrong-sized picture is ignored; the
 ##    collision columns are the same with or without pictures.
+## 3b. A stop's name moves above a taller replacement picture and stays where it was without one.
 ## 4. The 1024 map with pictures in every new slot draws without errors and has the same obstacles and the
 ##    same action next to Ui as without them.
 ## Prints "ART SLOTS PASS" and exits 0, or lists the failures and exits 1.
@@ -13,7 +15,9 @@ extends SceneTree
 const Sprites := preload("res://scripts/world/world_sprites.gd")
 const Tiles := preload("res://scripts/world/world_tiles.gd")
 const World := preload("res://scripts/world/world_state.gd")
-const SCRATCH := "user://art_slots_test"
+const MapScript := preload("res://scripts/world/world_map.gd")
+
+var SCRATCH := "user://art_slots_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 
 var _failures: Array[String] = []
 
@@ -75,6 +79,15 @@ func _run() -> void:
 				shapes_ok = false
 	_check(shapes_ok, "collision columns are unchanged with pictures")
 
+	# 3b. Stop names and tall pictures.
+	_check(MapScript.stop_label_offset(null) == Vector2(-27, -24), "no stop picture: the name stays at the old spot")
+	var lodge := Sprites.art("stop:frost")
+	var lodge_top := Sprites.origin(lodge, Vector2.ZERO, Sprites.ANCHOR.stop).y
+	_check(MapScript.stop_label_offset(lodge).y <= lodge_top - 3.0, "the name sits above the 40x32 lodge picture")
+	var tall := ImageTexture.create_from_image(Image.create_empty(48, 48, false, Image.FORMAT_RGBA8))
+	_check(MapScript.stop_label_offset(tall).y <= Sprites.origin(tall, Vector2.ZERO, Sprites.ANCHOR.stop).y - 3.0,
+		"the name sits above a 48x48 picture")
+
 	# 4. The map with pictures.
 	Sprites.art_dir = sprite_dir
 	Sprites.clear_cache()
@@ -93,6 +106,9 @@ func _run() -> void:
 	Sprites.clear_cache()
 	for f in ["sprites/prop__bigTree.png", "sprites/npc__ui.png", "sprites/stop__frost.png", "tiles/ground__frost.png", "tiles/ground.png"]:
 		DirAccess.remove_absolute(SCRATCH + "/" + f)
+	for d in ["sprites", "tiles", ""]:
+		DirAccess.remove_absolute(SCRATCH + "/" + d if not d.is_empty() else SCRATCH)
+	_check(not DirAccess.dir_exists_absolute(SCRATCH), "the scratch folder is removed")
 	if _failures.is_empty():
 		print("ART SLOTS PASS")
 		quit(0)
