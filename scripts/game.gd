@@ -118,6 +118,8 @@ func bind_level(level: Node2D, player: Node2D) -> void:
 			player.position = Vector2(x, y)
 
 func _process(_delta: float) -> void:
+	if _hud != null:
+		_hud.set_world_controls_hidden(dialog_is_open())
 	if _hud == null or not is_instance_valid(workshop.player) or workshop.input_frozen():
 		return
 	# During a scene change the old world is still valid but no longer in the tree.

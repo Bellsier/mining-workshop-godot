@@ -46,6 +46,13 @@ func _run() -> void:
 	_check(dialog.is_open() and dialog.shown.size() == 1 and not str(dialog.shown[0]).is_empty(),
 		"E next to Ui opens the dialog with a greeting (%s)" % [dialog.shown])
 	_check(game.dialog_is_open() and game.world_input_blocked(), "an open dialog blocks walking and map actions")
+	await process_frame
+	var hud: CanvasLayer = game._hud
+	var modal: CanvasLayer = dialog.get_parent()
+	_check(modal.layer > hud.layer and (modal.get_node("DialogBlocker") as Control).visible,
+		"the dialog is drawn above the HUD with a blocker behind it (layer %d over %d)" % [modal.layer, hud.layer])
+	_check(not hud._action.visible and not hud._context_hint.visible and not map._region_label.visible,
+		"the world action button, key hint and place line are hidden while the dialog is open")
 	var start: Vector2 = map.player.position
 	Input.action_press("move_right")
 	for frame in 6:
@@ -93,6 +100,9 @@ func _run() -> void:
 	await process_frame
 	_check(dialog.shown.size() == shown_before and not dialog.is_open(), "a late reply after closing is ignored")
 	_check(not game.dialog_is_open() and not game.world_input_blocked(), "closing gives the player control back")
+	await process_frame
+	_check(not (dialog.get_parent().get_node("DialogBlocker") as Control).visible and map._region_label.visible
+		and game._hud._action.visible == not game._hud._action_label.is_empty(), "closing brings the world controls back")
 
 	economy.npc_talk.client = null
 	_talk_to_ui(map, economy)
