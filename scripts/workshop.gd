@@ -1093,10 +1093,11 @@ const NPC_RESIDENTS := {
 }
 
 ## A contract v1 request with only words the player can see: the place name, the calendar and the day.
-func npc_request(npc_id: String, request_id: String, event: String, place: String) -> Dictionary:
+## player_text is what the player typed in the dialog window (a "talk" event); it is never saved.
+func npc_request(npc_id: String, request_id: String, event: String, place: String, player_text := "") -> Dictionary:
 	var day := floori(float(state.active_seconds) / 900.0) + 1
 	return {"request_id": request_id, "npc_id": npc_id, "event": event,
-		"player_text": "", "player_name": "", "day": day,
+		"player_text": player_text, "player_name": "", "day": day,
 		"scene": {"place": place, "time": calendar_caption(), "weather": ""}}
 
 ## Read-only fallback for the locally authored village guide. Keep provider
