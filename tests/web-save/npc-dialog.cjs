@@ -61,8 +61,7 @@ async function placeBesideUi(page, origin, state) {
     { x: state.position.x, y: state.position.y }, { timeout: 20000 });
 }
 
-// Waits for the world action to offer talking to Ui; turns left (holding the key until the player faces left)
-// if a vein beside her came first.
+// Waits for the world action to offer talking to Ui; turns left with a short tap if a vein beside her came first.
 async function talkAction(page) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const deadline = Date.now() + 8000;
@@ -71,9 +70,10 @@ async function talkAction(page) {
       if (action && action.text.includes('우이')) return action;
       await delay(200);
     }
-    await page.keyboard.down('a');
-    await page.waitForFunction(() => window.__trial_facing === 'left', undefined, { timeout: 3000 }).catch(() => {});
-    await page.keyboard.up('a');
+    // A short tap turns the player; holding would walk them past Ui on a slow software-rendered page.
+    if (await page.evaluate(() => window.__trial_facing) !== 'left') {
+      await page.keyboard.down('a'); await delay(40); await page.keyboard.up('a');
+    }
   }
   throw new Error('the action never offered talking to Ui: ' + JSON.stringify(await hud(page)));
 }
