@@ -416,11 +416,33 @@ func _build_ui() -> void:
 	layer.add_child(minimap)
 	minimap.position = Vector2(6, 6)
 	minimap.setup(state, _economy(), player)
+	# The dialog is modal: its own layer above the workshop HUD (layer 12), with a full-screen blocker behind
+	# the window so a click or tap beside it never reaches the world or the HUD. World controls are hidden
+	# while it is open (game.gd, workshop_hud.gd, touch_stick.gd).
+	var modal := CanvasLayer.new()
+	modal.name = "DialogLayer"
+	modal.layer = 20
+	add_child(modal)
+	var blocker := ColorRect.new()
+	blocker.name = "DialogBlocker"
+	blocker.color = Color(0, 0, 0, 0.18)
+	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
+	blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blocker.visible = false
+	modal.add_child(blocker)
 	dialog = preload("res://scripts/world/npc_dialog.gd").new()
 	dialog.name = "NpcDialog"
-	layer.add_child(dialog)
+	modal.add_child(dialog)
+	dialog.opened.connect(func() -> void: _set_dialog_shown(true, blocker))
+	dialog.closed.connect(func() -> void: _set_dialog_shown(false, blocker))
 	dialog.setup(_economy(), func() -> String:
 		return str(state.place_at(to_units(player.position)).label) if is_instance_valid(player) else "")
+
+func _set_dialog_shown(shown: bool, blocker: Control) -> void:
+	blocker.visible = shown
+	# The bottom-left place line and toast sit where the window is; they come back when it closes.
+	_region_label.visible = not shown
+	_toast.visible = not shown
 
 # --- drawing --------------------------------------------------------------------------------------------
 

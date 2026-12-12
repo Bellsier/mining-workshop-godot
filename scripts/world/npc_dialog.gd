@@ -6,6 +6,7 @@ extends PanelContainer
 ## closing (Esc, the close button) cancels the one still waiting. Keyboard, mouse and touch all work.
 
 signal closed
+signal opened
 
 const FONT := preload("res://fonts/Galmuri9.ttf")
 const NpcTalkAdapter := preload("res://scripts/npc/npc_talk_adapter.gd")
@@ -20,6 +21,11 @@ var npc_name := ""
 var pending_id := ""
 ## Every reply shown, newest last. Read by tests.
 var shown: Array[String] = []
+## The last request this window sent: its event and how many characters the player typed (tests only;
+## the words themselves are not kept here).
+var last_event := ""
+var last_words_length := 0
+var _qa_callback: JavaScriptObject
 
 var _seq := 0
 var _name: Label
@@ -76,6 +82,31 @@ func _ready() -> void:
 	row.add_child(_again)
 	close_button = _button("닫기", close)
 	row.add_child(close_button)
+	if OS.has_feature("web"):
+		_qa_callback = JavaScriptBridge.create_callback(_qa_hook)
+		JavaScriptBridge.get_interface("window").__trial_dialog = _qa_callback
+
+
+## Browser QA aid, like window.__trial_hud: window.__trial_dialog() answers in window.__trial_dialog_out (JSON)
+## with what the window shows, where its controls are (window pixels), and whether the world controls behind
+## it are hidden. It only reports. No save data, no player words.
+func _qa_hook(_args: Array) -> void:
+	var to_window := get_viewport().get_final_transform()
+	var rect_of := func(c: Control) -> Array:
+		var r: Rect2 = to_window * c.get_global_rect()
+		return [r.position.x, r.position.y, r.size.x, r.size.y]
+	var stick_visible := false
+	for node in get_tree().root.find_children("*", "Control", true, false):
+		var script: Script = node.get_script()
+		if script != null and script.resource_path.ends_with("touch_stick.gd") and node.is_visible_in_tree():
+			stick_visible = true
+	var out := {"open": visible, "pending": not pending_id.is_empty(), "shown": shown.size(),
+		"text": _text.text, "entry_length": entry.text.length(), "entry_focused": entry.has_focus(),
+		"last_event": last_event, "last_words_length": last_words_length, "stick_visible": stick_visible,
+		"rects": {"panel": rect_of.call(self), "entry": rect_of.call(entry), "send": rect_of.call(_send),
+			"greet": rect_of.call(_again), "close": rect_of.call(close_button)},
+		"send_disabled": _send.disabled}
+	JavaScriptBridge.get_interface("window").__trial_dialog_out = JSON.stringify(out)
 
 
 func setup(game_economy: Node, place: Callable) -> void:
@@ -102,6 +133,7 @@ func open(rid: String, info: Dictionary) -> void:
 	entry.text = ""
 	shown.clear()
 	visible = true
+	opened.emit()
 	_ask("greet", "")
 	_focus_input()
 
@@ -134,6 +166,8 @@ func _ask(event: String, words: String) -> bool:
 	var id := "%s-dialog-%d-%d" % [resident_id, Time.get_ticks_usec(), _seq]
 	var request: Dictionary = economy.npc_request(npc_id, id, event, str(place_words.call()), words)
 	pending_id = id
+	last_event = event
+	last_words_length = words.length()
 	_set_waiting(true)
 	economy.npc_talk.request(request, _on_reply)
 	return true

@@ -222,16 +222,35 @@ func close_workshop() -> void:
 	_bar.show()
 	_save_indicator.show()
 	_update_hint()
-	_action.visible = not _action_label.is_empty()
-	_torch.visible = _torch_callback.is_valid()
-	_garden.visible = not _garden.text.is_empty()
-	_context_hint.visible = not _context_hint_text.is_empty()
+	_action.visible = not _action_label.is_empty() and not _world_controls_hidden
+	_torch.visible = _torch_callback.is_valid() and not _world_controls_hidden
+	_garden.visible = not _garden.text.is_empty() and not _world_controls_hidden
+	_context_hint.visible = not _context_hint_text.is_empty() and not _world_controls_hidden
 	_place_action_detail()
 	_notebook_region = ""
 	closed.emit()
 
 func is_workshop_open() -> bool:
 	return is_instance_valid(_overlay) and _overlay.visible
+
+## While a resident's dialog window is open the world's own action button, key hint, garden and torch buttons
+## are hidden (they would sit on top of the window); they come back as they were when it closes.
+var _world_controls_hidden := false
+
+func set_world_controls_hidden(hidden: bool) -> void:
+	if hidden == _world_controls_hidden:
+		return
+	_world_controls_hidden = hidden
+	if not is_instance_valid(_action):
+		return
+	_action.visible = _world_controls_shown() and not _action_label.is_empty()
+	_torch.visible = _world_controls_shown() and _torch_callback.is_valid()
+	_garden.visible = _world_controls_shown() and not _garden.text.is_empty()
+	_context_hint.visible = _world_controls_shown() and not _context_hint_text.is_empty()
+	_place_action_detail()
+
+func _world_controls_shown() -> bool:
+	return not is_workshop_open() and not _world_controls_hidden
 
 func set_action(label: String, callback: Callable = Callable()) -> void:
 	_action_label = label
@@ -246,7 +265,7 @@ func set_action(label: String, callback: Callable = Callable()) -> void:
 			_action_head = label.substr(0, cut)
 			_action_rest = label.substr(cut + 3)
 		_action.text = _action_head
-		_action.visible = not label.is_empty() and not is_workshop_open()
+		_action.visible = not label.is_empty() and _world_controls_shown()
 		_action_detail.text = _action_rest
 		_place_action_detail()
 
@@ -267,14 +286,14 @@ func set_garden(label: String, callback: Callable = Callable()) -> void:
 	_garden_callback = callback
 	if is_instance_valid(_garden):
 		_garden.text = label
-		_garden.visible = not label.is_empty() and not is_workshop_open()
+		_garden.visible = not label.is_empty() and _world_controls_shown()
 		_place_action_detail()
 
 ## Shows the torch button on touch screens while `callback` is valid (the world map), hides it otherwise.
 func set_torch(callback: Callable) -> void:
 	_torch_callback = callback if DisplayServer.is_touchscreen_available() else Callable()
 	if is_instance_valid(_torch):
-		_torch.visible = _torch_callback.is_valid() and not is_workshop_open()
+		_torch.visible = _torch_callback.is_valid() and _world_controls_shown()
 
 func set_context_hint(message: String) -> void:
 	# the key hint names the action as the button does (its cost is on the line above)
@@ -283,7 +302,7 @@ func set_context_hint(message: String) -> void:
 	_context_hint_text = message
 	if is_instance_valid(_context_hint):
 		_context_hint.text = message
-		_context_hint.visible = not message.is_empty() and not is_workshop_open()
+		_context_hint.visible = not message.is_empty() and _world_controls_shown()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible or not is_instance_valid(_workshop) or _workshop.input_frozen():

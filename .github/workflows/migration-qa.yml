@@ -112,6 +112,13 @@ jobs:
         run: |
           node region-story.cjs
           node expedition.cjs
+      - name: Ui's dialog window in Chromium (desktop keyboard and mouse, phone touch; model off)
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        working-directory: tests/web-save
+        env:
+          SAVE_QA_WEB: ${{ runner.temp }}/save-qa-web
+          SAVE_QA_OUTPUT: ${{ runner.temp }}/save-qa-results
+        run: node npc-dialog.cjs
       - name: Keep browser save evidence
         if: always()
         uses: actions/upload-artifact@v4
