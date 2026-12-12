@@ -100,6 +100,12 @@ var _web_candidate_gameplay := false
 ## web original, whose label keeps showing the last save between its periodic saves.
 var _dirty_shown := false
 var _web_candidate_shown := false
+## Web world switch waiting for its last save: "" (none), "1024" or "main". While set, input and game time
+## stop, so nothing new is changed after the final snapshot. It ends by reopening the page at the other world
+## (that save succeeded) or by staying here (failed, conflict, quota, blocked, or too slow). Never retried.
+var _world_transition := ""
+var _world_transition_deadline := 0.0
+const WORLD_TRANSITION_TIMEOUT := 20.0
 
 func _ready() -> void:
 	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string(CATALOG))
@@ -165,15 +171,22 @@ func open_world(to_1024: bool) -> bool:
 		return _reject("저장을 쓰지 않는 실행이라 월드를 바꿀 수 없어요.")
 	if input_frozen() or is_protected() or _save_blocked or not is_instance_valid(player):
 		return _reject("지금은 월드를 바꿀 수 없어요. 저장 상태를 먼저 확인해 주세요.")
+	if OS.has_feature("web"):
+		if _web_api == null:
+			return _reject("지금은 월드를 바꿀 수 없어요. 저장 상태를 먼저 확인해 주세요.")
+		# The browser saves asynchronously: wait for this one save, then switch (see _continue_world_transition).
+		_world_transition = "1024" if to_1024 else "main"
+		_world_transition_deadline = _now() + WORLD_TRANSITION_TIMEOUT
+		feedback.emit("저장을 마치고 월드를 바꿔요.")
+		# Always write the final snapshot, even if only the game's own ticks changed it.
+		_dirty = true
+		flush(true)
+		_continue_world_transition()
+		return world_transition_pending()
 	flush(true)
 	# "saved_basic" is a finished save too (the browser only keeps it without a durability promise).
 	if _dirty or save_status not in ["saved", "saved_basic"]:
 		return _reject("저장이 끝난 뒤에 다시 눌러 주세요. 지금 월드는 그대로예요.")
-	if OS.has_feature("web"):
-		if _web_api == null:
-			return _reject("지금은 월드를 바꿀 수 없어요. 저장 상태를 먼저 확인해 주세요.")
-		_web_api.openWorld(to_1024)
-		return true
 	Save.choose_world("1024" if to_1024 else "main")
 	_load_initial_state(Save.load_game(), Save.has_file())
 	world_replaced.emit()
@@ -188,8 +201,33 @@ func _new_desktop_world() -> Dictionary:
 	var history := "mirror" if preview.layout_seed % 2 == 0 else "pillar"
 	return {"world": preview.to_dict(), "historic_event": history}
 
+## Called after each web save finishes while a world switch waits: switches only after a successful save
+## that holds everything (input and time are stopped meanwhile); any failure cancels and stays here.
+func _continue_world_transition() -> void:
+	if _world_transition.is_empty() or _world_transition == "leaving" or not _web_operation.is_empty():
+		return
+	if _save_blocked or _choice_pending or _dirty or save_status not in ["saved", "saved_basic"]:
+		_cancel_world_transition("저장이 끝나지 않아 월드를 바꾸지 않았어요. 지금 월드는 그대로예요.")
+		return
+	var to_1024 := _world_transition == "1024"
+	_world_transition = "leaving"
+	# The page normally unloads right away; if the browser keeps it, input comes back after this pause.
+	_world_transition_deadline = _now() + 10.0
+	_web_api.openWorld(to_1024)
+
+func _cancel_world_transition(message: String) -> void:
+	if _world_transition.is_empty():
+		return
+	_world_transition = ""
+	_world_transition_deadline = 0.0
+	feedback.emit(message)
+	changed.emit()
+
+func world_transition_pending() -> bool:
+	return not _world_transition.is_empty()
+
 func input_frozen() -> bool:
-	return _web_operation in ["claim", "loading", "import", "set_aside"] or _choice_pending
+	return not _world_transition.is_empty() or _web_operation in ["claim", "loading", "import", "set_aside"] or _choice_pending
 
 func _set_save_status(status: String, detail := "") -> void:
 	if status == save_status and detail == save_detail:
@@ -2316,6 +2354,7 @@ func _on_web_commit(args: Array) -> void:
 	if _flush_after_operation:
 		_flush_after_operation = false
 		flush(true)
+	_continue_world_transition()
 
 
 ## Failed writes are retried later with a growing pause; the last saved record stays as it was.
@@ -2373,6 +2412,9 @@ func flush(force := false) -> void:
 
 func _process(delta: float) -> void:
 	npc_talk.poll()
+	if not _world_transition.is_empty() and _now() >= _world_transition_deadline:
+		# Never wait forever: the save or the page change did not finish in time. Both saves are as they were.
+		_cancel_world_transition("월드를 바꾸지 못했어요. 지금 월드는 그대로예요. 다시 눌러 주세요.")
 	if input_frozen():
 		return
 	_record_position()
