@@ -1,0 +1,322 @@
+{
+  "frost-1440x810": {
+    "fps": 120.0,
+    "frame_ms_mean": 8.33,
+    "frame_ms_worst": 15.2,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      4320,
+      2430
+    ],
+    "static_mem_mb": 72.5,
+    "texture_mem_mb": 13.2,
+    "video_mem_mb": 43.8,
+    "window": [
+      1440,
+      810
+    ]
+  },
+  "frost-1920x1080": {
+    "fps": 119.6,
+    "frame_ms_mean": 8.36,
+    "frame_ms_worst": 14.38,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      7680,
+      4320
+    ],
+    "static_mem_mb": 74.4,
+    "texture_mem_mb": 21.2,
+    "video_mem_mb": 51.7,
+    "window": [
+      1920,
+      1080
+    ]
+  },
+  "frost-568x320": {
+    "fps": 119.6,
+    "frame_ms_mean": 8.36,
+    "frame_ms_worst": 14.67,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      672,
+      379
+    ],
+    "static_mem_mb": 72.2,
+    "texture_mem_mb": 6.2,
+    "video_mem_mb": 36.7,
+    "window": [
+      568,
+      320
+    ]
+  },
+  "frost-960x540": {
+    "fps": 119.9,
+    "frame_ms_mean": 8.34,
+    "frame_ms_worst": 14.26,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      1920,
+      1080
+    ],
+    "static_mem_mb": 72.2,
+    "texture_mem_mb": 8.4,
+    "video_mem_mb": 39.0,
+    "window": [
+      960,
+      540
+    ]
+  },
+  "ui-1440x810": {
+    "fps": 119.8,
+    "frame_ms_mean": 8.35,
+    "frame_ms_worst": 15.82,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      4320,
+      2430
+    ],
+    "static_mem_mb": 72.5,
+    "texture_mem_mb": 13.1,
+    "video_mem_mb": 43.6,
+    "window": [
+      1440,
+      810
+    ]
+  },
+  "ui-1920x1080": {
+    "fps": 119.4,
+    "frame_ms_mean": 8.37,
+    "frame_ms_worst": 15.71,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      7680,
+      4320
+    ],
+    "static_mem_mb": 74.4,
+    "texture_mem_mb": 21.0,
+    "video_mem_mb": 51.6,
+    "window": [
+      1920,
+      1080
+    ]
+  },
+  "ui-568x320": {
+    "fps": 119.9,
+    "frame_ms_mean": 8.34,
+    "frame_ms_worst": 15.19,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      672,
+      379
+    ],
+    "static_mem_mb": 72.1,
+    "texture_mem_mb": 6.1,
+    "video_mem_mb": 36.7,
+    "window": [
+      568,
+      320
+    ]
+  },
+  "ui-960x540": {
+    "fps": 119.9,
+    "frame_ms_mean": 8.34,
+    "frame_ms_worst": 15.51,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      1920,
+      1080
+    ],
+    "static_mem_mb": 72.1,
+    "texture_mem_mb": 8.4,
+    "video_mem_mb": 38.9,
+    "window": [
+      960,
+      540
+    ]
+  },
+  "village-1440x810": {
+    "fps": 488.7,
+    "frame_ms_mean": 2.05,
+    "frame_ms_worst": 8.38,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      4320,
+      2430
+    ],
+    "static_mem_mb": 66.7,
+    "texture_mem_mb": 9.9,
+    "video_mem_mb": 28.3,
+    "window": [
+      1440,
+      810
+    ]
+  },
+  "village-1920x1080": {
+    "fps": 120.6,
+    "frame_ms_mean": 8.29,
+    "frame_ms_worst": 26.8,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      7680,
+      4320
+    ],
+    "static_mem_mb": 68.6,
+    "texture_mem_mb": 17.8,
+    "video_mem_mb": 46.3,
+    "window": [
+      1920,
+      1080
+    ]
+  },
+  "village-568x320": {
+    "fps": 455.0,
+    "frame_ms_mean": 2.2,
+    "frame_ms_worst": 7.68,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      672,
+      379
+    ],
+    "static_mem_mb": 66.4,
+    "texture_mem_mb": 2.9,
+    "video_mem_mb": 13.2,
+    "window": [
+      568,
+      320
+    ]
+  },
+  "village-960x540": {
+    "fps": 433.9,
+    "frame_ms_mean": 2.3,
+    "frame_ms_worst": 7.71,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      1920,
+      1080
+    ],
+    "static_mem_mb": 66.4,
+    "texture_mem_mb": 5.2,
+    "video_mem_mb": 17.5,
+    "window": [
+      960,
+      540
+    ]
+  },
+  "workshop-1440x810": {
+    "fps": 120.0,
+    "frame_ms_mean": 8.33,
+    "frame_ms_worst": 16.77,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      4320,
+      2430
+    ],
+    "static_mem_mb": 66.7,
+    "texture_mem_mb": 9.9,
+    "video_mem_mb": 38.4,
+    "window": [
+      1440,
+      810
+    ]
+  },
+  "workshop-1920x1080": {
+    "fps": 119.7,
+    "frame_ms_mean": 8.35,
+    "frame_ms_worst": 15.53,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      7680,
+      4320
+    ],
+    "static_mem_mb": 68.6,
+    "texture_mem_mb": 17.8,
+    "video_mem_mb": 48.4,
+    "window": [
+      1920,
+      1080
+    ]
+  },
+  "workshop-568x320": {
+    "fps": 119.8,
+    "frame_ms_mean": 8.35,
+    "frame_ms_worst": 15.37,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      672,
+      379
+    ],
+    "static_mem_mb": 66.4,
+    "texture_mem_mb": 2.9,
+    "video_mem_mb": 31.5,
+    "window": [
+      568,
+      320
+    ]
+  },
+  "workshop-960x540": {
+    "fps": 119.4,
+    "frame_ms_mean": 8.38,
+    "frame_ms_worst": 14.84,
+    "logical": [
+      480.0,
+      270.0
+    ],
+    "rendered": [
+      1920,
+      1080
+    ],
+    "static_mem_mb": 66.4,
+    "texture_mem_mb": 5.2,
+    "video_mem_mb": 33.7,
+    "window": [
+      960,
+      540
+    ]
+  }
+}
