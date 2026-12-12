@@ -25,16 +25,18 @@ const centre = async (page, rect) => {
   return { x: x + w / 2, y: y + h / 2 };
 };
 
-// Commits Korean the way a real input method does: a composition, then its commit (Chromium DevTools protocol).
-// Godot's web build reads typed Korean from composition events, so plain inserted text would not reach it.
+// Commits Korean the way a browser input method does: composition events on the focused element. Godot's web
+// build reads typed Korean only from its hidden input-method field (div.ime), which has the focus while the
+// text box is being edited; the check that it has the focus is part of the test.
 async function typeKorean(page, text) {
-  const cdp = await page.context().newCDPSession(page);
-  try {
-    await cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
-    await cdp.send('Input.insertText', { text });
-  } finally {
-    await cdp.detach();
-  }
+  const focused = await page.evaluate(text => {
+    const ime = document.activeElement;
+    if (!ime || !ime.classList.contains('ime')) return false;
+    for (const [type, data] of [['compositionstart', ''], ['compositionupdate', text], ['compositionend', text]])
+      ime.dispatchEvent(new CompositionEvent(type, { data, bubbles: true }));
+    return true;
+  }, text);
+  assert.ok(focused, 'the input-method field has the focus while typing in the text box');
 }
 
 async function untilDialog(page, test, message, timeout = 15000) {
@@ -119,10 +121,9 @@ async function verify(browser, origin, touch) {
     d = await dialog(page);
     assert.ok(d.open, tag + ': a click beside the window keeps it open');
     if (!touch) {
-      // The keys above went to the text box (it keeps the focus), not to walking: clear what they typed.
-      await page.keyboard.press('End');
-      for (let i = 0; i < 6; i++) await page.keyboard.press('Backspace');
-      d = await untilDialog(page, s => s.entry_length === 0, 'the text box can be cleared');
+      // The click beside the window took the focus off the text box, so the keys typed nothing into it either.
+      assert.equal(d.entry_focused, false, tag + ': a click beside the window takes the focus off the text box');
+      assert.equal(d.entry_length, 0, tag + ': the movement keys typed nothing');
     }
 
     if (!touch) {
@@ -135,9 +136,10 @@ async function verify(browser, origin, touch) {
       assert.equal(d.last_words_length, 7);
       assert.equal(d.entry_length, 0, 'the box is cleared after sending');
       console.log('PASS', tag, 'Korean + Enter sent "talk" (7 characters); reply shown:', JSON.stringify(d.text));
-      // 보내기 with a click.
-      await page.mouse.click(...Object.values(await centre(page, d.rects.entry)));
+      // The box stays in editing mode after Enter: the next Korean line goes in without clicking it again.
       await typeKorean(page, '고마워요');
+      await untilDialog(page, s => s.entry_length === 4, 'Korean typed right after a reply arrives in the text box');
+      // 보내기 with a click.
       await page.mouse.click(...Object.values(await centre(page, d.rects.send)));
       d = await untilDialog(page, s => s.last_event === 'talk' && s.last_words_length === 4 && !s.pending && s.shown >= 3, 'the send button sends');
       console.log('PASS', tag, 'the send button sent "talk"; reply shown:', JSON.stringify(d.text));

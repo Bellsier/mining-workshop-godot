@@ -59,3 +59,15 @@
   - 관찰 값 `window.__trial_dialog()`는 Web에서만 켜지고 읽기만 합니다. 열림 여부, 표시된 응답, 버튼 위치, 마지막 요청 종류, 입력 글자 수, 조이스틱 표시를 알려 주며, 입력한 말과 저장 데이터는 담지 않습니다.
 - 실모델은 꺼져 있어서, 응답은 내장 대사입니다. talk 요청이 실제로 나가는지는 요청 종류와 글자 수로 확인합니다.
 - 모바일 소프트 키보드가 창을 가리는지는 실제 기기에서 확인해야 합니다(이번 범위 밖).
+
+### Korean input stays on (web)
+
+On the web, Godot takes Korean only from a hidden browser field (`div.ime`) that is open while the text box is
+being edited. Two cases left a caret in the box while Korean went nowhere; both are fixed in `npc_dialog.gd`:
+
+- Enter used to end the box's editing mode, which closed the field. The box now keeps editing after Enter
+  (`keep_editing_on_text_submit`), and the next line can be typed straight away.
+- A click beside the box, or the window losing focus, closes the field in the browser. The box now gives up its
+  focus then, so the player clicks it again, which opens the field again.
+
+`tests/web-save/npc-dialog.cjs` types through composition events on the focused field and checks both cases.
