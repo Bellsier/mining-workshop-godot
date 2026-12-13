@@ -28,6 +28,9 @@ const INTERACT_RANGE := 1.15
 ## web TD_DOOR: in front of a door it is picked over a nearer point to the side; behind a building it counts
 ## farther; facing it breaks a near tie. Only the order of what is in reach changes, never the reach.
 const DOOR := {"FRONT_DEPTH": 0.9, "FRONT": 0.3, "BEHIND": 0.5, "FACING": 0.15}
+## Facing a resident counts it this much nearer (scaled by how straight the player faces it), so a vein beside
+## Ui does not take E away from her. Reach is unchanged; with no facing it is plain nearest, as before.
+const RESIDENT_FACING := 0.45
 
 @export var seeded_world := false
 @export var world_seed := 12345
@@ -44,6 +47,9 @@ var _stream_complete := false
 var _last_life_second := -1
 var _region_label: Label
 var _toast: Label
+## The conversation window for residents that have one (DIALOG_RESIDENTS); others keep the one-line toast.
+var dialog: PanelContainer
+const DIALOG_RESIDENTS := ["ui"]
 ## Running talk request per resident id (workshop NPC_RESIDENTS).
 var _talk_ids := {}
 var _toast_left := 0.0
@@ -74,12 +80,14 @@ func _ready() -> void:
 	ground = get_parent().get_node("Ground")
 	player = get_parent().get_node_or_null("Player")
 	var tints: Array[Color] = []
+	var zones: Array[String] = []
 	if state.seeded.get("size") == WorldState.LARGE_SEEDED_SIZE:
 		for zone: String in WorldState.FRONTIER_COLORS:
 			if zone != "meadow":
 				_terrain_palettes.append(zone)
 				tints.append(WorldState.FRONTIER_COLORS[zone])
-	ground.tile_set = WorldTiles.make_tileset(tints)
+				zones.append(zone)
+	ground.tile_set = WorldTiles.make_tileset(tints, zones)
 	_bodies = Node2D.new()
 	_bodies.name = "Obstacles"
 	add_child(_bodies)
@@ -346,7 +354,8 @@ func _physics_process(delta: float) -> void:
 	var talker := _economy()
 	if talker != null:
 		for rid: String in talker.NPC_RESIDENTS:
-			if talker.npc_talk.is_busy(talker.NPC_RESIDENTS[rid].npc_id):
+			# A resident with a dialog window shows its thinking in the window, where Esc stops it.
+			if rid not in DIALOG_RESIDENTS and talker.npc_talk.is_busy(talker.NPC_RESIDENTS[rid].npc_id):
 				text += "\n%s 생각 중…  %s  ·  멈추기" % [talker.NPC_RESIDENTS[rid].name, _key_name()]
 	if text != _place:
 		_place = text
@@ -407,6 +416,33 @@ func _build_ui() -> void:
 	layer.add_child(minimap)
 	minimap.position = Vector2(6, 6)
 	minimap.setup(state, _economy(), player)
+	# The dialog is modal: its own layer above the workshop HUD (layer 12), with a full-screen blocker behind
+	# the window so a click or tap beside it never reaches the world or the HUD. World controls are hidden
+	# while it is open (game.gd, workshop_hud.gd, touch_stick.gd).
+	var modal := CanvasLayer.new()
+	modal.name = "DialogLayer"
+	modal.layer = 20
+	add_child(modal)
+	var blocker := ColorRect.new()
+	blocker.name = "DialogBlocker"
+	blocker.color = Color(0, 0, 0, 0.18)
+	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
+	blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blocker.visible = false
+	modal.add_child(blocker)
+	dialog = preload("res://scripts/world/npc_dialog.gd").new()
+	dialog.name = "NpcDialog"
+	modal.add_child(dialog)
+	dialog.opened.connect(func() -> void: _set_dialog_shown(true, blocker))
+	dialog.closed.connect(func() -> void: _set_dialog_shown(false, blocker))
+	dialog.setup(_economy(), func() -> String:
+		return str(state.place_at(to_units(player.position)).label) if is_instance_valid(player) else "")
+
+func _set_dialog_shown(shown: bool, blocker: Control) -> void:
+	blocker.visible = shown
+	# The bottom-left place line and toast sit where the window is; they come back when it closes.
+	_region_label.visible = not shown
+	_toast.visible = not shown
 
 # --- drawing --------------------------------------------------------------------------------------------
 
@@ -436,15 +472,17 @@ func _draw() -> void:
 		var economy := _economy()
 		if economy != null:
 			var guide := to_px(_guide_position(economy))
-			draw_rect(Rect2(guide + Vector2(-4, -9), Vector2(8, 8)), Color("#577e79"))
-			draw_circle(guide + Vector2(0, -12), 4, Color("#dec1a2"))
-			draw_rect(Rect2(guide + Vector2(-5, -16), Vector2(10, 3)), Color("#7c604a"))
+			if not _draw_art("npc:guide", guide, Sprites.ANCHOR.npc):
+				draw_rect(Rect2(guide + Vector2(-4, -9), Vector2(8, 8)), Color("#577e79"))
+				draw_circle(guide + Vector2(0, -12), 4, Color("#dec1a2"))
+				draw_rect(Rect2(guide + Vector2(-5, -16), Vector2(10, 3)), Color("#7c604a"))
 			# Ui (development candidate): a pale coat and a light-blue ribbon, so she is not read as the guide.
 			var ui := to_px(_resident_position(economy, "ui"))
-			draw_rect(Rect2(ui + Vector2(-4, -9), Vector2(8, 8)), Color("#d9d2e6"))
-			draw_circle(ui + Vector2(0, -12), 4, Color("#f0d6c0"))
-			draw_rect(Rect2(ui + Vector2(-5, -17), Vector2(10, 3)), Color("#e8e4ef"))
-			draw_rect(Rect2(ui + Vector2(3, -16), Vector2(3, 3)), Color("#8fb8d8"))
+			if not _draw_art("npc:ui", ui, Sprites.ANCHOR.npc):
+				draw_rect(Rect2(ui + Vector2(-4, -9), Vector2(8, 8)), Color("#d9d2e6"))
+				draw_circle(ui + Vector2(0, -12), 4, Color("#f0d6c0"))
+				draw_rect(Rect2(ui + Vector2(-5, -17), Vector2(10, 3)), Color("#e8e4ef"))
+				draw_rect(Rect2(ui + Vector2(3, -16), Vector2(3, 3)), Color("#8fb8d8"))
 		for zone: String in WorldState.FRONTIER_STOPS:
 			if zone == "meadow":
 				continue
@@ -455,10 +493,14 @@ func _draw() -> void:
 				draw_circle(animal + Vector2(-1, -3), 5, coat)
 				draw_rect(Rect2(animal + Vector2(2, -9), Vector2(3, 7)), coat)
 				draw_rect(Rect2(animal + Vector2(5, -8), Vector2(2, 3)), Color("#47372b"))
-			draw_rect(Rect2(point + Vector2(-1, -14), Vector2(3, 15)), Color("#705440"))
-			draw_rect(Rect2(point + Vector2(-10, -20), Vector2(22, 9)), Color("#e1cc9f"))
-			draw_string_outline(FONT, point + Vector2(-27, -24), WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color("#302822"))
-			draw_string(FONT, point + Vector2(-27, -24), WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f4e4c2"))
+			# Art slot stop:<zone> (the frost stop's is the snowy lodge); the name stays drawn above it.
+			var stop_art := Sprites.art("stop:" + zone)
+			if not _draw_art("stop:" + zone, point, Sprites.ANCHOR.stop):
+				draw_rect(Rect2(point + Vector2(-1, -14), Vector2(3, 15)), Color("#705440"))
+				draw_rect(Rect2(point + Vector2(-10, -20), Vector2(22, 9)), Color("#e1cc9f"))
+			var name_at := point + stop_label_offset(stop_art)
+			draw_string_outline(FONT, name_at, WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color("#302822"))
+			draw_string(FONT, name_at, WorldState.FRONTIER_STOPS[zone], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f4e4c2"))
 	for p: Dictionary in WorldTerrain.peaks(state.tunnel_unlocked):
 		_draw_peak(to_px(Vector2(p.x, p.y)), p.size)
 	scenery_now = _scenery()
@@ -487,6 +529,23 @@ func _draw_vein(m: Dictionary) -> void:
 		draw_string(FONT, at + Vector2(-3, -6), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color8(230, 226, 214))
 	elif not _near_vein.is_empty() and _near_vein.id == m.id:
 		draw_arc(at + Vector2(0, -4), 14.0, 0.0, TAU, 24, Color("f0d599"), 1.0)
+
+## Where a stop's name is written (text baseline, from the stop's ground point): the old spot above the painted
+## sign, or, with a taller replacement picture, 3px above its top so the name never covers the picture.
+static func stop_label_offset(picture: Texture2D) -> Vector2:
+	var y := -24.0
+	if picture != null:
+		var top := Sprites.origin(picture, Vector2.ZERO, Sprites.ANCHOR.stop).y
+		y = minf(y, top - 3.0)
+	return Vector2(-27, y)
+
+## Draws a replacement picture for an art slot at a ground point; false when there is none (draw the old way).
+func _draw_art(key: String, at: Vector2, anchor: int) -> bool:
+	var picture := Sprites.art(key)
+	if picture == null:
+		return false
+	draw_texture(picture, Sprites.origin(picture, at, anchor))
+	return true
 
 ## web tdPropSprite, drawn at the prop's ground point (trees and grass are drawn by the sway layer).
 func _draw_prop(p: Dictionary) -> void:
@@ -531,6 +590,7 @@ func find_target(at: Vector2, facing: String) -> Dictionary:
 		if d <= INTERACT_RANGE and score < found.d:
 			found.t = t
 			found.d = score
+	var fv: Vector2 = {"up": Vector2(0, -1), "down": Vector2(0, 1), "left": Vector2(-1, 0), "right": Vector2(1, 0)}.get(facing, Vector2.ZERO)
 	if state.seeded.get("size") == 1024:
 		if economy != null:
 			for rid: String in economy.NPC_RESIDENTS:
@@ -539,7 +599,7 @@ func find_target(at: Vector2, facing: String) -> Dictionary:
 				var busy: bool = economy.npc_talk.is_busy(str(info.npc_id))
 				consider.call({"type": "resident", "id": rid, "x": where.x, "y": where.y,
 					"label": "%s 대화 멈추기" % info.name if busy else "%s와 대화" % info.name},
-					at.distance_to(where), -2.0 if rid == "guide" and economy.state.get("guide_company", false) else 0.0)
+					at.distance_to(where), _facing_bonus(at, fv, where) + (-2.0 if rid == "guide" and economy.state.get("guide_company", false) else 0.0))
 		for zone: String in WorldState.FRONTIER_STOPS:
 			if zone == "meadow":
 				continue
@@ -582,7 +642,6 @@ func find_target(at: Vector2, facing: String) -> Dictionary:
 				_:
 					t.label = _site_name(str(m.resource)) + " 해금 필요"
 		consider.call(t, d, 0.0)
-	var fv: Vector2 = {"up": Vector2(0, -1), "down": Vector2(0, 1), "left": Vector2(-1, 0), "right": Vector2(1, 0)}.get(facing, Vector2.ZERO)
 	var boxes := WorldData.obstacle_boxes()
 	var b := Vector2(state.base)
 	consider.call({"type": "base", "id": "base", "x": b.x, "y": b.y, "action": "open", "label": "공방 들어가기"},
@@ -622,6 +681,14 @@ func _site_name(resource: String) -> String:
 		if row.key == WorldData.resource(resource).get("site", ""):
 			return row.name
 	return "지역"
+
+
+## RESIDENT_FACING scaled by how straight the player at `at`, facing `fv`, looks toward `where`.
+static func _facing_bonus(at: Vector2, fv: Vector2, where: Vector2) -> float:
+	var to := where - at
+	if to.length() < 1e-6:
+		return RESIDENT_FACING
+	return RESIDENT_FACING * maxf(0.0, fv.dot(to.normalized()))
 
 
 func _door_bonus(at: Vector2, fv: Vector2, door: Vector2, box: Dictionary) -> float:
@@ -695,6 +762,10 @@ func interact(id: String) -> String:
 			var rid := str(t.id)
 			var info: Dictionary = economy.NPC_RESIDENTS.get(rid, {})
 			if info.is_empty():
+				return ""
+			# A resident with a dialog window talks there; the window handles its own waiting and cancelling.
+			if rid in DIALOG_RESIDENTS and dialog != null:
+				dialog.open(rid, info)
 				return ""
 			var npc_id := str(info.npc_id)
 			if economy.npc_talk.is_busy(npc_id):

@@ -23,10 +23,23 @@ static var _base64: RegEx
 static var _known_good_sha256 := ""
 
 
+## "" = decided by the launch (desktop "--world-1024"); "main" or "1024" = chosen in game, or by the
+## web page's address (the web build reports it once its save store answers).
+static var _world_choice := ""
+
+## The development 1024 world, kept in its own save so the main save and default start never change.
+static func is_preview_1024() -> bool:
+	if not _world_choice.is_empty():
+		return _world_choice == "1024"
+	return not OS.has_feature("web") and OS.get_cmdline_user_args().has("--world-1024")
+
+static func choose_world(choice: String) -> void:
+	_world_choice = choice if choice in ["main", "1024"] else ""
+
 ## Desktop preview slots keep all atomic-write and recovery siblings under the same basename.
 static func active_path() -> String:
 	var args := OS.get_cmdline_user_args()
-	if OS.has_feature("web") or not args.has("--world-1024"):
+	if OS.has_feature("web") or not is_preview_1024():
 		return SAVE_PATH
 	for index in range(2, 4):
 		if args.has("--preview-slot=%d" % index):
