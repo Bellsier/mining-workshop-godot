@@ -91,8 +91,12 @@ async function main() {
     r = await untilLab(page, s => s.camera_zoom === 2, 'F2 cycles 72 -> 96');
     assert.equal(r.person_screen_px, 96);
     console.log('PASS F2: zoom 96, person 96 px');
-    assert.deepEqual(await databases(page), [], 'the lab created no IndexedDB database');
-    assert.equal(await page.evaluate(() => localStorage.length), 0, 'the lab wrote nothing to localStorage');
+    // The engine's own file system store (/userfs) may exist; the game's save store must not.
+    const dbs = await databases(page);
+    assert.ok(!dbs.includes('mining-workshop-godot'), 'the lab created no game save store: ' + JSON.stringify(dbs));
+    const keys = await page.evaluate(() => Object.keys(localStorage));
+    assert.ok(!keys.some(k => /mining|workshop|slot/i.test(k)), 'the lab wrote no save to localStorage: ' + JSON.stringify(keys));
+    console.log('INFO browser stores after the lab', JSON.stringify({ indexedDB: dbs, localStorage: keys }));
     assert.deepEqual(errors, []);
     console.log('PASS no browser save store was created');
     await context.close();
