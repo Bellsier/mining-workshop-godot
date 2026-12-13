@@ -19,6 +19,11 @@ const ANCHOR := {"prop": 2, "ore": 6, "base": 4, "npc": 1, "stop": 1}
 static var art_dir := "res://art/sprites/"
 static var _cache := {}
 static var _art := {}
+## Texels per logical pixel of a picture (texture instance id -> 1..4). Painted sprites and plain slot PNGs are
+## 1. A slot PNG named "<name>@2x.png" (or @3x, @4x), or a picture from the lab manifest, has more texels for
+## the same logical size: it is drawn at its logical size, so the world, anchors and layering never change.
+static var _texel := {}
+const TEXEL_SCALES := [4, 3, 2]
 
 
 ## Rectangles onto an image, with the canvas's source-over blending for see-through colours (web tdPainter).
@@ -56,6 +61,7 @@ class Painter:
 
 
 const WorldSprites := preload("res://scripts/world/world_sprites.gd")
+const ArtManifest := preload("res://scripts/lab/art_manifest.gd")
 
 
 ## "#rrggbb" or "rgba(r,g,b,a)".
@@ -77,16 +83,49 @@ static func _kept(key: String, paint: Callable) -> Texture2D:
 ## resources; a plain PNG not yet imported (a file just dropped in while developing) is read directly.
 static func art(key: String) -> Texture2D:
 	if not _art.has(key):
-		var path := art_path(key)
 		var found: Texture2D = null
-		if ResourceLoader.exists(path):
-			found = load(path) as Texture2D
-		elif FileAccess.file_exists(path):
-			var image := Image.load_from_file(path)
-			if image != null and not image.is_empty():
-				found = ImageTexture.create_from_image(image)
+		var scale := 1
+		var manifest := ArtManifest.sprite(key)
+		if not manifest.is_empty():
+			found = manifest.texture
+			scale = int(manifest.texel_scale)
+		else:
+			for s in TEXEL_SCALES + [1]:
+				var path := art_path(key) if s == 1 else art_path(key).trim_suffix(".png") + "@%dx.png" % s
+				found = _load_picture(path)
+				if found != null:
+					scale = s
+					break
+		if found != null:
+			_texel[found.get_instance_id()] = scale
 		_art[key] = found
 	return _art[key]
+
+
+static func _load_picture(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	if FileAccess.file_exists(path):
+		var image := Image.load_from_file(path)
+		if image != null and not image.is_empty():
+			return ImageTexture.create_from_image(image)
+	return null
+
+
+## Texels per logical pixel of a sprite picture (1 for every painted sprite).
+static func texel_scale(texture: Texture2D) -> int:
+	return int(_texel.get(texture.get_instance_id(), 1))
+
+
+## A picture's size in logical (world) pixels.
+static func logical_size(texture: Texture2D) -> Vector2:
+	return texture.get_size() / float(texel_scale(texture))
+
+
+## Draws a sprite so its ground point is `at`, at its logical size (a 2x picture shows its finer texels when the
+## window renders above 480x270; it never grows).
+static func draw(canvas: CanvasItem, texture: Texture2D, at: Vector2, anchor: int) -> void:
+	canvas.draw_texture_rect(texture, Rect2(origin(texture, at, anchor), logical_size(texture)), false)
 
 
 static func art_path(key: String) -> String:
@@ -97,11 +136,13 @@ static func art_path(key: String) -> String:
 static func clear_cache() -> void:
 	_cache.clear()
 	_art.clear()
+	_texel.clear()
 
 
 ## Where a sprite is drawn so its ground point is `at` (web tdDrawSprite: centred, bottom row `anchor` px below).
 static func origin(texture: Texture2D, at: Vector2, anchor: int) -> Vector2:
-	return Vector2(roundf(at.x - texture.get_width() / 2.0), roundf(at.y - texture.get_height() + anchor))
+	var size := logical_size(texture)
+	return Vector2(roundf(at.x - size.x / 2.0), roundf(at.y - size.y + anchor))
 
 
 ## web tdPropSprite. Unknown kinds: a pebble, as on the web.

@@ -59,12 +59,11 @@ static func view_rect(item: CanvasItem) -> Rect2:
 static func draw_one(c: CanvasItem, at: Vector2, p: Dictionary, still: bool, now: float) -> void:
 	var kind := str(p.kind)
 	var sprite := Sprites.prop(kind)
-	var origin := Sprites.origin(sprite, at, Sprites.ANCHOR.prop)
 	if still:
-		c.draw_texture(sprite, origin)
+		Sprites.draw(c, sprite, at, Sprites.ANCHOR.prop)
 		return
 	var k := lean(now, float(p.x), float(p.y), kind)
 	var foot := at.y + Sprites.ANCHOR.prop
 	c.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(k, 1), Vector2(-k * foot, 0)))
-	c.draw_texture(sprite, origin)
+	Sprites.draw(c, sprite, at, Sprites.ANCHOR.prop)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)

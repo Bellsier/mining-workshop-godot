@@ -1,0 +1,328 @@
+extends RefCounted
+## GRAPHICS LAB art manifest: the list of finished pictures the lab draws instead of the painted ones.
+## Read only in the lab (game.gd calls load_manifest), from res://art/lab/manifest.json, or on desktop from
+## "--lab-manifest=<path>". Outside the lab nothing is read and every lookup is empty.
+## The full acceptance rules are in docs/art/gfx-lab.md. In short:
+##   {
+##     "format": "mining-workshop-art-manifest", "version": 1,
+##     "temporary": true,                 # required; the lab shows "임시 그림" while any manifest says so
+##     "sprites":    {"<slot key>": {"file": "base.png", "texel_scale": 2}},
+##     "characters": {"player": {"file": "player.png", "texel_scale": 2, "frame": [16, 24], "frames": 4, "fps": 8}},
+##     "ground":     {"ground": {"file": "ground.png", "texel_scale": 2}}
+##   }
+## texel_scale = texels per logical pixel (1-4). Pictures are always drawn at their logical size (pixels /
+## texel_scale), at the slot's fixed ground point, so coordinates, hitboxes, anchors and draw order never change.
+## A wrong entry is left out (the painted picture stays) and listed in summary().errors; it never breaks the map.
+
+const FORMAT := "mining-workshop-art-manifest"
+const DEFAULT_PATH := "res://art/lab/manifest.json"
+## The graphics owner's hand-off (schemaVersion 1, "workshop-forest-assets-spike"), copied unchanged; read when
+## there is no DEFAULT_PATH manifest. See _load_handoff.
+const HANDOFF_PATH := "res://art/lab/workshop-forest/manifest.json"
+## Hand-off ids that fill an existing slot (drawn through world_sprites.gd at the slot's ground point).
+const HANDOFF_SLOTS := {"base": ["base"], "rock": ["prop:rock"], "tree-trunk": ["prop:bigTree", "prop:sparseTree"]}
+const PATH_LINKS := "nesw"
+const KEY := "^(base|prop:[a-zA-Z0-9_]+|ore:[a-zA-Z0-9_:]+|npc:[a-z0-9_]+|stop:[a-z0-9_]+)$"
+## Logical size rules per sprite kind: exact sizes keep building proportions; others have a maximum.
+const EXACT := {"base": Vector2i(64, 58)}
+const MAX := {"stop": Vector2i(48, 48), "npc": Vector2i(32, 32), "prop": Vector2i(64, 64), "ore": Vector2i(32, 32)}
+const GROUND := Vector2i(64, 96)
+const DIRECTIONS := ["down", "left", "right", "up"]
+
+static var _path := ""
+static var _temporary := true
+static var _sprites := {}
+static var _characters := {}
+static var _ground := {}
+static var _errors: Array[String] = []
+static var _loaded := false
+## From the hand-off only: ground cells, the tree canopy, contact shadows ({texture, size, pivot} in logical px).
+static var _terrain := {}
+static var _layers := {}
+
+## Reads a manifest (or none). Returns the number of usable entries.
+static func load_manifest(path := "") -> int:
+	clear()
+	if path.is_empty():
+		path = DEFAULT_PATH
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--lab-manifest="):
+				path = arg.trim_prefix("--lab-manifest=")
+	if path == DEFAULT_PATH and not FileAccess.file_exists(path) and FileAccess.file_exists(HANDOFF_PATH):
+		path = HANDOFF_PATH
+	_path = path
+	if not FileAccess.file_exists(path):
+		return 0
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		_errors.append("manifest is not a JSON object")
+		return 0
+	var m: Dictionary = parsed
+	if int(m.get("schemaVersion", 0)) == 1 and m.get("animation") is Dictionary:
+		return _load_handoff(m, path.get_base_dir())
+	if m.get("format") != FORMAT or int(m.get("version", 0)) != 1:
+		_errors.append("format must be \"%s\", version 1" % FORMAT)
+		return 0
+	if not m.get("temporary") is bool:
+		_errors.append("\"temporary\" (true or false) is required")
+		return 0
+	_loaded = true
+	_temporary = m.temporary
+	var dir := path.get_base_dir()
+	for key: String in _dict(m.get("sprites")):
+		var entry := _picture(dir, "sprites." + key, _dict(m.sprites[key]))
+		if entry.is_empty():
+			continue
+		if not RegEx.create_from_string(KEY).search(key):
+			_errors.append("sprites.%s: unknown slot key" % key)
+			continue
+		var kind := key.get_slice(":", 0)
+		var logical: Vector2i = entry.logical
+		if EXACT.has(kind) and logical != EXACT[kind]:
+			_errors.append("sprites.%s: logical size must be %s (is %s)" % [key, EXACT[kind], logical])
+			continue
+		if MAX.has(kind) and (logical.x > MAX[kind].x or logical.y > MAX[kind].y):
+			_errors.append("sprites.%s: logical size at most %s (is %s)" % [key, MAX[kind], logical])
+			continue
+		_sprites[key] = entry
+	for key: String in _dict(m.get("ground")):
+		var entry := _picture(dir, "ground." + key, _dict(m.ground[key]))
+		if entry.is_empty():
+			continue
+		if not (key == "ground" or key.begins_with("ground__")):
+			_errors.append("ground.%s: key must be ground or ground__<zone>" % key)
+			continue
+		if entry.logical != GROUND:
+			_errors.append("ground.%s: logical size must be %s (is %s)" % [key, GROUND, entry.logical])
+			continue
+		_ground[key] = entry
+	for key: String in _dict(m.get("characters")):
+		var spec := _dict(m.characters[key])
+		var entry := _picture(dir, "characters." + key, spec)
+		if entry.is_empty():
+			continue
+		var frame: Array = spec.get("frame", [])
+		var frames := int(spec.get("frames", 0))
+		var fps := float(spec.get("fps", 8))
+		if key != "player" and not key.begins_with("npc:"):
+			_errors.append("characters.%s: key must be player or npc:<id>" % key)
+			continue
+		if frame.size() != 2 or int(frame[0]) < 12 or int(frame[0]) > 32 or int(frame[1]) < 24 or int(frame[1]) > 32:
+			_errors.append("characters.%s: frame must be [12-32, 24-32] logical px" % key)
+			continue
+		if frames < 1 or frames > 8 or fps < 1 or fps > 24:
+			_errors.append("characters.%s: frames 1-8 and fps 1-24" % key)
+			continue
+		var want := Vector2i(int(frame[0]) * frames, int(frame[1]) * DIRECTIONS.size())
+		if entry.logical != want:
+			_errors.append("characters.%s: sheet must be %s logical px (frames across, rows %s), is %s" % [key, want, DIRECTIONS, entry.logical])
+			continue
+		entry["frame"] = Vector2i(int(frame[0]), int(frame[1]))
+		entry["frames"] = frames
+		entry["fps"] = fps
+		_characters[key] = entry
+	return _sprites.size() + _ground.size() + _characters.size()
+
+static func _dict(v: Variant) -> Dictionary:
+	return v if v is Dictionary else {}
+
+## One picture entry: file next to the manifest, texel_scale 1-4, size a whole number of logical pixels.
+static func _picture(dir: String, name: String, spec: Dictionary) -> Dictionary:
+	var file := str(spec.get("file", ""))
+	var scale := int(spec.get("texel_scale", 0))
+	if file.is_empty() or not file.ends_with(".png") or file.contains("..") or file.is_absolute_path():
+		_errors.append("%s: file must be a .png next to the manifest" % name)
+		return {}
+	if scale < 1 or scale > 4 or float(spec.get("texel_scale", 0)) != scale:
+		_errors.append("%s: texel_scale must be 1, 2, 3 or 4" % name)
+		return {}
+	var path := dir.path_join(file)
+	var image: Image = null
+	if ResourceLoader.exists(path):
+		var texture := load(path) as Texture2D
+		image = texture.get_image() if texture != null else null
+	elif FileAccess.file_exists(path):
+		image = Image.load_from_file(path)
+	if image == null or image.is_empty():
+		_errors.append("%s: %s not found or not a PNG" % [name, file])
+		return {}
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	if image.get_width() % scale != 0 or image.get_height() % scale != 0:
+		_errors.append("%s: %dx%d is not a whole number of logical pixels at texel_scale %d" % [name, image.get_width(), image.get_height(), scale])
+		return {}
+	return {"file": file, "texel_scale": scale, "image": image, "texture": ImageTexture.create_from_image(image),
+		"logical": Vector2i(image.get_width() / scale, image.get_height() / scale)}
+
+## The graphics owner's hand-off manifest (art/lab/workshop-forest/handoff.md), as delivered:
+##   coordinates.bPixelsPerLogicalPx = texels per logical px of props and ground (2);
+##   assets[]: id, file, pivotImagePx (texels), groundOffsetLogical, existingSlot. base / rock / tree-trunk fill
+##     the slots in HANDOFF_SLOTS (bottom-centre pivot + ground offset must equal the slot's anchor, else the
+##     entry is refused); tree-canopy is the overhead layer drawn at the trunk's ground point; shadow-* are the
+##     contact shadows. workbench / ore-crate / timber have no slot and are not placed (no new collision).
+##   terrain[]: grass, dirt, path-<n|e|s|w...> = one 64x64 logical world cell each (128x128).
+##   animation: a 5-column atlas (idle, walk-1..4) x 4 rows (down, left, right, up), frameSizePx, pivotPx (feet),
+##     paintedHeightPx, suggestedWalkFps. Drawn at the lab's chosen person height (gfx_lab.gd size option).
+## Marked temporary: an experimental hand-off with known art faults (handoff.md), not final art.
+static func _load_handoff(m: Dictionary, dir: String) -> int:
+	_loaded = true
+	_temporary = true
+	var coords := _dict(m.get("coordinates"))
+	var texel := int(coords.get("bPixelsPerLogicalPx", 0))
+	if texel < 1 or texel > 4:
+		_errors.append("coordinates.bPixelsPerLogicalPx must be 1-4")
+		return 0
+	for a: Variant in m.get("assets", []):
+		var asset := _dict(a)
+		var id := str(asset.get("id", ""))
+		var pic := _handoff_picture(dir, "assets." + id, str(asset.get("file", "")))
+		if pic.is_empty():
+			continue
+		var image: Image = pic.image
+		var size := Vector2(image.get_size()) / texel
+		var pivot := _vec(asset.get("pivotImagePx")) / texel
+		var offset := _vec(asset.get("groundOffsetLogical"))
+		if HANDOFF_SLOTS.has(id):
+			var anchor: int = {"base": 4, "rock": 2, "tree-trunk": 2}[id]
+			if image.get_width() % texel != 0 or image.get_height() % texel != 0 or pivot != Vector2(size.x / 2.0, size.y) \
+					or offset != Vector2(0, anchor):
+				_errors.append("assets.%s: needs a bottom-centre pivot and ground offset (0, %d) at a whole logical size" % [id, anchor])
+				continue
+			if id == "base" and Vector2i(size) != EXACT.base:
+				_errors.append("assets.base: logical size must be %s (is %s)" % [EXACT.base, size])
+				continue
+			for key: String in HANDOFF_SLOTS[id]:
+				_sprites[key] = {"file": pic.file, "texel_scale": texel, "image": image, "texture": pic.texture, "logical": Vector2i(size)}
+		elif id == "tree-canopy" or id.begins_with("shadow-"):
+			_layers[id] = {"file": pic.file, "texture": pic.texture, "size": size, "pivot": pivot, "offset": offset}
+	for t: Variant in m.get("terrain", []):
+		var cell := _dict(t)
+		var id := str(cell.get("id", ""))
+		var pic := _handoff_picture(dir, "terrain." + id, str(cell.get("file", "")))
+		if pic.is_empty():
+			continue
+		if Vector2(pic.image.get_size()) / texel != Vector2(64, 64):
+			_errors.append("terrain.%s: must cover one 64x64 logical world cell" % id)
+			continue
+		_terrain[id] = pic.texture
+	var anim := _dict(m.get("animation"))
+	var atlas := _dict(anim.get("atlas"))
+	var pic := _handoff_picture(dir, "animation", str(atlas.get("file", "")))
+	var frame := _vec(anim.get("frameSizePx"))
+	var columns: Array = atlas.get("columns", [])
+	var rows: Array = atlas.get("rows", [])
+	if not pic.is_empty():
+		if rows != DIRECTIONS or columns.size() < 2 or columns[0] != "idle" or frame.x <= 0 or frame.y <= 0 \
+				or Vector2(pic.image.get_size()) != frame * Vector2(columns.size(), rows.size()):
+			_errors.append("animation: atlas must be idle + walk columns x rows %s of frameSizePx" % [DIRECTIONS])
+		else:
+			var image: Image = pic.image
+			image.generate_mipmaps()
+			_characters["player"] = {"file": pic.file, "atlas": true, "texture": ImageTexture.create_from_image(image),
+				"cell": Vector2i(frame), "columns": columns.size(), "pivot": _vec(anim.get("pivotPx")),
+				"painted": float(anim.get("paintedHeightPx", frame.y)), "fps": clampf(float(anim.get("suggestedWalkFps", 8)), 1, 24),
+				"texel_scale": 1, "frame": Vector2i(frame), "frames": columns.size() - 1}
+	return _sprites.size() + _terrain.size() + _layers.size() + _characters.size()
+
+static func _vec(v: Variant) -> Vector2:
+	return Vector2(float(v[0]), float(v[1])) if v is Array and v.size() == 2 else Vector2.ZERO
+
+static func _handoff_picture(dir: String, name: String, file: String) -> Dictionary:
+	if file.is_empty() or not file.ends_with(".png") or file.contains("..") or file.is_absolute_path():
+		_errors.append("%s: file must be a .png inside the hand-off folder" % name)
+		return {}
+	var path := dir.path_join(file)
+	var image: Image = null
+	if ResourceLoader.exists(path):
+		var texture := load(path) as Texture2D
+		image = texture.get_image() if texture != null else null
+	elif FileAccess.file_exists(path):
+		image = Image.load_from_file(path)
+	if image == null or image.is_empty():
+		_errors.append("%s: %s not found or not a PNG" % [name, file])
+		return {}
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	return {"file": file, "image": image, "texture": ImageTexture.create_from_image(image)}
+
+## A hand-off ground cell (grass, dirt, path-<links>), or null.
+static func terrain(id: String) -> Texture2D:
+	return _terrain.get(id)
+
+static func has_terrain() -> bool:
+	return _terrain.has("grass")
+
+## A hand-off layer picture (tree-canopy, shadow-small, ...): {texture, size, pivot, offset} in logical px.
+static func layer(id: String) -> Dictionary:
+	return _layers.get(id, {})
+
+static func clear() -> void:
+	_terrain = {}
+	_layers = {}
+	_path = ""
+	_temporary = true
+	_sprites = {}
+	_characters = {}
+	_ground = {}
+	_errors = []
+	_loaded = false
+
+static func sprite(key: String) -> Dictionary:
+	return _sprites.get(key, {})
+
+static func character(key: String) -> Dictionary:
+	return _characters.get(key, {})
+
+## A ground picture at the requested density (texels per logical pixel), or null.
+static func ground_image(name: String, density: int) -> Image:
+	if not _ground.has(name):
+		return null
+	var entry: Dictionary = _ground[name]
+	var image: Image = (entry.image as Image).duplicate()
+	if image.get_size() != GROUND * density:
+		image.resize(GROUND.x * density, GROUND.y * density, Image.INTERPOLATE_NEAREST)
+	return image
+
+## A SpriteFrames for a character sheet: walk_<dir> and idle_<dir> (first frame), like scenes/player.tscn.
+static func sprite_frames(key: String) -> SpriteFrames:
+	var entry := character(key)
+	if entry.is_empty():
+		return null
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	if entry.get("atlas", false):
+		# Hand-off atlas: column 0 idle, columns 1.. the walk loop; rows down, left, right, up.
+		var c: Vector2i = entry.cell
+		for row in DIRECTIONS.size():
+			var dir: String = DIRECTIONS[row]
+			for anim in ["walk_" + dir, "idle_" + dir]:
+				frames.add_animation(anim)
+				frames.set_animation_speed(anim, entry.fps)
+				frames.set_animation_loop(anim, true)
+				var cols: Array = range(1, int(entry.columns)) if anim.begins_with("walk") else [0]
+				for col: int in cols:
+					var region := AtlasTexture.new()
+					region.atlas = entry.texture
+					region.region = Rect2(Vector2(c.x * col, c.y * row), Vector2(c))
+					frames.add_frame(anim, region)
+		return frames
+	var cell: Vector2i = entry.frame * int(entry.texel_scale)
+	for row in DIRECTIONS.size():
+		var dir: String = DIRECTIONS[row]
+		for anim in ["walk_" + dir, "idle_" + dir]:
+			frames.add_animation(anim)
+			frames.set_animation_speed(anim, entry.fps)
+			frames.set_animation_loop(anim, true)
+			for i in (int(entry.frames) if anim.begins_with("walk") else 1):
+				var atlas := AtlasTexture.new()
+				atlas.atlas = entry.texture
+				atlas.region = Rect2(Vector2(cell.x * i, cell.y * row), Vector2(cell))
+				frames.add_frame(anim, atlas)
+	return frames
+
+static func summary() -> Dictionary:
+	return {"path": _path, "loaded": _loaded, "temporary": _temporary or not _loaded,
+		"sprites": _sprites.keys(), "ground": _ground.keys(), "characters": _characters.keys(),
+		"terrain": _terrain.size(), "layers": _layers.keys(), "errors": _errors.duplicate()}

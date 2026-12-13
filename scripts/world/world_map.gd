@@ -18,6 +18,7 @@ const WorldObjects := preload("res://scripts/world/world_objects.gd")
 const Layout := preload("res://scripts/village_layout.gd")
 const FONT := preload("res://fonts/Galmuri9.ttf")
 const Sprites := preload("res://scripts/world/world_sprites.gd")
+const GfxLab := preload("res://scripts/lab/gfx_lab.gd")
 const WorldSway := preload("res://scripts/world/world_sway.gd")
 const WorldFloats := preload("res://scripts/world/world_floats.gd")
 
@@ -87,7 +88,10 @@ func _ready() -> void:
 				_terrain_palettes.append(zone)
 				tints.append(WorldState.FRONTIER_COLORS[zone])
 				zones.append(zone)
+	# GRAPHICS LAB: finer ground texels (same 16 px logical tile, same collision). 1 outside the lab.
+	WorldTiles.density = GfxLab.density()
 	ground.tile_set = WorldTiles.make_tileset(tints, zones)
+	ground.scale = Vector2.ONE / WorldTiles.density
 	_bodies = Node2D.new()
 	_bodies.name = "Obstacles"
 	add_child(_bodies)
@@ -229,6 +233,9 @@ func _fit_camera() -> void:
 	cam.limit_right = int(r.end.x * UNIT)
 	cam.limit_bottom = int(r.end.y * UNIT)
 	cam.reset_smoothing()
+	# GRAPHICS LAB: walls around the workshop and its forest, camera zoom, the player's lab picture, info panel.
+	GfxLab.dress_player(player)
+	GfxLab.setup_world(self, player, Vector2(state.base), UNIT)
 
 # --- spawns, doors, obstacles ---------------------------------------------------------------------------
 
@@ -523,7 +530,7 @@ func _draw_vein(m: Dictionary) -> void:
 	var known: bool = state.is_discovered(m)
 	var look := "undiscovered" if not known else "secured" if m.get("developmentState") == "secured" else "discovered"
 	var sprite := Sprites.ore(str(m.resource), look)
-	draw_texture(sprite, Sprites.origin(sprite, at, Sprites.ANCHOR.ore))
+	Sprites.draw(self, sprite, at, Sprites.ANCHOR.ore)
 	if not known:
 		draw_string_outline(FONT, at + Vector2(-3, -6), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color("241b19"))
 		draw_string(FONT, at + Vector2(-3, -6), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color8(230, 226, 214))
@@ -543,14 +550,15 @@ static func stop_label_offset(picture: Texture2D) -> Vector2:
 func _draw_art(key: String, at: Vector2, anchor: int) -> bool:
 	var picture := Sprites.art(key)
 	if picture == null:
-		return false
-	draw_texture(picture, Sprites.origin(picture, at, anchor))
+		# GRAPHICS LAB: without a picture, people are drawn as a temporary figure (marked temporary in the lab).
+		return GfxLab.draw_temp_person(self, key, at)
+	Sprites.draw(self, picture, at, anchor)
 	return true
 
 ## web tdPropSprite, drawn at the prop's ground point (trees and grass are drawn by the sway layer).
 func _draw_prop(p: Dictionary) -> void:
 	var sprite := Sprites.prop(str(p.kind))
-	draw_texture(sprite, Sprites.origin(sprite, to_px(Vector2(p.x, p.y)), Sprites.ANCHOR.prop))
+	Sprites.draw(self, sprite, to_px(Vector2(p.x, p.y)), Sprites.ANCHOR.prop)
 
 func _economy() -> Node:
 	var game := get_node_or_null("/root/Game")

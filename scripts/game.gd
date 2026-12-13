@@ -53,11 +53,20 @@ func leave_expedition() -> void:
 
 func _ready() -> void:
 	if get_node_or_null("/root/Game") == self:
+		# GRAPHICS LAB ("--gfx-lab" / "?lab=1"): render settings and the art manifest; nothing without it.
+		var lab := preload("res://scripts/lab/gfx_lab.gd")
+		lab.apply(get_window())
+		if lab.art_on():
+			preload("res://scripts/lab/art_manifest.gd").load_manifest()
 		workshop = preload("res://scripts/workshop.gd").new()
 		workshop.name = "WorkshopEconomy"
 		workshop.world_replaced.connect(_reload_world)
-		workshop.persistence_enabled = DisplayServer.get_name() != "headless" and "--route-test" not in OS.get_cmdline_user_args()
+		workshop.persistence_enabled = DisplayServer.get_name() != "headless" and "--route-test" not in OS.get_cmdline_user_args() \
+			and not lab.active()
 		add_child(workshop)
+		if lab.active() and not workshop.data.is_empty():
+			# GRAPHICS LAB: its own world in memory (persistence is off, so it is never saved).
+			workshop._restore({"world": lab.lab_world()})
 		if not workshop.data.is_empty():
 			_hud = preload("res://scripts/workshop_hud.gd").new()
 			_hud.name = "WorkshopHUD"

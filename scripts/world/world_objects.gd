@@ -39,6 +39,8 @@ var _split := 0
 var _c: CanvasItem = self
 ## {rect, foot, draw}: each building's drawn area, its front wall line (world px) and how to draw it, north first.
 var _occluders: Array = []
+## GRAPHICS LAB only (scripts/lab/lab_ground.gd): the roads and the plaza are drawn as world cells under this layer.
+var lab_ground := false
 
 
 func setup(game_economy: Node, world_state: RefCounted, walker: Node2D) -> void:
@@ -271,7 +273,7 @@ func name_faint(index: int) -> bool:
 ## The workshop cabin (web tdBaseSprite) and its name.
 func _draw_cabin(base: Vector2) -> void:
 	var cabin := Sprites.base()
-	_c.draw_texture(cabin, Sprites.origin(cabin, base, Sprites.ANCHOR.base))
+	Sprites.draw(_c, cabin, base, Sprites.ANCHOR.base)
 
 
 
@@ -281,15 +283,16 @@ func _draw_ground(village: Dictionary) -> void:
 	var parts := Layout.district_parts(village.district)
 	var road_half: float = Layout.V().DISTRICT.ROAD_HALF
 	var dirt := Color8(176, 140, 96)
-	for road: Dictionary in _roads():
+	for road: Dictionary in ([] if lab_ground else _roads()):
 		var pts: Array = road.points
 		for i in pts.size() - 1:
 			draw_line(to_px(pts[i].x, pts[i].y), to_px(pts[i + 1].x, pts[i + 1].y), dirt, road_half * 2.0 * UNIT)
 		for p: Dictionary in pts:
 			draw_circle(to_px(p.x, p.y), road_half * UNIT, dirt)
 	var plaza: Dictionary = parts.plaza
-	draw_circle(to_px(plaza.x, plaza.y), plaza.r * UNIT, Color8(196, 170, 128))
-	draw_arc(to_px(plaza.x, plaza.y), plaza.r * UNIT, 0.0, TAU, 40, Color8(150, 122, 86), 2.0)
+	if not lab_ground:
+		draw_circle(to_px(plaza.x, plaza.y), plaza.r * UNIT, Color8(196, 170, 128))
+		draw_arc(to_px(plaza.x, plaza.y), plaza.r * UNIT, 0.0, TAU, 40, Color8(150, 122, 86), 2.0)
 	# the notice board north of the plaza centre
 	var board := to_px(plaza.x, plaza.y - 0.15)
 	draw_rect(Rect2(board + Vector2(-9, -20), Vector2(18, 12)), Color8(132, 96, 60))
