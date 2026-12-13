@@ -34,6 +34,19 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == _finger:
 		_apply((event.position - _origin).limit_length(RADIUS))
 
+## Hidden while a resident's dialog window is open (it would be drawn under the window's buttons).
+func _process(_delta: float) -> void:
+	var game := get_node_or_null("/root/Game")
+	var talking: bool = game != null and game.has_method("dialog_is_open") and game.dialog_is_open()
+	var show := DisplayServer.is_touchscreen_available() and not talking
+	if show == visible:
+		return
+	if not show and _finger != -1:
+		_finger = -1
+		_origin = Vector2(56, get_viewport_rect().size.y - 56)
+		_apply(Vector2.ZERO)
+	visible = show
+
 func _exit_tree() -> void:
 	if _finger != -1:
 		_apply(Vector2.ZERO)

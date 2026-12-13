@@ -2,7 +2,7 @@ name: Godot migration QA
 
 on:
   push:
-    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/economy-stage-a, claude/world-1024-select, claude/art-replacement-slots, 'integration/**']
+    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/economy-stage-a, claude/world-1024-select, claude/art-replacement-slots, claude/npc-dialog-ui, 'integration/**']
   pull_request:
     branches: [main, codex/godot-world-integration, codex/moss-marsh-stories]
 
@@ -112,6 +112,13 @@ jobs:
         run: |
           node region-story.cjs
           node expedition.cjs
+      - name: Ui's dialog window in Chromium (desktop keyboard and mouse, phone touch; model off)
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        working-directory: tests/web-save
+        env:
+          SAVE_QA_WEB: ${{ runner.temp }}/save-qa-web
+          SAVE_QA_OUTPUT: ${{ runner.temp }}/save-qa-results
+        run: node npc-dialog.cjs
       - name: Keep browser save evidence
         if: always()
         uses: actions/upload-artifact@v4

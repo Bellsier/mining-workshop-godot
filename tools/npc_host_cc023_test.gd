@@ -100,9 +100,12 @@ func _scene_checks() -> void:
 			break
 		await process_frame
 	var guide_line: String = economy.guide_reply({"event": "greet"}).text
-	_check(not economy.npc_talk.is_busy("ui") and not map._toast.text.is_empty() and map._toast.text != guide_line
-		and not map._toast.text.contains("생각"),
-		"offline: Ui greets with her own built-in line (%s)" % map._toast.text)
+	# Ui talks in the dialog window (npc_dialog.gd) rather than the one-line toast.
+	var said: String = map.dialog.shown.back() if not map.dialog.shown.is_empty() else ""
+	_check(not economy.npc_talk.is_busy("ui") and map.dialog.is_open() and not said.is_empty() and said != guide_line
+		and not said.contains("생각"),
+		"offline: Ui greets with her own built-in line in the dialog (%s)" % said)
+	map.dialog.close()
 	_check(_gameplay(economy.state) == before, "talking to Ui changes no game state")
 
 	# Model opt-in, never remembered in this test.
