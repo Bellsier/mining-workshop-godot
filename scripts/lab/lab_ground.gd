@@ -54,6 +54,10 @@ var map: Node2D
 var area: Rect2
 ## "round" | "square" (gfx_lab.gd yard option)
 var yard_mode := "round"
+## LANDSCAPE LAB: the grove node (lab_grove.gd) whose trees (plan B) are drawn here; null or no trees in plan A.
+var grove: Node2D
+## Vector2i cell -> number of grove trees standing in it
+var _grove_cells := {}
 ## Vector2i cell -> "meadow" | "forest" | "blocked"
 var kinds := {}
 ## Vector2i cell -> terrain id drawn as the cell's ground; overlays: Vector2i -> terrain id (path / yard masks)
@@ -90,6 +94,7 @@ func build() -> void:
 	_classify()
 	if ArtManifest.is_env():
 		_yard()
+		_count_grove()
 		_ground_variants()
 		_paths()
 		_shadows_env()
@@ -178,9 +183,10 @@ func _ground_variants() -> void:
 					near_path[c + Vector2i(dx, dy)] = true
 	for c: Vector2i in ordered:
 		var list: Array = OPEN
-		if kinds[c] == "forest" or kinds[c] == "blocked":
+		var under := _grove_near(c)
+		if kinds[c] == "forest" or kinds[c] == "blocked" or under >= 3:
 			list = FLOOR
-		elif _shaded(c):
+		elif under > 0 or _shaded(c):
 			list = SHADED
 		elif near_path.has(c):
 			list = WORN
@@ -302,6 +308,8 @@ func _decorate() -> void:
 	var base_px: Vector2 = map.to_px(Vector2(map.state.base))
 	for w: Array in WORK_PROPS:
 		_place(str(w[0]), base_px + (w[1] as Vector2))
+	_groves(veins)
+	_yard_edges(veins)
 	var near_walk := {}
 	for c: Vector2i in kinds:
 		if kinds[c] != "blocked":
@@ -335,6 +343,83 @@ func _decorate() -> void:
 			_scatter(c, corner, veins, ["sedge", "woodland-bloom", "dry-grass", "sedge", "creeping-leaves"], 2, 70)
 			if unit_hash(Vector2(c), 80) < 0.3 and not _near_yard_or_path(c, 1):
 				_scatter(c, corner, veins, ["fern", "hazel", "shale-pair", "stone-rubble", "fern"], 1, 85)
+
+
+# --- LANDSCAPE LAB: plan B groves ------------------------------------------------------------------------------
+
+func _grove_trees() -> Array:
+	return grove.trees if grove != null and is_instance_valid(grove) else []
+
+
+func _count_grove() -> void:
+	for t: Dictionary in _grove_trees():
+		var c := Vector2i((Vector2(t.x, t.y)).floor())
+		_grove_cells[c] = int(_grove_cells.get(c, 0)) + 1
+
+
+## Grove trees in a cell and the 8 round it, the cell's own counted twice (ground shade under and beside groves).
+func _grove_near(c: Vector2i) -> int:
+	var n := int(_grove_cells.get(c, 0))
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			n += int(_grove_cells.get(c + Vector2i(dx, dy), 0)) if (dx != 0 or dy != 0) and int(_grove_cells.get(c + Vector2i(dx, dy), 0)) >= 2 else 0
+	return n
+
+
+## Each grove tree: trunk (ground order), cast shadow and canopy, then low growth round its foot (ferns, sedge,
+## creeping leaves, now and then hazel), kept off the paths and the yard, so a grove reads as one stand with a soft
+## edge rather than single trees on the lawn.
+func _groves(veins: Array) -> void:
+	var unit: float = map.UNIT
+	var trunks: Array = []
+	for t: Dictionary in _grove_trees():
+		var at := Vector2(t.x, t.y) * unit
+		_tree(at, str(t.species))
+		trunks.append(at)
+	var under := ["fern", "sedge", "creeping-leaves", "fern", "woodland-bloom", "hazel", "sedge", "dry-grass"]
+	for at: Vector2 in trunks:
+		var n := 1 + int(unit_hash(at / unit, 140) * 2.5)
+		for i in n:
+			var angle := unit_hash(at / unit, 141 + i) * TAU
+			var dist := (0.28 + 0.3 * unit_hash(at / unit, 151 + i)) * unit
+			var spot := at + Vector2(cos(angle), sin(angle) * 0.6) * dist
+			var id: String = under[hash_at(at / unit, 161 + i) % under.size()]
+			var layer := ArtManifest.layer(id)
+			if layer.is_empty():
+				continue
+			var low_kind := str(layer.layer) == "low-ground-overlay"
+			if not _clear(spot, veins, VEIN_CLEAR_LOW if low_kind else VEIN_CLEAR, 12.0 if low_kind else 18.0):
+				continue
+			if _in_yard_or_path(spot, 10.0) or not _on_meadow(spot):
+				continue
+			_place(id, spot)
+
+
+## A soft edge round the yard: low tufts and creeping leaves just outside the yard cells, on meadow cells only.
+func _yard_edges(veins: Array) -> void:
+	var unit: float = map.UNIT
+	var low_plants := ["sedge", "creeping-leaves", "dry-grass", "woodland-bloom"]
+	var ordered: Array = yard_cells.keys()
+	ordered.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	for c: Vector2i in ordered:
+		for side: String in ["n", "e", "s", "w"]:
+			var n: Vector2i = c + LINKS[side]
+			if yard_cells.has(n) or path_cells.has(n) or kinds.get(n, "") != "meadow":
+				continue
+			var count := 1 + int(unit_hash(Vector2(n), 170 + side.unicode_at(0)) * 2.0)
+			for i in count:
+				var along := 0.15 + 0.7 * unit_hash(Vector2(n), 180 + i + side.unicode_at(0))
+				var off := Vector2(LINKS[side]) * (0.12 + 0.1 * unit_hash(Vector2(n), 190 + i))
+				var edge_mid := (Vector2(c) + Vector2(0.5, 0.5) + Vector2(LINKS[side]) * 0.5)
+				var tangent := Vector2(absf(LINKS[side].y), absf(LINKS[side].x))
+				var spot := (edge_mid + off + tangent * (along - 0.5)) * unit
+				var id: String = low_plants[hash_at(Vector2(n), 200 + i + side.unicode_at(0)) % low_plants.size()]
+				if _clear(spot, veins, VEIN_CLEAR_LOW, 12.0) and not _in_yard_or_path(spot, 2.0):
+					_place(id, spot)
+
+
+func _on_meadow(at: Vector2) -> bool:
+	return kinds.get(Vector2i((at / map.UNIT).floor()), "") == "meadow"
 
 
 func _canopies() -> void:
@@ -561,4 +646,4 @@ func summary() -> Dictionary:
 		places[kinds[c]] = int(places.get(kinds[c], 0)) + 1
 	return {"cells": by_kind, "places": places, "overlays": overlays.size(), "scene_cells": scene_cells.size(),
 		"yard": yard_mode if ArtManifest.is_env() else "dirt", "shadows": shadows.size(), "low": low.size(),
-		"standing": standing.size(), "trees": trees.size()}
+		"standing": standing.size(), "trees": trees.size(), "grove_trees": _grove_trees().size()}

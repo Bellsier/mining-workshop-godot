@@ -174,7 +174,7 @@ func _run() -> void:
 	_check(Lab.manifest_path() == Manifest.HANDOFF_PATH, "art=r1: the first hand-off")
 
 	# 7. The designer's environment hand-off, round 2 (art/lab/workshop-forest-r2), as delivered.
-	Lab.configure({"lab": "1", "gfx": "B", "zoom": "72", "size": "48"})
+	Lab.configure({"lab": "1", "gfx": "B", "zoom": "72", "size": "48", "land": "A"})  # plan A: the round-2 rule (no tree on walkable ground); plan B: tools/landscape_lab_test.gd
 	_check(Lab.manifest_path() == "" and Lab.char_mode == "artisan" and Lab.base_mode == "slot" and Lab.yard_mode == "round",
 		"round 2 is the default (artisan marker, slot workshop, round yard)")
 	_check(Manifest.load_manifest() > 0 and Manifest.summary().path == Manifest.ENV_PATH, "round 2: the environment manifest loads by default")

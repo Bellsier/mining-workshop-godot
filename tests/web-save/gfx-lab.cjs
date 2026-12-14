@@ -107,9 +107,27 @@ async function main() {
     assert.deepEqual([r.base_rect[2], r.base_rect[3], r.base_rect[4]], [76, 69, footBefore], 'large picture, same feet line: ' + r.base_rect);
     await page.keyboard.press('F9');
     r = await untilLab(page, s => s.yard === 'square' && s.ground_cells.scene_cells === 0, 'F9: the generic yard');
+    await page.keyboard.press('F8');
+    r = await untilLab(page, s => s.base === 'blueprint', 'F8: the designer\'s workshop candidate');
+    assert.deepEqual([r.base_rect[2], r.base_rect[3], r.base_rect[4]], [64, 58, footBefore], 'blueprint in the 64x58 frame, same feet line: ' + r.base_rect);
     for (const key of ['F7', 'F8', 'F9']) await page.keyboard.press(key);
     r = await untilLab(page, s => s.char === 'artisan' && s.base === 'slot' && s.yard === 'round' && s.ground_cells.scene_cells === 6, 'back to the defaults');
     console.log('PASS F7 / F8 / F9 switch the person, the workshop picture and the yard in place');
+    // LANDSCAPE LAB: plan B groves by default (mid), linear filter; F10 / __trial_lab('land') cycles the plans.
+    assert.equal(r.filter, 'linear', 'the landscape lab starts with the linear filter');
+    assert.deepEqual([r.land, r.grove_density], ['B', 'mid']);
+    assert.ok(r.grove.trees > 20 && ['ok', 'trimmed'].includes(r.grove.status) && r.grove.reach.ok, 'plan B groves: ' + JSON.stringify(r.grove));
+    const mid = r.grove.trees;
+    const cycle = async () => page.evaluate(() => { window.__trial_lab('land'); return JSON.parse(window.__trial_lab_out); });
+    const high = await cycle();
+    const planA = await cycle();
+    const low = await cycle();
+    assert.deepEqual([high.land, high.grove_density, planA.land, low.land, low.grove_density], ['B', 'high', 'A', 'B', 'low']);
+    assert.ok(high.grove.trees > mid && planA.grove.trees === 0 && low.grove.trees > 0 && low.grove.trees < mid,
+      'densities: ' + JSON.stringify([low.grove.trees, mid, high.grove.trees, planA.grove.trees]));
+    await page.keyboard.press('F10');
+    r = await untilLab(page, s => s.land === 'B' && s.grove_density === 'mid' && s.grove.trees === mid, 'F10 back to B mid');
+    console.log('PASS landscape: B mid by default, F10 cycles low / mid / high / A', JSON.stringify({ low: low.grove.trees, mid, high: high.grove.trees, ms: r.grove.ms, draw_calls: r.draw_calls }));
     // The engine's own file system store (/userfs) may exist; the game's save store must not.
     const dbs = await databases(page);
     assert.ok(!dbs.includes('mining-workshop-godot'), 'the lab created no game save store: ' + JSON.stringify(dbs));

@@ -25,10 +25,21 @@ extends RefCounted
 ##                        (76x69), on the same ground point. Its wall box, door and feet line never change.
 ##   yard=round|square    round: the 6 workshop-specific cells (round apron, curved west approach); square: the
 ##                        generic yard edges and corners. Default round.
-##   filter=nearest|linear  texture filter for every canvas item. Default nearest.
+##   filter=nearest|linear  texture filter for every canvas item. Default linear in the landscape lab (the painted,
+##                        non-pixel environment); nearest stays one F3 away.
+##   land=A|B             LANDSCAPE LAB (claude/landscape-lab, docs/art/landscape-review.md): A, no colliding tree
+##                        on the meadow (the game's rule); B, groves of trees with a small trunk-base collision outside
+##                        the protected zones (scripts/lab/lab_grove.gd). Default B. Lab only.
+##   grove=low|mid|high   plan B's density. Default mid.
+##   seed=<n>             the lab world's layout seed (default 42).
+##   world=small|1024     the lab world: the main world, or the centre of the 1024 development world (made in memory
+##                        with the same seed; its generated chunks and the connector are left as they are).
+##   base=slot|large|blueprint  ... blueprint: the designer's workshop candidate (art/lab/workshop-blueprint, the same
+##                        64x58 logical frame, door, feet and collision); for comparison only, not adopted.
 ##   light=on|off         the world's light layer (dark, lamps, glow). Default on.
 ## In the lab F2 cycles zoom, F6 the picture size, F3 the filter, F4 the light, F5 hides the info panel,
-## F7 the person (artisan / protagonist sheet), F8 the workshop (slot / large), F9 the yard (round / square).
+## F7 the person (artisan / protagonist sheet), F8 the workshop (slot / large / blueprint), F9 the yard (round / square),
+## F10 the landscape (A, B low, B mid, B high).
 ##
 ## Never changed by any option: the world's logical size and coordinates, hitboxes, movement speed and paths,
 ## building proportions, sprite ground points (anchors) and the draw order by feet. A larger zoom only shows
@@ -42,6 +53,10 @@ const ZOOMS := [48, 72, 96]
 ## Picture sizes (the person's drawn height at camera zoom 1 in 960x540). With camera 72 (x1.5), 48 and 64 are
 ## the designer's 72 px and 96 px comparison figures on screen.
 const SIZES := [48, 64, 72, 96]
+const BASES := ["slot", "large", "blueprint"]
+## The designer's workshop candidate (copied byte for byte, see its SOURCE.md): same frame as the slot.
+const BLUEPRINT_BASE := "res://art/lab/workshop-blueprint/workshop-slot.png"
+const BLUEPRINT_FRAME := Vector2i(128, 116)
 ## A person is 24 logical px tall; in a 960x540 window (2 screen px per logical px at zoom 1) that is 48 px.
 const PERSON_HEIGHT := 24.0
 const BASE_VIEW := Vector2i(480, 270)
@@ -65,6 +80,8 @@ static var light := true
 static var char_mode := "artisan"
 static var base_mode := "slot"
 static var yard_mode := "round"
+static var land_mode := "B"
+static var grove_density := "mid"
 
 static func _parse() -> void:
 	if _parsed:
@@ -90,11 +107,13 @@ static func _parse() -> void:
 static func _read(options: Dictionary) -> void:
 	zoom_px = int(options.get("zoom", "48")) if int(options.get("zoom", "48")) in ZOOMS else 48
 	size_px = int(options.get("size", "48")) if int(options.get("size", "48")) in SIZES else 48
-	filter = "linear" if options.get("filter", "") == "linear" else "nearest"
+	filter = "nearest" if options.get("filter", "") == "nearest" else "linear"
 	light = options.get("light", "on") != "off"
 	char_mode = "player" if options.get("char", "") == "player" else "artisan"
-	base_mode = "large" if options.get("base", "") == "large" else "slot"
+	base_mode = str(options.get("base", "")) if options.get("base", "") in BASES else "slot"
 	yard_mode = "square" if options.get("yard", "") == "square" else "round"
+	land_mode = "A" if str(options.get("land", "B")).to_upper() == "A" else "B"
+	grove_density = str(options.get("grove", "mid")) if options.get("grove", "mid") in LabGroveScript.DENSITIES else "mid"
 
 ## Tests set the options directly (an empty dictionary turns the lab off).
 static func configure(options: Dictionary) -> void:
@@ -134,8 +153,19 @@ static func density() -> int:
 static func camera_zoom() -> float:
 	return zoom_px / 48.0 if active() else 1.0
 
+static func lab_seed() -> int:
+	var value := str(_options.get("seed", ""))
+	return int(value) if value.is_valid_int() and int(value) >= 0 else LAB_SEED
+
+static func lab_world_kind() -> String:
+	return "1024" if str(_options.get("world", "")) == "1024" else "small"
+
 static func lab_world() -> Dictionary:
-	var world: RefCounted = preload("res://scripts/world/world_state.gd").new_game(LAB_SEED)
+	var WorldState := preload("res://scripts/world/world_state.gd")
+	var large := lab_world_kind() == "1024"
+	var world: RefCounted = WorldState.new_game(lab_seed(), large, lab_seed())
+	if large:
+		world.seeded["size"] = WorldState.LARGE_SEEDED_SIZE
 	world.tunnel_unlocked = true
 	return world.to_dict()
 
@@ -178,6 +208,11 @@ static func setup_world(map: Node2D, player: Node2D, base_units: Vector2, unit: 
 		shape.position = r.get_center()
 		walls.add_child(shape)
 	map.add_child(walls)
+	var grove: Node2D = LabGroveScript.new()
+	grove.map = map
+	grove.mode = land_mode
+	grove.density = grove_density
+	map.add_child(grove)
 	_add_art(map, area)
 	apply_base(map)
 	map.objects.lab_person = person_logical()
@@ -196,6 +231,7 @@ static func _add_art(map: Node2D, area: Rect2) -> void:
 		ground.map = map
 		ground.area = area
 		ground.yard_mode = yard_mode
+		ground.grove = map.get_node_or_null("LabGrove")
 		var parent := map.get_parent()
 		parent.add_child(ground)
 		parent.move_child(ground, map.ground.get_index() + 1)
@@ -311,10 +347,41 @@ static func person_logical() -> float:
 static func apply_base(map: Node2D) -> void:
 	if map.get("objects") == null:
 		return
-	var large := ArtManifest.layer("base-visual-study") if base_mode == "large" else {}
-	map.objects.lab_base = large
+	var picture := {}
+	if base_mode == "large":
+		picture = ArtManifest.layer("base-visual-study")
+	elif base_mode == "blueprint":
+		picture = blueprint_base()
+	map.objects.lab_base = picture
 	map.objects._draw_key = ""
 	map.objects._refresh()
+
+## The designer's workshop candidate as a lab_base picture, checked against the slot's frame (128x116 = 64x58
+## logical at 2 texels, pivot at the bottom centre): {} when missing or of another size.
+static func blueprint_base() -> Dictionary:
+	if not ResourceLoader.exists(BLUEPRINT_BASE):
+		return {}
+	var texture := load(BLUEPRINT_BASE) as Texture2D
+	if texture == null or Vector2i(texture.get_size()) != BLUEPRINT_FRAME:
+		return {}
+	return {"texture": texture, "size": Vector2(BLUEPRINT_FRAME) / 2.0, "pivot": Vector2(BLUEPRINT_FRAME.x / 4.0, BLUEPRINT_FRAME.y / 2.0),
+		"file": BLUEPRINT_BASE}
+
+## F10: A -> B low -> B mid -> B high -> A. Trees are laid out again (none on the player) and the art rebuilt.
+static func cycle_land(map: Node2D) -> void:
+	if land_mode == "A":
+		land_mode = "B"
+		grove_density = "low"
+	elif grove_density == "high":
+		land_mode = "A"
+	else:
+		grove_density = LabGroveScript.DENSITIES[LabGroveScript.DENSITIES.find(grove_density) + 1]
+	var grove: Node2D = map.get_node_or_null("LabGrove")
+	if grove != null:
+		grove.mode = land_mode
+		grove.density = grove_density
+		grove.relay(true)
+	rebuild_art(map)
 
 static func apply_camera(player: Node2D) -> void:
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
@@ -399,7 +466,12 @@ static func report(map: Node) -> Dictionary:
 		"lab_canopy": map.has_node("Objects/LabCanopy") if map != null else false,
 		"ground_cells": map.get_parent().get_node("LabGround").summary() if map != null and map.get_parent().has_node("LabGround") else {},
 		"canopies": [map.get_node("Objects/LabCanopy").drawn, map.get_node("Objects/LabCanopy").faded] if map != null and map.has_node("Objects/LabCanopy") else [],
-		"char": char_mode, "base": base_mode, "yard": yard_mode,
+		"char": char_mode, "base": base_mode, "yard": yard_mode, "land": land_mode, "grove_density": grove_density,
+		"grove": map.get_node("LabGrove").summary() if map != null and map.has_node("LabGrove") else {},
+		"seed": lab_seed(), "world": lab_world_kind(),
+		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		"objects_in_frame": Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		"frame_ms": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01),
 		"base_rect": _base_rect(map), "player_behind": map.objects.player_behind() if map != null and map.get("objects") != null else false,
 		"camera_zoom": cam.zoom.x if cam != null else 0.0, "filter": filter, "light": light,
 		"person_screen_px": roundf(person * screen_per_logical * 10.0) / 10.0,
@@ -427,5 +499,6 @@ static func _base_rect(map: Node) -> Array:
 const ArtManifest := preload("res://scripts/lab/art_manifest.gd")
 const Sprites := preload("res://scripts/world/world_sprites.gd")
 const LabGroundScript := preload("res://scripts/lab/lab_ground.gd")
+const LabGroveScript := preload("res://scripts/lab/lab_grove.gd")
 
 

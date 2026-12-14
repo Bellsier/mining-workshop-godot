@@ -4,6 +4,7 @@
 기준은 `integration/full-game-5-9` 6ba64be입니다. 최종 그림이 아니며, 이 브랜치는 main이나 integration에 병합하지 않습니다.
 
 - 1차 실험판: `claude/graphics-play-lab` 622e8ac(1차 인계 에셋). 그대로 보존합니다.
+- 조경 실험판: `claude/landscape-lab`(A/B 조경 비교, `land`·`grove`·`seed`·`world`·`base=blueprint`, F10). 설명은 `docs/art/landscape-lab.md`.
 - 이 브랜치: `claude/graphics-env-lab`. 622e8ac에서 이어서 디자이너의 **환경 에셋 2차**(아래 "환경 에셋 2차 연결")를 붙였습니다.
 
 ## 여는 법

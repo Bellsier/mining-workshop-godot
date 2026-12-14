@@ -2,7 +2,7 @@ name: Godot migration QA
 
 on:
   push:
-    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/economy-stage-a, claude/world-1024-select, claude/art-replacement-slots, claude/npc-dialog-ui, claude/graphics-play-lab, claude/graphics-env-lab, 'integration/**']
+    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/economy-stage-a, claude/world-1024-select, claude/art-replacement-slots, claude/npc-dialog-ui, claude/graphics-play-lab, claude/graphics-env-lab, claude/landscape-lab, 'integration/**']
   pull_request:
     branches: [main, codex/godot-world-integration, codex/moss-marsh-stories]
 

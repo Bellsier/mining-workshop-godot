@@ -42,9 +42,15 @@ func _process(delta: float) -> void:
 		var path := str(r.manifest.path)
 		art = "환경 에셋 2차(실험·임시)" if path.contains("workshop-forest-r2") else "인계 에셋 1차(실험·임시)" if path.contains("workshop-forest") else "manifest 그림"
 	var person := "임시 장인(비교용·주인공 아님)" if r.char == "artisan" else "기존 주인공 시트"
-	_label.text = "그래픽 실험판 · %s · 저장 안 함\n%s · %s %spx (그림 %d·카메라 ×%.2f) · 공방 %s · 마당 %s · %s · 조명 %s · FPS %d · 텍스처 %.1fMB" % [
-		art, r.gfx, person, r.person_screen_px, r.size_px, r.camera_zoom, "128×116" if r.base == "slot" else "152×138 후보",
-		"둥근" if r.yard == "round" else "사각", r.filter, "켬" if r.light else "끔", r.fps, r.texture_mb]
+	var g: Dictionary = r.grove
+	var land := "조경 A(풀밭 충돌 없음)" if r.land == "A" else "조경 B %s · 나무 %d그루%s" % [
+		{"low": "낮음", "mid": "중간", "high": "높음"}.get(r.grove_density, ""), int(g.get("trees", 0)),
+		"" if g.get("status", "") in ["ok", "A"] else " · " + {"trimmed": "도달 위해 일부 제외", "off": "도달 실패로 꺼짐"}.get(str(g.get("status", "")), "")]
+	var bases := {"slot": "128×116", "large": "152×138 후보", "blueprint": "새 공방 시안(비교)"}
+	_label.text = "조경 실험판 · %s · 저장 안 함 · 시드 %d %s\n%s · %s %spx (그림 %d·카메라 ×%.2f) · 공방 %s · 마당 %s · %s · 조명 %s\nF10 %s · FPS %d · 텍스처 %.1fMB · draw %d" % [
+		art, r.seed, "1024 월드 중심" if r.world == "1024" else "기본 월드", r.gfx, person, r.person_screen_px, r.size_px,
+		r.camera_zoom, bases.get(r.base, r.base), "둥근" if r.yard == "round" else "사각", r.filter, "켬" if r.light else "끔",
+		land, r.fps, r.texture_mb, int(r.draw_calls)]
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
@@ -68,11 +74,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			GfxLabScript.char_mode = "player" if GfxLabScript.char_mode == "artisan" else "artisan"
 			GfxLabScript.dress_player(map.player)
 		KEY_F8:
-			GfxLabScript.base_mode = "large" if GfxLabScript.base_mode == "slot" else "slot"
+			var bases: Array = GfxLabScript.BASES
+			GfxLabScript.base_mode = bases[(bases.find(GfxLabScript.base_mode) + 1) % bases.size()]
 			GfxLabScript.apply_base(map)
 		KEY_F9:
 			GfxLabScript.yard_mode = "square" if GfxLabScript.yard_mode == "round" else "round"
 			GfxLabScript.rebuild_art(map)
+		KEY_F10:
+			GfxLabScript.cycle_land(map)
 		_:
 			return
 	_at = 0.0
@@ -85,6 +94,9 @@ func _apply_light() -> void:
 			(node as CanvasItem).visible = GfxLabScript.light
 
 ## Browser QA aid: window.__trial_lab() answers in window.__trial_lab_out (JSON). It only reports.
-func _qa_hook(_args: Array) -> void:
+func _qa_hook(args: Array) -> void:
+	# window.__trial_lab("land") cycles the landscape (as F10) before reporting.
+	if args.size() > 0 and str(args[0]) == "land":
+		GfxLabScript.cycle_land(map)
 	JavaScriptBridge.get_interface("window").__trial_lab_out = JSON.stringify(GfxLabScript.report(map))
 
