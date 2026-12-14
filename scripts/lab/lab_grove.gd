@@ -146,10 +146,23 @@ func _rebuild_bodies() -> void:
 	queue_redraw()
 
 
+## The village as the plan sees it. Right after load the economy may not have chosen the sites and the plaza yet
+## (workshop.gd _ensure_village runs on its next tick): the plan then uses the same choice, made on a copy
+## (VillageLayout.ensure_sites is a function of the world), so no tree is laid where the village is about to
+## stand and then taken away a moment later.
 func _village() -> Dictionary:
 	var economy: Node = map.objects.economy if map.get("objects") != null else null
 	var village: Variant = economy.state.get("village", {}) if economy != null else {}
-	return village if village is Dictionary else {}
+	if not village is Dictionary:
+		return {}
+	var sites: Dictionary = village.get("sites", {})
+	if sites.get("appraiser") is Dictionary and sites.get("museum") is Dictionary and village.get("district") is Dictionary:
+		return village
+	var settled: Dictionary = village.duplicate(true)
+	if not settled.get("sites") is Dictionary:
+		settled["sites"] = {}
+	Layout.ensure_sites(map.state, settled)
+	return settled
 
 
 func _player_at() -> Vector2:

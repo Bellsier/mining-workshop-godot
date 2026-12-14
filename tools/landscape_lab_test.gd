@@ -150,6 +150,7 @@ func _run() -> void:
 	_check(facts_b.trunk_blocks and not facts_a.trunk_blocks, "a grove trunk stops the player in B only (%s / %s)" % [facts_b.trunk_blocks, facts_a.trunk_blocks])
 	_check(facts_b.cycle == ["B:low", "B:mid", "B:high", "A:high"] and facts_b.cycle_bodies[3] == 0 and facts_b.cycle_bodies[0] < facts_b.cycle_bodies[2],
 		"F10 cycles A -> low -> mid -> high -> A (%s, %s)" % [facts_b.cycle, facts_b.cycle_bodies])
+	_check(facts_b.removed_live == 0 and facts_b.fresh_equal, "no tree is laid where the village is about to stand (%d taken away after load)" % facts_b.removed_live)
 	_check(facts_b.on_player_left_out, "switching to B leaves out the tree the player stands on")
 	_check(facts_b.drawn_trees == facts_b.grove_bodies and facts_b.grove_canopies, "every grove trunk is drawn with its canopy (%d)" % facts_b.drawn_trees)
 	_check(facts_b.blueprint[0] == Vector2(64, 58) and facts_b.blueprint[1] == facts_b.blueprint[2] and facts_b.blueprint_feet_same,
@@ -185,7 +186,7 @@ func _map_facts(options: Dictionary) -> Dictionary:
 		await process_frame
 	for frame in 3:
 		await process_frame
-	var out := {"grove_bodies": -1, "obstacles": [], "trunk_blocks": false, "cycle": [], "cycle_bodies": [],
+	var out := {"removed_live": 0, "fresh_equal": true, "grove_bodies": -1, "obstacles": [], "trunk_blocks": false, "cycle": [], "cycle_bodies": [],
 		"on_player_left_out": false, "drawn_trees": 0, "grove_canopies": false, "blueprint": [], "blueprint_feet_same": false,
 		"saving": economy.persistence_enabled}
 	for body: Node in map._bodies.get_children():
@@ -194,6 +195,13 @@ func _map_facts(options: Dictionary) -> Dictionary:
 	var grove: Node = map.get_node_or_null("LabGrove")
 	if grove == null:
 		return out
+	# The village settles on the economy's first ticks: the first plan already left its zones, so nothing is
+	# taken away afterwards.
+	for frame in 90:
+		await process_frame
+	out["removed_live"] = int(grove.summary().removed_live)
+	out["fresh_equal"] = grove.trees.size() == Grove.plan(map.state, grove._village(), grove.density, map.to_units(map.player.position)).trees.size() \
+		or grove.mode == "A"
 	out.grove_bodies = grove.get_node("GroveBodies").get_child_count()
 	var player: CharacterBody2D = map.player
 	var start := player.global_transform

@@ -131,6 +131,8 @@ async function main() {
       && s.grove.trees < high.grove.trees, 'F10 back to B mid', 60000);
     // The first plan is laid at load; if the village settles after it, trees in its zones are only taken away
     // (removed_live), so the first count may be a little below a fresh plan's.
+    assert.equal(firstRemoved, 0, 'no tree was laid where the village was about to stand');
+    assert.equal(mid, r.grove.trees, 'the first plan is the fresh plan');
     console.log('INFO first B mid', JSON.stringify({ first: mid, fresh: r.grove.trees, removed_live: firstRemoved }));
     console.log('PASS landscape: B mid by default, F10 cycles low / mid / high / A', JSON.stringify({ low: low.grove.trees, mid: r.grove.trees, high: high.grove.trees, ms: r.grove.ms, draw_calls: r.draw_calls }));
     // The engine's own file system store (/userfs) may exist; the game's save store must not.
