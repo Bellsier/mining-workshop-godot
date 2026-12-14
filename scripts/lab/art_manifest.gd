@@ -19,6 +19,14 @@ const DEFAULT_PATH := "res://art/lab/manifest.json"
 ## The graphics owner's hand-off (schemaVersion 1, "workshop-forest-assets-spike"), copied unchanged; read when
 ## there is no DEFAULT_PATH manifest. See _load_handoff.
 const HANDOFF_PATH := "res://art/lab/workshop-forest/manifest.json"
+## The designer's environment hand-off, round 2 ("workshop-forest-environment-r2", schemaVersion 1 with terrain
+## groups and per-asset layers), copied unchanged; read first when there is no DEFAULT_PATH manifest. Its
+## protagonist walk was withheld, so the temporary artisan atlas still comes from HANDOFF_PATH. See _load_env.
+const ENV_PATH := "res://art/lab/workshop-forest-r2/manifest.json"
+## Environment assets that fill an existing slot (same ground point, same collision and interaction).
+const ENV_SLOTS := {"base": "base", "iron-sample": "ore:iron:discovered", "coal-sample": "ore:coal:discovered",
+	"spruce-trunk": "prop:bigTree", "birch-trunk": "prop:sparseTree", "rounded-rock": "prop:rock"}
+const ENV_ANCHORS := {"base": 4, "ore": 6, "prop": 2}
 ## Hand-off ids that fill an existing slot (drawn through world_sprites.gd at the slot's ground point).
 const HANDOFF_SLOTS := {"base": ["base"], "rock": ["prop:rock"], "tree-trunk": ["prop:bigTree", "prop:sparseTree"]}
 const PATH_LINKS := "nesw"
@@ -39,6 +47,9 @@ static var _loaded := false
 ## From the hand-off only: ground cells, the tree canopy, contact shadows ({texture, size, pivot} in logical px).
 static var _terrain := {}
 static var _layers := {}
+## Environment hand-off only: terrain ids by group (grass-edge-v2, lab-15-masks, generic-apron, ...).
+static var _groups := {}
+static var _env := false
 
 ## Reads a manifest (or none). Returns the number of usable entries.
 static func load_manifest(path := "") -> int:
@@ -48,8 +59,8 @@ static func load_manifest(path := "") -> int:
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--lab-manifest="):
 				path = arg.trim_prefix("--lab-manifest=")
-	if path == DEFAULT_PATH and not FileAccess.file_exists(path) and FileAccess.file_exists(HANDOFF_PATH):
-		path = HANDOFF_PATH
+	if path == DEFAULT_PATH and not FileAccess.file_exists(path):
+		path = ENV_PATH if FileAccess.file_exists(ENV_PATH) else HANDOFF_PATH
 	_path = path
 	if not FileAccess.file_exists(path):
 		return 0
@@ -60,6 +71,8 @@ static func load_manifest(path := "") -> int:
 	var m: Dictionary = parsed
 	if int(m.get("schemaVersion", 0)) == 1 and m.get("animation") is Dictionary:
 		return _load_handoff(m, path.get_base_dir())
+	if int(m.get("schemaVersion", 0)) == 1 and m.get("terrain") is Array and m.get("assets") is Array:
+		return _load_env(m, path.get_base_dir())
 	if m.get("format") != FORMAT or int(m.get("version", 0)) != 1:
 		_errors.append("format must be \"%s\", version 1" % FORMAT)
 		return 0
@@ -206,6 +219,11 @@ static func _load_handoff(m: Dictionary, dir: String) -> int:
 			_errors.append("terrain.%s: must cover one 64x64 logical world cell" % id)
 			continue
 		_terrain[id] = pic.texture
+	_load_animation(m, dir)
+	return _sprites.size() + _terrain.size() + _layers.size() + _characters.size()
+
+## The hand-off artisan atlas (round 1 "animation"): idle + walk columns x rows down/left/right/up.
+static func _load_animation(m: Dictionary, dir: String) -> void:
 	var anim := _dict(m.get("animation"))
 	var atlas := _dict(anim.get("atlas"))
 	var pic := _handoff_picture(dir, "animation", str(atlas.get("file", "")))
@@ -223,7 +241,112 @@ static func _load_handoff(m: Dictionary, dir: String) -> int:
 				"cell": Vector2i(frame), "columns": columns.size(), "pivot": _vec(anim.get("pivotPx")),
 				"painted": float(anim.get("paintedHeightPx", frame.y)), "fps": clampf(float(anim.get("suggestedWalkFps", 8)), 1, 24),
 				"texel_scale": 1, "frame": Vector2i(frame), "frames": columns.size() - 1}
+
+## The designer's environment hand-off, round 2 (art/lab/workshop-forest-r2/handoff.md), as delivered:
+##   coordinates.bCellPx / logicalCell = texels per logical px (2). Every picture is drawn at half its size.
+##   assets[]: id, file, pivotPx (texels; a canopy's pivot lies below the picture, on its trunk's ground point),
+##     layer (y-sort | overhead-occluder | low-ground-overlay | ground-shadow), groundOffsetLogical (the pivot
+##     sits this far below the logical position), suggestedNewSceneCollisionRectLogical (unused: new decoration
+##     never collides). ENV_SLOTS fill existing slots, only with a bottom-centre pivot and the slot's anchor as
+##     ground offset; the base must be 64x58 logical. Every asset is also kept as a layer for the lab's layout.
+##   terrain[]: 128x128 = one 64x64 logical world cell, grouped: grass-edge-v2 (10 ground variants),
+##     material-moss / material-litter, yard-fill, lab-15-masks (path-<nesw>), generic-apron (yard-<side>:
+##     the yard's edge on that side), workshop-specific (6 fixed cells: round apron and curved west approach).
+##   composite.overlayGridRows / overlayGridOriginPcPx / groundAnchorsPcPx: where the 6 workshop cells sit
+##     relative to the workshop's ground point (env_scene_cells).
+## The temporary artisan walk (round 1, HANDOFF_PATH) is read too, for the person-size comparison.
+static func _load_env(m: Dictionary, dir: String) -> int:
+	_loaded = true
+	_temporary = true
+	_env = true
+	var coords := _dict(m.get("coordinates"))
+	var cell := _vec(coords.get("logicalCell"))
+	var texel := int(_vec(coords.get("bCellPx")).x / cell.x) if cell.x > 0 else 0
+	if texel < 1 or texel > 4:
+		_errors.append("coordinates.bCellPx / logicalCell must be 1-4")
+		return 0
+	for a: Variant in m.get("assets", []):
+		var asset := _dict(a)
+		var id := str(asset.get("id", ""))
+		var pic := _handoff_picture(dir, "assets." + id, str(asset.get("file", "")))
+		if pic.is_empty():
+			continue
+		var image: Image = pic.image
+		# Cut-outs may be an odd number of texels (21.5 logical px): drawn at that size, the pivot on the ground.
+		var size := Vector2(image.get_size()) / texel
+		var pivot := _vec(asset.get("pivotPx")) / texel
+		var offset := _vec(asset.get("groundOffsetLogical"))
+		var kind := str(asset.get("layer", ""))
+		if kind == "overhead-occluder" or kind == "y-sort":
+			image.generate_mipmaps()
+		_layers[id] = {"file": pic.file, "texture": ImageTexture.create_from_image(image), "size": size, "pivot": pivot,
+			"offset": offset, "layer": kind}
+		if ENV_SLOTS.has(id):
+			var key: String = ENV_SLOTS[id]
+			var anchor: int = ENV_ANCHORS[key.get_slice(":", 0)]
+			# Pictures are whole texels: a pivot on the centre column (within half a logical px) counts as centred.
+			if absf(pivot.x - size.x / 2.0) > 0.5 or pivot.y != size.y or offset != Vector2(0, anchor):
+				_errors.append("assets.%s: needs a bottom-centre pivot and ground offset (0, %d) for %s" % [id, anchor, key])
+				continue
+			var kind_key := key.get_slice(":", 0)
+			if EXACT.has(kind_key) and Vector2i(size) != EXACT[kind_key]:
+				_errors.append("assets.%s: logical size must be %s (is %s)" % [id, EXACT[kind_key], size])
+				continue
+			if MAX.has(kind_key) and (size.x > MAX[kind_key].x or size.y > MAX[kind_key].y):
+				_errors.append("assets.%s: logical size at most %s (is %s)" % [id, MAX[kind_key], size])
+				continue
+			_sprites[key] = {"file": pic.file, "texel_scale": texel, "image": image, "texture": pic.texture, "logical": Vector2i(size)}
+	for t: Variant in m.get("terrain", []):
+		var entry := _dict(t)
+		var id := str(entry.get("id", ""))
+		var pic := _handoff_picture(dir, "terrain." + id, str(entry.get("file", "")))
+		if pic.is_empty():
+			continue
+		if Vector2(pic.image.get_size()) / texel != cell:
+			_errors.append("terrain.%s: must cover one %s logical world cell" % [id, cell])
+			continue
+		_terrain[id] = pic.texture
+		var group := str(entry.get("group", ""))
+		if not _groups.has(group):
+			_groups[group] = []
+		_groups[group].append(id)
+	var composite := _dict(m.get("composite"))
+	_env_scene = {"rows": composite.get("overlayGridRows", []), "origin": _vec(composite.get("overlayGridOriginPcPx")),
+		"base": _vec(_dict(composite.get("groundAnchorsPcPx")).get("base")), "cell_px": _vec(coords.get("labPreviewCellPx"))}
+	if FileAccess.file_exists(HANDOFF_PATH):
+		var first: Variant = JSON.parse_string(FileAccess.get_file_as_string(HANDOFF_PATH))
+		if first is Dictionary:
+			_load_animation(first, HANDOFF_PATH.get_base_dir())
 	return _sprites.size() + _terrain.size() + _layers.size() + _characters.size()
+
+static var _env_scene := {}
+
+## The 6 workshop-specific cells as [terrain id, top-left offset from the workshop's position (logical px)].
+## From the composite grid: its cells are labPreviewCellPx on screen; the workshop's ground point is
+## groundAnchorsPcPx.base, ANCHOR.base (4 px) below the workshop's position.
+static func env_scene_cells() -> Array:
+	var out: Array = []
+	if _env_scene.is_empty() or (_env_scene.cell_px as Vector2).x <= 0:
+		return out
+	var per := (_env_scene.cell_px as Vector2).x / 64.0
+	var rows: Array = _env_scene.rows
+	for r in rows.size():
+		var row: Array = rows[r]
+		for c in row.size():
+			var id := str(row[c])
+			if id.is_empty() or not _terrain.has(id):
+				continue
+			var screen: Vector2 = _env_scene.origin + Vector2(c, r) * 64.0 * per
+			var logical := (screen - (_env_scene.base as Vector2)) / per + Vector2(0, ENV_ANCHORS.base)
+			out.append([id, logical.round()])
+	return out
+
+## Terrain ids of a group (environment hand-off), in manifest order.
+static func group(name: String) -> Array:
+	return _groups.get(name, [])
+
+static func is_env() -> bool:
+	return _env
 
 static func _vec(v: Variant) -> Vector2:
 	return Vector2(float(v[0]), float(v[1])) if v is Array and v.size() == 2 else Vector2.ZERO
@@ -252,7 +375,7 @@ static func terrain(id: String) -> Texture2D:
 	return _terrain.get(id)
 
 static func has_terrain() -> bool:
-	return _terrain.has("grass")
+	return _terrain.has("grass") or _terrain.has("grass-base")
 
 ## A hand-off layer picture (tree-canopy, shadow-small, ...): {texture, size, pivot, offset} in logical px.
 static func layer(id: String) -> Dictionary:
@@ -260,6 +383,9 @@ static func layer(id: String) -> Dictionary:
 
 static func clear() -> void:
 	_terrain = {}
+	_groups = {}
+	_env = false
+	_env_scene = {}
 	_layers = {}
 	_path = ""
 	_temporary = true
@@ -325,4 +451,4 @@ static func sprite_frames(key: String) -> SpriteFrames:
 static func summary() -> Dictionary:
 	return {"path": _path, "loaded": _loaded, "temporary": _temporary or not _loaded,
 		"sprites": _sprites.keys(), "ground": _ground.keys(), "characters": _characters.keys(),
-		"terrain": _terrain.size(), "layers": _layers.keys(), "errors": _errors.duplicate()}
+		"terrain": _terrain.size(), "layers": _layers.keys(), "env": _env, "groups": _groups.keys(), "errors": _errors.duplicate()}

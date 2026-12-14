@@ -57,7 +57,7 @@ func _ready() -> void:
 		var lab := preload("res://scripts/lab/gfx_lab.gd")
 		lab.apply(get_window())
 		if lab.art_on():
-			preload("res://scripts/lab/art_manifest.gd").load_manifest()
+			preload("res://scripts/lab/art_manifest.gd").load_manifest(lab.manifest_path())
 		workshop = preload("res://scripts/workshop.gd").new()
 		workshop.name = "WorkshopEconomy"
 		workshop.world_replaced.connect(_reload_world)

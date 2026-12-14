@@ -557,8 +557,7 @@ func _draw_art(key: String, at: Vector2, anchor: int) -> bool:
 
 ## web tdPropSprite, drawn at the prop's ground point (trees and grass are drawn by the sway layer).
 func _draw_prop(p: Dictionary) -> void:
-	var sprite := Sprites.prop(str(p.kind))
-	Sprites.draw(self, sprite, to_px(Vector2(p.x, p.y)), Sprites.ANCHOR.prop)
+	Sprites.draw_prop(self, p, to_px(Vector2(p.x, p.y)))
 
 func _economy() -> Node:
 	var game := get_node_or_null("/root/Game")

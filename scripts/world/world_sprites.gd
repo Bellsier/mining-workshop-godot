@@ -145,6 +145,24 @@ static func origin(texture: Texture2D, at: Vector2, anchor: int) -> Vector2:
 	return Vector2(roundf(at.x - size.x / 2.0), roundf(at.y - size.y + anchor))
 
 
+## GRAPHICS LAB only (scripts/lab/lab_env.gd): a picture per placed prop (tree species, rock or grass
+## variant), as {texture, size, pivot, offset}: the pivot sits `offset` below the prop's position, or {} for the
+## slot picture.
+## Unset outside the lab.
+static var lab_variant := Callable()
+
+
+## Draws a placed scenery prop (a dictionary with kind, x, y) on its ground point `at`.
+static func draw_prop(canvas: CanvasItem, p: Dictionary, at: Vector2) -> void:
+	if lab_variant.is_valid():
+		var v: Dictionary = lab_variant.call(p)
+		if not v.is_empty():
+			var foot: Vector2 = at + (v.get("offset", Vector2(0, ANCHOR.prop)) as Vector2)
+			canvas.draw_texture_rect(v.texture, Rect2(foot - (v.pivot as Vector2), v.size), false)
+			return
+	draw(canvas, prop(str(p.kind)), at, ANCHOR.prop)
+
+
 ## web tdPropSprite. Unknown kinds: a pebble, as on the web.
 static func prop(kind: String) -> Texture2D:
 	return _kept("prop:" + kind, func() -> ImageTexture: return _paint_prop(kind))

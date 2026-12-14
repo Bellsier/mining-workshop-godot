@@ -3,7 +3,9 @@
 // 1. A fresh origin opened with ?lab=1 creates no browser save store at all (no IndexedDB database, nothing in
 //    localStorage), and reports itself as the lab: render B at the window's size, person 72 px at zoom 72.
 // 2. zoom=48 and zoom=96 give a 48 / 96 px person in 960x540; F2 cycles the zoom in place. size=96 draws the
-//    hand-off artisan 96 px tall with the camera at 1 (picture size, not zoom); F6 cycles it.
+//    artisan 96 px tall with the camera at 1 (picture size, not zoom); F6 cycles it. zoom=72 with size 48 / 64 is
+//    the designer's 72 / 96 px figure; char=player the game's own protagonist sheet. F7 / F8 / F9 switch the
+//    person, the workshop picture (same feet line) and the yard in place. Round 2 environment art is loaded.
 // 3. The player walks in four directions with the keyboard (facing and position change), and the lab walls keep
 //    them inside the workshop area.
 // 4. Phone 568x320 with touch: the lab opens, the action button and the bag stay on screen.
@@ -60,8 +62,12 @@ async function main() {
     assert.equal(r.temporary_art, true, 'the hand-off art is experimental: marked temporary');
     assert.equal(r.manifest.loaded, true, 'the hand-off manifest is in the export: ' + JSON.stringify(r.manifest));
     assert.deepEqual(r.manifest.errors, []);
-    assert.ok(r.player_art.startsWith('hand-off'), 'the player wears the hand-off artisan: ' + r.player_art);
+    assert.ok(r.manifest.env && r.manifest.path.includes('workshop-forest-r2'), 'round 2 environment art: ' + r.manifest.path);
+    assert.ok(r.player_art.startsWith('temporary artisan'), 'the player wears the temporary artisan marker: ' + r.player_art);
     assert.ok(r.lab_ground && r.lab_canopy, 'hand-off ground cells and canopy layer are on');
+    assert.equal(r.ground_cells.scene_cells, 6, 'the 6 workshop cells: ' + JSON.stringify(r.ground_cells));
+    assert.ok(r.ground_cells.trees > 50 && r.ground_cells.standing > 100, 'edge forest and understory: ' + JSON.stringify(r.ground_cells));
+    assert.deepEqual([r.char, r.base, r.yard], ['artisan', 'slot', 'round']);
     assert.equal(await page.evaluate(() => window.__trial_save_status), 'idle', 'the lab does not save');
     console.log('PASS lab B, zoom 72: person 72 px, render at window size, save idle', JSON.stringify({ fps: r.fps, texture_mb: r.texture_mb }));
 
@@ -91,6 +97,19 @@ async function main() {
     r = await untilLab(page, s => s.camera_zoom === 2, 'F2 cycles 72 -> 96');
     assert.equal(r.person_screen_px, 96);
     console.log('PASS F2: zoom 96, person 96 px');
+    // F7 person, F8 workshop picture, F9 yard: each switches in place and back.
+    const footBefore = r.base_rect[4];
+    await page.keyboard.press('F7');
+    r = await untilLab(page, s => s.char === 'player', 'F7: the protagonist sheet');
+    assert.ok(r.player_art.startsWith('protagonist'), r.player_art);
+    await page.keyboard.press('F8');
+    r = await untilLab(page, s => s.base === 'large', 'F8: the large workshop picture');
+    assert.deepEqual([r.base_rect[2], r.base_rect[3], r.base_rect[4]], [76, 69, footBefore], 'large picture, same feet line: ' + r.base_rect);
+    await page.keyboard.press('F9');
+    r = await untilLab(page, s => s.yard === 'square' && s.ground_cells.scene_cells === 0, 'F9: the generic yard');
+    for (const key of ['F7', 'F8', 'F9']) await page.keyboard.press(key);
+    r = await untilLab(page, s => s.char === 'artisan' && s.base === 'slot' && s.yard === 'round' && s.ground_cells.scene_cells === 6, 'back to the defaults');
+    console.log('PASS F7 / F8 / F9 switch the person, the workshop picture and the yard in place');
     // The engine's own file system store (/userfs) may exist; the game's save store must not.
     const dbs = await databases(page);
     assert.ok(!dbs.includes('mining-workshop-godot'), 'the lab created no game save store: ' + JSON.stringify(dbs));
@@ -112,6 +131,17 @@ async function main() {
     assert.deepEqual(errors, []);
     console.log('PASS size=96: 96 px artisan at camera 1; F6 back to 48');
     await context.close();
+
+    // 2c. The designer's 72 / 96 px figures at camera x1.5: size 48 / 64; the protagonist sheet at the same size.
+    for (const [query, px, who] of [['zoom=72&size=64', 96, 'artisan'], ['zoom=72&size=48&char=player', 72, 'player']]) {
+      ({ context, page, errors } = await open(browser, server.origin, '?lab=1&' + query, { width: 960, height: 540 }));
+      r = await untilLab(page, s => s.active, 'lab ' + query);
+      assert.equal(r.person_screen_px, px, query);
+      assert.equal(r.char, who);
+      assert.deepEqual(errors, []);
+      console.log(`PASS ${query}: ${who} ${px} px`);
+      await context.close();
+    }
 
     // 2. Zoom options from the address.
     for (const [zoom, px] of [['48', 48], ['96', 96]]) {

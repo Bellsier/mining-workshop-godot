@@ -1,62 +1,458 @@
 extends Node2D
-## GRAPHICS LAB ground (hand-off art only): the graphics owner's 64x64-logical world cells drawn over the painted
-## 16-px ground inside the lab area, then the contact shadows. Picture only: the tiles' collision stays on the
-## painted ground layer underneath, unchanged.
-## Each world cell whose sixteen 16-px tiles are all grass or path gets: dirt (yard round the workshop, within
-## YARD units of the base) or grass, and on grass cells that are mostly path, the path overlay whose name lists
-## the sides joining another path or yard cell (path-nesw, path-ew, ...). Cells with rock, edge, tunnel or the
-## far side keep the painted ground. The painted path is a thin line, so the 64-px path reads wider and blockier.
-## The village roads and the plaza (world_objects.gd, painted as lines and a circle) become cells too: a cell
-## whose centre is on a road is path, inside the plaza dirt; world_objects then skips painting them (lab_ground).
-## Layers (hand-off coordinates.layering): ground, path-overlay, ground-shadow; then the map's y-sort and the canopy.
+## GRAPHICS LAB ground and decoration (hand-off art only). Picture only: every tile's collision stays on the
+## painted 16-px ground layer underneath, every obstacle, vein and door is the game's own, and nothing placed
+## here collides or can be used (decoration is walked through, like grass).
+##
+## World cells (64x64 logical, one hand-off terrain picture each) inside the lab area, and DECOR_BORDER cells
+## past its walls (seen, never reached), are classified from the painted tiles:
+##   meadow  all sixteen 16-px tiles grass or path (inside the lab area)
+##   forest  all BEYOND (the floor past the tunnel, inside the lab area)
+##   blocked all EDGE, or one kind of grass / BEYOND outside the lab area (past the lab walls: never reached)
+##   other cells (rock face, tunnel, mixed) keep the painted ground.
+## Round 2 environment hand-off (ArtManifest.is_env()):
+##   ground: one of the 10 grass-edge-v2 variants, chosen from the cell's coordinates (stable between runs) out of
+##     a list for its surroundings (open meadow, worn beside paths, shaded beside the forest and the edge), never
+##     the same picture as the cell to its left or above.
+##   paths: a meadow cell with >= PATH_TILES path tiles gets the path mask (path-<nesw>) naming the sides that join
+##     another path, the yard, or a cell holding tunnel or path tiles.
+##   yard: "round" (default) the 6 workshop-specific cells at the composite's place round the workshop (round
+##     apron and the curved west approach); "square" a 4x3 generic yard (yard-fill, yard-<side> edges and corners).
+##   shadows: the workshop (shadow-build), each tree its species' cast shadow, rocks and veins shadow-small.
+##   decoration (see _decorate): understory and edge forest, from the cell's coordinates, kept off the yard, the
+##     paths, the veins' reach and the existing scenery. Work props beside the workshop as in the composite.
+## Round 1 hand-off: grass / dirt (round the workshop) and path cells, as on the first lab (622e8ac).
+## Draw order (hand-off): ground, path, ground shadow and low plants (this node, under the map); trunks, bushes and
+## work props in ground order with the player (world_objects.lab_standing); canopies over all (lab_canopy.gd).
 
 const ArtManifest := preload("res://scripts/lab/art_manifest.gd")
 const WorldTerrain := preload("res://scripts/world/world_terrain.gd")
 const Sprites := preload("res://scripts/world/world_sprites.gd")
-const YARD := 1.2
-## A cell is path when at least this many of its 16 tiles are path.
-const PATH_TILES := 5
 const Layout := preload("res://scripts/village_layout.gd")
+const YARD := 1.2
+const PATH_TILES := 5
 const LINKS := {"n": Vector2i(0, -1), "e": Vector2i(1, 0), "s": Vector2i(0, 1), "w": Vector2i(-1, 0)}
+## Cells past the lab walls that are dressed too (the camera sees about 4 units past the player).
+const DECOR_BORDER := 4
+## Ground variant lists by surroundings (repeats weight a picture).
+const OPEN := ["grass-base", "grass-light", "grass-open", "grass-base", "grass-light", "moss-patch", "grass-open", "earth-peek"]
+const WORN := ["grass-open", "earth-peek", "earth-worn", "grass-light", "grass-base"]
+const SHADED := ["grass-shade", "moss-damp", "litter-edge", "moss-patch", "litter-pocket", "grass-shade", "grass-base"]
+const FLOOR := ["litter-pocket", "moss-damp", "grass-shade", "litter-edge", "moss-patch", "grass-shade"]
+## Tree species for the edge forest (conifers first, as in the composite) and for each painted tree kind.
+const EDGE_TREES := ["spruce", "fir", "pine", "spruce", "oak", "fir", "hornbeam", "spruce", "birch", "pine"]
+const KIND_TREES := {"bigTree": ["spruce", "fir", "pine", "oak", "spruce", "hornbeam"], "sparseTree": ["birch", "pine", "birch", "hornbeam"]}
+const ROCKS := ["moss-slate", "split-granite", "lichen-slab", "rounded-rock", "shale-pair", "stone-rubble"]
+const GRASS_TUFTS := ["sedge", "dry-grass", "woodland-bloom", "sedge"]
+## Nothing standing within this many units of a vein (its reach and its look stay clear); low plants a bit closer.
+const VEIN_CLEAR := 0.9
+const VEIN_CLEAR_LOW := 0.6
+## Work props beside the workshop: ground point relative to the workshop's position (logical px), from the
+## composite (crate behind the left wall corner, bench front-left, timber to the right).
+const WORK_PROPS := [["ore-crate", Vector2(-37, -5)], ["workbench", Vector2(-33, 18)], ["timber", Vector2(39, 9)]]
 
 var map: Node2D
 var area: Rect2
-## Vector2i cell -> "grass" | "dirt" | "path"
+## "round" | "square" (gfx_lab.gd yard option)
+var yard_mode := "round"
+## Vector2i cell -> "meadow" | "forest" | "blocked"
+var kinds := {}
+## Vector2i cell -> terrain id drawn as the cell's ground; overlays: Vector2i -> terrain id (path / yard masks)
 var cells := {}
 var overlays := {}
+## [terrain id, top-left world px] of the workshop's own cells (round yard)
+var scene_cells: Array = []
+var yard_cells := {}
+var path_cells := {}
+var _path_count := {}
+var _has_track := {}
+## [layer, ground point (world px)]
 var shadows: Array = []
+## Flat plants: [layer, ground point]
+var low: Array = []
+## Standing decoration in ground order: {id, layer, at, foot, rect}
+var standing: Array = []
+## Decoration trees for the canopy layer: {species, at}
+var trees: Array = []
+## Every canopy (scenery trees by species and decoration trees), worked out once: [layer, rect (world px)].
+var canopies: Array = []
+var _occupied: Array = []
 
 
 func _ready() -> void:
-	_classify()
-	_shadows()
+	build()
+	_build_chunks()
 
+
+## Works out every cell, mask, shadow and decoration (no drawing; tests call it on a second node to check the
+## layout is the same every time).
+func build() -> void:
+	clear_variants()
+	_classify()
+	if ArtManifest.is_env():
+		_yard()
+		_ground_variants()
+		_paths()
+		_shadows_env()
+		_decorate()
+		_canopies()
+	else:
+		_paths_round_one()
+		_shadows_round_one()
+
+
+# --- cells -------------------------------------------------------------------------------------------------------
 
 func _classify() -> void:
 	var unit: float = map.UNIT
 	var per := int(WorldTerrain.TILES_PER_UNIT)
-	var base := Vector2(map.state.base)
-	var first := Vector2i((area.position / unit).floor())
-	var last := Vector2i((area.end / unit).ceil())
+	var border := DECOR_BORDER if ArtManifest.is_env() else 0
+	var inner := Rect2i(Vector2i((area.position / unit).floor()), Vector2i((area.size / unit).ceil()))
+	var first := inner.position - Vector2i.ONE * border
+	var last := inner.end + Vector2i.ONE * border
 	for cy in range(first.y, last.y):
 		for cx in range(first.x, last.x):
-			var path := 0
-			var open := true
+			var counts := {}
 			for ty in per:
 				for tx in per:
 					var t: int = map.state.tile_type(cx * per + tx, cy * per + ty)
-					if t == WorldTerrain.Tile.PATH:
-						path += 1
-					elif t != WorldTerrain.Tile.GRASS:
-						open = false
-			if not open:
-				continue
+					counts[t] = int(counts.get(t, 0)) + 1
 			var c := Vector2i(cx, cy)
+			var path := int(counts.get(WorldTerrain.Tile.PATH, 0))
+			var grass := int(counts.get(WorldTerrain.Tile.GRASS, 0))
+			_path_count[c] = path
+			_has_track[c] = path > 0 or counts.has(WorldTerrain.Tile.TUNNEL)
+			var inside := inner.has_point(c)
+			if inside and path + grass == per * per:
+				kinds[c] = "meadow"
+			elif not ArtManifest.is_env():
+				continue
+			elif inside and int(counts.get(WorldTerrain.Tile.BEYOND, 0)) == per * per:
+				kinds[c] = "forest"
+			elif int(counts.get(WorldTerrain.Tile.EDGE, 0)) == per * per or (not inside and counts.size() == 1
+					and (grass == per * per or counts.has(WorldTerrain.Tile.BEYOND))):
+				kinds[c] = "blocked"
+	if not ArtManifest.is_env():
+		var base := Vector2(map.state.base)
+		for c: Vector2i in kinds:
 			var centre := Vector2(c) + Vector2(0.5, 0.5)
 			if centre.distance_to(base) <= YARD or _in_plaza(centre):
 				cells[c] = "dirt"
 			else:
-				cells[c] = "path" if path >= PATH_TILES or _on_road(centre) else "grass"
+				cells[c] = "path" if int(_path_count[c]) >= PATH_TILES or _on_road(centre) else "grass"
+
+
+## The workshop's yard: the 6 specific cells (round) or a 4x3 generic yard (square). Their cells count as yard
+## for the path masks and keep decoration off.
+func _yard() -> void:
+	var base_px: Vector2 = map.to_px(Vector2(map.state.base))
+	var unit: float = map.UNIT
+	if yard_mode == "square":
+		var base := Vector2i(Vector2(map.state.base).floor())
+		var rect := Rect2i(base + Vector2i(-2, -1), Vector2i(4, 3))
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				var side := ""
+				side += "n" if y == rect.position.y else ""
+				side += "s" if y == rect.end.y - 1 else ""
+				side += "w" if x == rect.position.x else ""
+				side += "e" if x == rect.end.x - 1 else ""
+				var id: String = {"n": "yard-n", "s": "yard-s", "w": "yard-w", "e": "yard-e", "nw": "yard-nw",
+					"ne": "yard-ne", "sw": "yard-sw", "se": "yard-es"}.get(side, "yard-fill")
+				yard_cells[Vector2i(x, y)] = id
+				overlays[Vector2i(x, y)] = id
+		return
+	for entry: Array in ArtManifest.env_scene_cells():
+		var top_left: Vector2 = base_px + (entry[1] as Vector2)
+		scene_cells.append([entry[0], top_left])
+		yard_cells[Vector2i((top_left / unit + Vector2(0.5, 0.5)).floor())] = entry[0]
+
+
+func _ground_variants() -> void:
+	var ordered: Array = kinds.keys()
+	ordered.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var near_path := {}
+	for c: Vector2i in kinds:
+		if int(_path_count.get(c, 0)) >= PATH_TILES or yard_cells.has(c):
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					near_path[c + Vector2i(dx, dy)] = true
+	for c: Vector2i in ordered:
+		var list: Array = OPEN
+		if kinds[c] == "forest" or kinds[c] == "blocked":
+			list = FLOOR
+		elif _shaded(c):
+			list = SHADED
+		elif near_path.has(c):
+			list = WORN
+		var i := hash_at(Vector2(c), 1) % list.size()
+		cells[c] = list[i]
+		for step in list.size():
+			var id: String = list[(i + step) % list.size()]
+			if cells.get(c + Vector2i(-1, 0), "") != id and cells.get(c + Vector2i(0, -1), "") != id:
+				cells[c] = id
+				break
+
+
+## A meadow cell next to the forest, the edge, the rock face or the lab's border.
+func _shaded(c: Vector2i) -> bool:
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			if kinds.get(c + Vector2i(dx, dy), "") != "meadow":
+				return true
+	return false
+
+
+func _paths() -> void:
+	for c: Vector2i in kinds:
+		if kinds[c] == "meadow" and int(_path_count.get(c, 0)) >= PATH_TILES and not yard_cells.has(c):
+			path_cells[c] = true
+	for c: Vector2i in path_cells:
+		var name := "path-"
+		for side: String in ArtManifest.PATH_LINKS:
+			var n: Vector2i = c + LINKS[side]
+			if path_cells.has(n) or yard_cells.has(n) or (not kinds.has(n) and _has_track.get(n, false)):
+				name += side
+		overlays[c] = name if ArtManifest.terrain(name) != null else "path-ew"
+
+
+# --- decoration --------------------------------------------------------------------------------------------------
+
+## A stable number from a position (the same layout every run and on every machine).
+static func hash_at(at: Vector2, salt: int) -> int:
+	var h := int(roundf(at.x * 100.0)) * 73856093 ^ int(roundf(at.y * 100.0)) * 19349663 ^ salt * 83492791
+	h = (h ^ (h >> 13)) * 1274126177
+	return posmod(h ^ (h >> 16), 1 << 30)
+
+static func unit_hash(at: Vector2, salt: int) -> float:
+	return float(hash_at(at, salt)) / float(1 << 30)
+
+
+## The picture for a placed scenery prop (Sprites.lab_variant): tree species trunk, rock variant, grass tuft.
+## Drawn every frame, so each position's choice is kept (cleared with the manifest's next load via clear_variants).
+static var _variants := {}
+
+static func clear_variants() -> void:
+	_variants.clear()
+
+static func variant(p: Dictionary) -> Dictionary:
+	var at := Vector2(float(p.x), float(p.y))
+	var kept: Variant = _variants.get(at)
+	if kept != null:
+		return kept
+	var found := _variant(p, at)
+	_variants[at] = found
+	return found
+
+static func _variant(p: Dictionary, at: Vector2) -> Dictionary:
+	var kind := str(p.kind)
+	var id := ""
+	if KIND_TREES.has(kind):
+		id = species(p) + "-trunk"
+	elif kind == "rock":
+		id = ROCKS[hash_at(at, 3) % ROCKS.size()]
+	elif kind == "grass":
+		id = GRASS_TUFTS[hash_at(at, 4) % GRASS_TUFTS.size()]
+	return ArtManifest.layer(id) if not id.is_empty() else {}
+
+static func species(p: Dictionary) -> String:
+	var list: Array = KIND_TREES.get(str(p.kind), EDGE_TREES)
+	return list[hash_at(Vector2(float(p.x), float(p.y)), 2) % list.size()]
+
+
+func _shadows_env() -> void:
+	var unit: float = map.UNIT
+	var build := ArtManifest.layer("shadow-build")
+	var small := ArtManifest.layer("shadow-small")
+	if not build.is_empty():
+		shadows.append([build, map.to_px(Vector2(map.state.base)) + Vector2(0, Sprites.ANCHOR.base)])
+	var view := area.grow(DECOR_BORDER * unit)
+	for p: Dictionary in map._scenery():
+		var at := Vector2(float(p.x), float(p.y)) * unit
+		if not view.has_point(at):
+			continue
+		_occupied.append(at)
+		var kind := str(p.kind)
+		if KIND_TREES.has(kind):
+			var cast := ArtManifest.layer(species(p) + "-cast-shadow")
+			if not cast.is_empty():
+				shadows.append([cast, at + Vector2(0, Sprites.ANCHOR.prop)])
+		elif kind == "rock" and not small.is_empty():
+			shadows.append([small, at + Vector2(0, Sprites.ANCHOR.prop)])
+	for m: Dictionary in map.state.mines:
+		var at := Vector2(float(m.x), float(m.y)) * unit
+		if view.has_point(at):
+			_occupied.append(at)
+			if not small.is_empty():
+				shadows.append([small, at + Vector2(0, Sprites.ANCHOR.ore)])
+
+
+## Places the understory and the edge forest. Per cell, from its coordinates:
+##   blocked (past the walls / the map edge) within DECOR_BORDER cells of a walkable cell: 1-2 trees of
+##     EDGE_TREES with their cast shadows, and under them hazel, fern, fallen logs, roots, rocks. Trees and logs
+##     only stand where nobody walks (walking through a trunk would show they do not collide).
+##   forest floor: ferns, hazel, creeping leaves, roots, flat rocks between the existing trees.
+##   meadow: up to 2 tufts (sedge, bloom, dry grass, creeping leaves) everywhere, now and then a fern, hazel or
+##     flat stones away from the yard and the paths; up to 3 on shaded cells; creeping leaves along path sides. Nothing on the yard, the paths, within VEIN_CLEAR of a vein or near a prop.
+## Then the work props beside the workshop.
+func _decorate() -> void:
+	var unit: float = map.UNIT
+	var veins: Array = []
+	for m: Dictionary in map.state.mines:
+		veins.append(Vector2(float(m.x), float(m.y)) * unit)
+	var base_px: Vector2 = map.to_px(Vector2(map.state.base))
+	for w: Array in WORK_PROPS:
+		_place(str(w[0]), base_px + (w[1] as Vector2))
+	var near_walk := {}
+	for c: Vector2i in kinds:
+		if kinds[c] != "blocked":
+			for dy in range(-DECOR_BORDER, DECOR_BORDER + 1):
+				for dx in range(-DECOR_BORDER, DECOR_BORDER + 1):
+					near_walk[c + Vector2i(dx, dy)] = true
+	var ordered: Array = kinds.keys()
+	ordered.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	for c: Vector2i in ordered:
+		var corner := Vector2(c) * unit
+		var kind: String = kinds[c]
+		if yard_cells.has(c):
+			continue
+		if path_cells.has(c):
+			_path_sides(c, corner, veins)
+			continue
+		if kind == "blocked":
+			if not near_walk.has(c):
+				continue
+			var trees_here := 1 + (1 if unit_hash(Vector2(c), 11) < 0.45 else 0)
+			for i in trees_here:
+				var at := corner + Vector2(0.2 + 0.6 * unit_hash(Vector2(c), 20 + i), 0.25 + 0.6 * unit_hash(Vector2(c), 30 + i)) * unit
+				if _clear(at, veins, VEIN_CLEAR + 0.3, 20.0):
+					_tree(at, EDGE_TREES[hash_at(at / unit, 2) % EDGE_TREES.size()])
+			_scatter(c, corner, veins, ["hazel", "fern", "fern", "exposed-roots", "fallen-log", "moss-slate", "sedge", "creeping-leaves"], 2, 40)
+		elif kind == "forest":
+			_scatter(c, corner, veins, ["fern", "creeping-leaves", "exposed-roots", "sedge", "lichen-slab", "woodland-bloom", "hazel"], 3, 50)
+		elif _shaded(c):
+			_scatter(c, corner, veins, ["fern", "sedge", "hazel", "woodland-bloom", "creeping-leaves", "dry-grass", "fern", "sedge"], 3, 60)
+		else:
+			_scatter(c, corner, veins, ["sedge", "woodland-bloom", "dry-grass", "sedge", "creeping-leaves"], 2, 70)
+			if unit_hash(Vector2(c), 80) < 0.3 and not _near_yard_or_path(c, 1):
+				_scatter(c, corner, veins, ["fern", "hazel", "shale-pair", "stone-rubble", "fern"], 1, 85)
+
+
+func _canopies() -> void:
+	var unit: float = map.UNIT
+	var view := area.grow(DECOR_BORDER * unit)
+	var list: Array = []
+	for p: Dictionary in map._scenery():
+		if KIND_TREES.has(str(p.kind)) and view.has_point(Vector2(float(p.x), float(p.y)) * unit):
+			list.append({"species": species(p), "at": Vector2(float(p.x), float(p.y)) * unit})
+	for t: Dictionary in list + trees:
+		var layer := ArtManifest.layer(str(t.species) + "-canopy")
+		if not layer.is_empty():
+			var foot: Vector2 = (t.at as Vector2) + (layer.offset as Vector2)
+			canopies.append([layer, Rect2(foot - (layer.pivot as Vector2), layer.size)])
+
+
+func _tree(at: Vector2, kind: String) -> void:
+	var trunk := ArtManifest.layer(kind + "-trunk")
+	if trunk.is_empty():
+		return
+	_place(kind + "-trunk", at)
+	trees.append({"species": kind, "at": at})
+	var cast := ArtManifest.layer(kind + "-cast-shadow")
+	if not cast.is_empty():
+		shadows.append([cast, at + (trunk.offset as Vector2)])
+
+
+## Up to `count` pictures from `list` in a cell, each kept clear of veins, props and each other.
+func _scatter(c: Vector2i, corner: Vector2, veins: Array, list: Array, count: int, salt: int) -> void:
+	var unit: float = map.UNIT
+	var n := int(floor(unit_hash(Vector2(c), salt) * (count + 1)))
+	for i in n:
+		var id: String = list[hash_at(Vector2(c), salt + 1 + i) % list.size()]
+		var at := corner + Vector2(0.15 + 0.7 * unit_hash(Vector2(c), salt + 10 + i), 0.2 + 0.7 * unit_hash(Vector2(c), salt + 20 + i)) * unit
+		var layer := ArtManifest.layer(id)
+		if layer.is_empty():
+			continue
+		var low_kind := str(layer.layer) == "low-ground-overlay"
+		if not _clear(at, veins, VEIN_CLEAR_LOW if low_kind else VEIN_CLEAR, 14.0 if low_kind else 20.0):
+			continue
+		if kinds.get(c) != "blocked" and _in_yard_or_path(at, 10.0):
+			continue
+		_place(id, at)
+
+
+## Creeping leaves along a path cell's grass side (off the path band itself).
+func _path_sides(c: Vector2i, corner: Vector2, veins: Array) -> void:
+	var unit: float = map.UNIT
+	if unit_hash(Vector2(c), 90) > 0.6:
+		return
+	var name: String = overlays.get(c, "")
+	var y := 0.9 if name.contains("n") else 0.12
+	var at := corner + Vector2(0.25 + 0.5 * unit_hash(Vector2(c), 91), y) * unit
+	if _clear(at, veins, VEIN_CLEAR_LOW, 14.0):
+		_place("creeping-leaves", at)
+
+
+func _clear(at: Vector2, veins: Array, vein_clear: float, gap: float) -> bool:
+	var unit: float = map.UNIT
+	for v: Vector2 in veins:
+		if at.distance_to(v) < vein_clear * unit:
+			return false
+	for o: Vector2 in _occupied:
+		if at.distance_to(o) < gap:
+			return false
+	return true
+
+
+## Whether a yard or path cell is within `r` cells.
+func _near_yard_or_path(c: Vector2i, r: int) -> bool:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if yard_cells.has(c + Vector2i(dx, dy)) or path_cells.has(c + Vector2i(dx, dy)):
+				return true
+	return false
+
+
+func _in_yard_or_path(at: Vector2, margin: float) -> bool:
+	var unit: float = map.UNIT
+	for c: Vector2i in yard_cells:
+		if Rect2(Vector2(c) * unit, Vector2(unit, unit)).grow(margin).has_point(at):
+			return true
+	for c: Vector2i in path_cells:
+		if Rect2(Vector2(c) * unit, Vector2(unit, unit)).grow(margin * 0.5).has_point(at):
+			return true
+	return false
+
+
+## Adds a picture: flat plants to `low` (drawn here), the rest to `standing` (ground order with the player).
+func _place(id: String, at: Vector2) -> void:
+	var layer := ArtManifest.layer(id)
+	if layer.is_empty():
+		return
+	_occupied.append(at)
+	var foot := at + (layer.offset as Vector2)
+	var rect := Rect2(foot - (layer.pivot as Vector2), layer.size)
+	if str(layer.layer) == "low-ground-overlay":
+		low.append([layer, foot])
+	else:
+		standing.append({"id": id, "layer": layer, "at": at, "foot": foot.y, "rect": rect})
+
+
+## Standing decoration in view, for world_objects' ground order: {foot, draw(canvas), kind, id}.
+func standing_in(view: Rect2) -> Array:
+	var out: Array = []
+	for s: Dictionary in standing:
+		if view.intersects(s.rect):
+			out.append({"foot": s.foot, "draw": _draw_standing.bind(s), "kind": "decor", "id": s.id})
+	return out
+
+
+func _draw_standing(canvas: CanvasItem, s: Dictionary) -> void:
+	canvas.draw_texture_rect((s.layer as Dictionary).texture, s.rect, false)
+
+
+# --- round 1 (622e8ac) ----------------------------------------------------------------------------------------------
+
+func _paths_round_one() -> void:
 	for c: Vector2i in cells:
 		if cells[c] != "path":
 			continue
@@ -65,6 +461,22 @@ func _classify() -> void:
 			if cells.get(c + LINKS[side], "") in ["path", "dirt"]:
 				name += side
 		overlays[c] = name if ArtManifest.terrain(name) != null else "path-ew"
+	for c: Vector2i in cells:
+		cells[c] = "dirt" if cells[c] == "dirt" else "grass"
+
+
+func _shadows_round_one() -> void:
+	var unit: float = map.UNIT
+	var wide := ArtManifest.layer("shadow-wide")
+	var small := ArtManifest.layer("shadow-small")
+	if not wide.is_empty():
+		shadows.append([wide, map.to_px(Vector2(map.state.base)) + Vector2(0, Sprites.ANCHOR.base)])
+	if small.is_empty():
+		return
+	for p: Dictionary in map._scenery():
+		var at := Vector2(float(p.x), float(p.y)) * unit
+		if area.has_point(at) and str(p.kind) in ["bigTree", "sparseTree", "rock"]:
+			shadows.append([small, at + Vector2(0, Sprites.ANCHOR.prop)])
 
 
 func _village_parts() -> Dictionary:
@@ -92,38 +504,61 @@ func _on_road(at: Vector2) -> bool:
 				return true
 	return false
 
-## Contact shadows under the workshop, the tree trunks and the rocks, at each picture's ground point.
-func _shadows() -> void:
-	var unit: float = map.UNIT
-	var wide := ArtManifest.layer("shadow-wide")
-	var small := ArtManifest.layer("shadow-small")
-	if not wide.is_empty():
-		shadows.append([wide, map.to_px(Vector2(map.state.base)) + Vector2(0, Sprites.ANCHOR.base)])
-	if small.is_empty():
-		return
-	for p: Dictionary in map._scenery():
-		var at := Vector2(float(p.x), float(p.y)) * unit
-		if area.has_point(at) and str(p.kind) in ["bigTree", "sparseTree", "rock"]:
-			shadows.append([small, at + Vector2(0, Sprites.ANCHOR.prop)])
 
+# --- drawing -------------------------------------------------------------------------------------------------------
 
-func _draw() -> void:
+## The pictures are drawn by child nodes, CHUNK cells square each, so what is out of view is skipped: first every
+## chunk's ground and path / yard masks, then the workshop's own cells, then every chunk's shadows and low plants
+## (a shadow crossing into the next chunk is never covered by that chunk's ground).
+const CHUNK := 8
+
+func _build_chunks() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
 	var unit: float = map.UNIT
-	var cell := Vector2(unit, unit)
+	var ground := {}
+	var upper := {}
 	for c: Vector2i in cells:
-		var ground := ArtManifest.terrain("dirt" if cells[c] == "dirt" else "grass")
-		if ground != null:
-			draw_texture_rect(ground, Rect2(Vector2(c) * unit, cell), false)
+		_bucket(ground, Vector2(c) * unit).append([ArtManifest.terrain(cells[c]), Rect2(Vector2(c) * unit, Vector2(unit, unit))])
 	for c: Vector2i in overlays:
-		draw_texture_rect(ArtManifest.terrain(overlays[c]), Rect2(Vector2(c) * unit, cell), false)
-	for s: Array in shadows:
+		_bucket(ground, Vector2(c) * unit).append([ArtManifest.terrain(overlays[c]), Rect2(Vector2(c) * unit, Vector2(unit, unit))])
+	var scene: Array = []
+	for s: Array in scene_cells:
+		scene.append([ArtManifest.terrain(s[0]), Rect2(s[1], Vector2(unit, unit))])
+	for s: Array in shadows + low:
 		var layer: Dictionary = s[0]
-		draw_texture_rect(layer.texture, Rect2((s[1] as Vector2) - (layer.pivot as Vector2), layer.size), false)
+		_bucket(upper, s[1]).append([layer.texture, Rect2((s[1] as Vector2) - (layer.pivot as Vector2), layer.size)])
+	for lists: Array in [ground.values(), [scene], upper.values()]:
+		for list: Array in lists:
+			if list.is_empty():
+				continue
+			# Same picture together: fewer texture switches.
+			list.sort_custom(func(a: Array, b: Array) -> bool: return a[0].get_instance_id() < b[0].get_instance_id())
+			var node := Node2D.new()
+			node.draw.connect(_draw_list.bind(node, list))
+			add_child(node)
+
+func _bucket(buckets: Dictionary, at: Vector2) -> Array:
+	var key := Vector2i((at / (map.UNIT * CHUNK)).floor())
+	if not buckets.has(key):
+		buckets[key] = []
+	return buckets[key]
+
+func _draw_list(node: Node2D, list: Array) -> void:
+	for item: Array in list:
+		if item[0] != null:
+			node.draw_texture_rect(item[0], item[1], false)
 
 
 ## Counts for the lab report and tests.
 func summary() -> Dictionary:
-	var kinds := {}
+	var by_kind := {}
 	for c: Vector2i in cells:
-		kinds[cells[c]] = int(kinds.get(cells[c], 0)) + 1
-	return {"cells": kinds, "overlays": overlays.size(), "shadows": shadows.size()}
+		by_kind[cells[c]] = int(by_kind.get(cells[c], 0)) + 1
+	var places := {}
+	for c: Vector2i in kinds:
+		places[kinds[c]] = int(places.get(kinds[c], 0)) + 1
+	return {"cells": by_kind, "places": places, "overlays": overlays.size(), "scene_cells": scene_cells.size(),
+		"yard": yard_mode if ArtManifest.is_env() else "dirt", "shadows": shadows.size(), "low": low.size(),
+		"standing": standing.size(), "trees": trees.size()}

@@ -58,12 +58,11 @@ static func view_rect(item: CanvasItem) -> Rect2:
 ## One swaying plant on `c`, its foot at `at` (world px).
 static func draw_one(c: CanvasItem, at: Vector2, p: Dictionary, still: bool, now: float) -> void:
 	var kind := str(p.kind)
-	var sprite := Sprites.prop(kind)
 	if still:
-		Sprites.draw(c, sprite, at, Sprites.ANCHOR.prop)
+		Sprites.draw_prop(c, p, at)
 		return
 	var k := lean(now, float(p.x), float(p.y), kind)
 	var foot := at.y + Sprites.ANCHOR.prop
 	c.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(k, 1), Vector2(-k * foot, 0)))
-	Sprites.draw(c, sprite, at, Sprites.ANCHOR.prop)
+	Sprites.draw_prop(c, p, at)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)

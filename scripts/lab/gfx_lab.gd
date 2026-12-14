@@ -10,14 +10,25 @@ extends RefCounted
 ##                        ground at 2 / 3 texels per logical pixel. Default B.
 ##   zoom=48|72|96        CAMERA: on-screen height (px) of a 24-px-tall person in a 960x540 window: camera zoom
 ##                        1, 1.5 or 2. The whole world gets bigger (less of it in view). Default 48.
-##   size=48|72|96        PICTURE: the hand-off artisan's drawn height at camera zoom 1 in 960x540 (24 / 36 / 48
+##   size=48|64|72|96     PICTURE: the person's drawn height at camera zoom 1 in 960x540 (24 / 32 / 36 / 48
 ##                        logical px). Only the picture changes: same feet, same Feet box, same view. Default 48.
 ##                        On screen the person is size x zoom / 48 px (zoom=72 size=48 and zoom=48 size=72 are
 ##                        both 72 px, but the first also enlarges the world and the second does not).
-##   art=on|off           the graphics owner's hand-off art (art/lab/workshop-forest) or the current pictures.
+##   art=on|r1|off        on: the designer's environment hand-off, round 2 (art/lab/workshop-forest-r2: ground
+##                        variants, paths, the round yard, 6 tree species, rocks, understory, work props, iron and
+##                        coal looks); r1: the first hand-off (art/lab/workshop-forest, as on 622e8ac); off: the
+##                        current pictures. Default on.
+##   char=artisan|player  the person: the temporary brown-haired artisan (a size marker only, NOT the protagonist,
+##                        not approved) or the game's own 16x24 protagonist sheet, drawn at the same size option.
+##                        Default artisan. Neither is changed; no new protagonist is made here.
+##   base=slot|large      the workshop picture: the 128x116 slot (64x58 logical) or the 152x138 visual candidate
+##                        (76x69), on the same ground point. Its wall box, door and feet line never change.
+##   yard=round|square    round: the 6 workshop-specific cells (round apron, curved west approach); square: the
+##                        generic yard edges and corners. Default round.
 ##   filter=nearest|linear  texture filter for every canvas item. Default nearest.
 ##   light=on|off         the world's light layer (dark, lamps, glow). Default on.
-## In the lab F2 cycles zoom, F6 the picture size, F3 the filter, F4 the light, F5 hides the info panel.
+## In the lab F2 cycles zoom, F6 the picture size, F3 the filter, F4 the light, F5 hides the info panel,
+## F7 the person (artisan / protagonist sheet), F8 the workshop (slot / large), F9 the yard (round / square).
 ##
 ## Never changed by any option: the world's logical size and coordinates, hitboxes, movement speed and paths,
 ## building proportions, sprite ground points (anchors) and the draw order by feet. A larger zoom only shows
@@ -28,6 +39,9 @@ extends RefCounted
 
 const GFX := {"A": 1, "B": 2, "C": 3}
 const ZOOMS := [48, 72, 96]
+## Picture sizes (the person's drawn height at camera zoom 1 in 960x540). With camera 72 (x1.5), 48 and 64 are
+## the designer's 72 px and 96 px comparison figures on screen.
+const SIZES := [48, 64, 72, 96]
 ## A person is 24 logical px tall; in a 960x540 window (2 screen px per logical px at zoom 1) that is 48 px.
 const PERSON_HEIGHT := 24.0
 const BASE_VIEW := Vector2i(480, 270)
@@ -48,6 +62,9 @@ static var zoom_px := 0
 static var size_px := 48
 static var filter := ""
 static var light := true
+static var char_mode := "artisan"
+static var base_mode := "slot"
+static var yard_mode := "round"
 
 static func _parse() -> void:
 	if _parsed:
@@ -68,24 +85,28 @@ static func _parse() -> void:
 	if found.get("lab", "") != "1":
 		return
 	_options = found
-	zoom_px = int(found.get("zoom", "48")) if int(found.get("zoom", "48")) in ZOOMS else 48
-	size_px = int(found.get("size", "48")) if int(found.get("size", "48")) in ZOOMS else 48
-	filter = "linear" if found.get("filter", "") == "linear" else "nearest"
-	light = found.get("light", "on") != "off"
+	_read(found)
+
+static func _read(options: Dictionary) -> void:
+	zoom_px = int(options.get("zoom", "48")) if int(options.get("zoom", "48")) in ZOOMS else 48
+	size_px = int(options.get("size", "48")) if int(options.get("size", "48")) in SIZES else 48
+	filter = "linear" if options.get("filter", "") == "linear" else "nearest"
+	light = options.get("light", "on") != "off"
+	char_mode = "player" if options.get("char", "") == "player" else "artisan"
+	base_mode = "large" if options.get("base", "") == "large" else "slot"
+	yard_mode = "square" if options.get("yard", "") == "square" else "round"
 
 ## Tests set the options directly (an empty dictionary turns the lab off).
 static func configure(options: Dictionary) -> void:
 	_parsed = false
 	_options = {}
 	_parsed = true
+	Sprites.lab_variant = Callable()
 	if options.get("lab", "") != "1":
 		zoom_px = 0
 		return
 	_options = options
-	zoom_px = int(options.get("zoom", "48")) if int(options.get("zoom", "48")) in ZOOMS else 48
-	size_px = int(options.get("size", "48")) if int(options.get("size", "48")) in ZOOMS else 48
-	filter = "linear" if options.get("filter", "") == "linear" else "nearest"
-	light = options.get("light", "on") != "off"
+	_read(options)
 	_cache.clear()
 
 static func active() -> bool:
@@ -95,6 +116,10 @@ static func active() -> bool:
 ## Whether the hand-off art is read (art=off: the current pictures, for comparison).
 static func art_on() -> bool:
 	return active() and str(_options.get("art", "on")) != "off"
+
+## Which manifest the game reads in the lab ("" = the default chain: round 2, then round 1).
+static func manifest_path() -> String:
+	return ArtManifest.HANDOFF_PATH if str(_options.get("art", "on")) == "r1" else ""
 
 static func gfx() -> String:
 	if not active():
@@ -153,27 +178,50 @@ static func setup_world(map: Node2D, player: Node2D, base_units: Vector2, unit: 
 		shape.position = r.get_center()
 		walls.add_child(shape)
 	map.add_child(walls)
-	if ArtManifest.has_terrain():
-		var ground: Node2D = load("res://scripts/lab/lab_ground.gd").new()
-		ground.name = "LabGround"
-		ground.map = map
-		ground.area = area
-		var parent := map.get_parent()
-		parent.add_child(ground)
-		parent.move_child(ground, map.ground.get_index() + 1)
-		map.objects.lab_ground = true
-		map.objects.queue_redraw()
-	if not ArtManifest.layer("tree-canopy").is_empty() and map.get("objects") != null:
-		var canopy: Node2D = load("res://scripts/lab/lab_canopy.gd").new()
-		canopy.name = "LabCanopy"
-		canopy.map = map
-		map.objects.add_child(canopy)
-		map.objects.move_child(canopy, map.objects.buildings_front.get_index() + 1)
+	_add_art(map, area)
+	apply_base(map)
+	map.objects.lab_person = person_logical()
 	apply_camera(player)
 	var panel: CanvasLayer = load("res://scripts/lab/lab_panel.gd").new()
 	panel.name = "LabPanel"
 	panel.map = map
 	map.add_child(panel)
+
+## The hand-off ground, decoration and canopy layers (rebuilt when the yard option changes).
+static func _add_art(map: Node2D, area: Rect2) -> void:
+	var ground: Node2D = null
+	if ArtManifest.has_terrain():
+		ground = load("res://scripts/lab/lab_ground.gd").new()
+		ground.name = "LabGround"
+		ground.map = map
+		ground.area = area
+		ground.yard_mode = yard_mode
+		var parent := map.get_parent()
+		parent.add_child(ground)
+		parent.move_child(ground, map.ground.get_index() + 1)
+		map.objects.lab_ground = true
+		map.objects.queue_redraw()
+		if ArtManifest.is_env():
+			# Round 2: each tree its species, each rock and grass tuft a variant; decoration stands in ground order.
+			Sprites.lab_variant = LabGroundScript.variant
+			map.objects.lab_standing = ground.standing_in
+			map.queue_redraw()
+	if (ArtManifest.is_env() or not ArtManifest.layer("tree-canopy").is_empty()) and map.get("objects") != null:
+		var canopy: Node2D = load("res://scripts/lab/lab_canopy.gd").new()
+		canopy.name = "LabCanopy"
+		canopy.map = map
+		canopy.ground = ground
+		map.objects.add_child(canopy)
+		map.objects.move_child(canopy, map.objects.buildings_front.get_index() + 1)
+
+static func rebuild_art(map: Node2D) -> void:
+	var parent := map.get_parent()
+	for node: Node in [parent.get_node_or_null("LabGround"), map.get_node_or_null("Objects/LabCanopy")]:
+		if node != null:
+			node.get_parent().remove_child(node)
+			node.queue_free()
+	map.objects.lab_standing = Callable()
+	_add_art(map, area_px(Vector2(map.state.base), map.UNIT))
 
 ## The player's picture in the lab: the manifest's "player" sheet (4 directions, same animation names, drawn at
 ## 24-32 logical px tall with the feet on the same spot), or "?person=figure" for the spike's static figure, or
@@ -184,26 +232,30 @@ static func dress_player(player: Node2D) -> void:
 	var sprite := player.get_node_or_null("Sprite") as AnimatedSprite2D
 	if sprite == null:
 		return
+	if not sprite.has_meta("lab_own"):
+		# The game's own protagonist sheet, kept for char=player (F7).
+		sprite.set_meta("lab_own", [sprite.sprite_frames, sprite.offset, sprite.centered, sprite.texture_filter])
 	var sheet := ArtManifest.character("player")
-	if sheet.get("atlas", false):
+	if sheet.get("atlas", false) and char_mode == "player":
+		var own: Array = sprite.get_meta("lab_own")
+		sprite.sprite_frames = own[0]
+		sprite.offset = own[1]
+		sprite.centered = own[2]
+		sprite.texture_filter = own[3]
+		sprite.set_meta("lab_art", "protagonist 16x24 sheet (game's own)")
+		apply_size(player)
+		sprite.play("idle_down")
+		_foot_shadow(player)
+	elif sheet.get("atlas", false):
 		sprite.sprite_frames = ArtManifest.sprite_frames("player")
 		sprite.centered = false
 		sprite.offset = -(sheet.pivot as Vector2)
 		# The 192-px drawing is shown 2-8x smaller: smooth it with mipmaps, whatever the world's filter.
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		sprite.set_meta("lab_art", "hand-off %s" % sheet.file)
+		sprite.set_meta("lab_art", "temporary artisan (size marker, not the protagonist) %s" % sheet.file)
 		apply_size(player)
 		sprite.play("idle_down")
-		var foot := ArtManifest.layer("shadow-foot")
-		if not foot.is_empty() and not player.has_node("LabShadow"):
-			var shadow := Sprite2D.new()
-			shadow.name = "LabShadow"
-			shadow.texture = foot.texture
-			shadow.centered = false
-			shadow.scale = foot.size / Vector2(foot.texture.get_size())
-			shadow.offset = -foot.pivot / shadow.scale
-			player.add_child(shadow)
-			player.move_child(shadow, 0)
+		_foot_shadow(player)
 	elif not sheet.is_empty():
 		var scale := int(sheet.texel_scale)
 		sprite.sprite_frames = ArtManifest.sprite_frames("player")
@@ -225,17 +277,44 @@ static func dress_player(player: Node2D) -> void:
 		sprite.set_meta("lab_art", "temporary figure (static)")
 		sprite.play("idle_down")
 
-## The hand-off artisan's drawn height (size option); collision and feet never change.
+static func _foot_shadow(player: Node2D) -> void:
+	var foot := ArtManifest.layer("shadow-foot")
+	if foot.is_empty() or player.has_node("LabShadow"):
+		return
+	var shadow := Sprite2D.new()
+	shadow.name = "LabShadow"
+	shadow.texture = foot.texture
+	shadow.centered = false
+	shadow.scale = foot.size / Vector2(foot.texture.get_size())
+	shadow.offset = -foot.pivot / shadow.scale
+	player.add_child(shadow)
+	player.move_child(shadow, 0)
+
+## The person's drawn height (size option): the artisan's 192-px drawing or the protagonist's 24-px sheet scaled
+## to it. Collision and feet never change.
 static func apply_size(player: Node2D) -> void:
 	var sprite := player.get_node_or_null("Sprite") as AnimatedSprite2D
 	var sheet := ArtManifest.character("player")
 	if sprite == null or not sheet.get("atlas", false):
 		return
-	sprite.scale = Vector2.ONE * (person_logical() / float(sheet.painted))
+	var painted := PERSON_HEIGHT if char_mode == "player" else float(sheet.painted)
+	sprite.scale = Vector2.ONE * (person_logical() / painted)
+	var map := player.get_parent().get_node_or_null("World") if player.get_parent() != null else null
+	if map != null and map.get("objects") != null:
+		map.objects.lab_person = person_logical()
 
-## The person's drawn height in logical px: the size option with the hand-off artisan, else 24.
+## The person's drawn height in logical px: the size option with the hand-off art, else 24.
 static func person_logical() -> float:
 	return size_px / 2.0 if ArtManifest.character("player").get("atlas", false) else PERSON_HEIGHT
+
+## The workshop picture (base option): the slot picture, or the larger visual candidate on the same ground point.
+static func apply_base(map: Node2D) -> void:
+	if map.get("objects") == null:
+		return
+	var large := ArtManifest.layer("base-visual-study") if base_mode == "large" else {}
+	map.objects.lab_base = large
+	map.objects._draw_key = ""
+	map.objects._refresh()
 
 static func apply_camera(player: Node2D) -> void:
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
@@ -320,6 +399,8 @@ static func report(map: Node) -> Dictionary:
 		"lab_canopy": map.has_node("Objects/LabCanopy") if map != null else false,
 		"ground_cells": map.get_parent().get_node("LabGround").summary() if map != null and map.get_parent().has_node("LabGround") else {},
 		"canopies": [map.get_node("Objects/LabCanopy").drawn, map.get_node("Objects/LabCanopy").faded] if map != null and map.has_node("Objects/LabCanopy") else [],
+		"char": char_mode, "base": base_mode, "yard": yard_mode,
+		"base_rect": _base_rect(map), "player_behind": map.objects.player_behind() if map != null and map.get("objects") != null else false,
 		"camera_zoom": cam.zoom.x if cam != null else 0.0, "filter": filter, "light": light,
 		"person_screen_px": roundf(person * screen_per_logical * 10.0) / 10.0,
 		"window": [window.size.x, window.size.y] if window != null else [],
@@ -334,6 +415,17 @@ static func report(map: Node) -> Dictionary:
 		"temporary_art": ArtManifest.summary().get("temporary", true),
 	}
 
+static func _base_rect(map: Node) -> Array:
+	if map == null or map.get("objects") == null or map.objects._occluders.is_empty():
+		return []
+	for o: Dictionary in map.objects._occluders:
+		if str(o.name[1]) == "공방":
+			var r: Rect2 = o.rect
+			return [r.position.x, r.position.y, r.size.x, r.size.y, o.foot]
+	return []
+
 const ArtManifest := preload("res://scripts/lab/art_manifest.gd")
+const Sprites := preload("res://scripts/world/world_sprites.gd")
+const LabGroundScript := preload("res://scripts/lab/lab_ground.gd")
 
 

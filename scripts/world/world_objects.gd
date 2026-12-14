@@ -41,6 +41,14 @@ var _c: CanvasItem = self
 var _occluders: Array = []
 ## GRAPHICS LAB only (scripts/lab/lab_ground.gd): the roads and the plaza are drawn as world cells under this layer.
 var lab_ground := false
+## GRAPHICS LAB only (scripts/lab/gfx_lab.gd). Outside the lab these keep the game exactly as before:
+##   lab_person: the player's drawn height (logical px) for "is the player behind it" and faint names (24);
+##   lab_base: a larger workshop picture {texture, size, pivot} drawn on the same ground point; its drawn area
+##     is the picture's (the wall box, the door and the feet line never change);
+##   lab_standing: more things standing in ground order (decoration trunks, bushes, work props), given the view.
+var lab_person := 24.0
+var lab_base := {}
+var lab_standing := Callable()
 
 
 func setup(game_economy: Node, world_state: RefCounted, walker: Node2D) -> void:
@@ -124,7 +132,10 @@ func _occluder_list(village: Dictionary) -> Array:
 	var out: Array = []
 	var boxes := WorldData.obstacle_boxes()
 	var base := to_px(world.base.x, world.base.y)
-	out.append({"rect": Rect2(base + Vector2(-32, -54), Vector2(64, 58)), "foot": base.y + float(boxes.base.maxY) * UNIT,
+	var base_rect := Rect2(base + Vector2(-32, -54), Vector2(64, 58))
+	if not lab_base.is_empty():
+		base_rect = Rect2(base + Vector2(0, Sprites.ANCHOR.base) - (lab_base.pivot as Vector2), lab_base.size)
+	out.append({"rect": base_rect, "foot": base.y + float(boxes.base.maxY) * UNIT,
 		"draw": _draw_cabin.bind(base), "name": [base + Vector2(0, -60), "공방"]})
 	for w_index in world.workshops.size():
 		var w: Dictionary = world.workshops[w_index]
@@ -157,12 +168,17 @@ func covering() -> Array:
 	if not is_instance_valid(player):
 		return out
 	var feet := player.position
-	var body := Rect2(feet + Vector2(-8, -24), Vector2(16, 24))
+	var body := body_rect()
 	for i in _occluders.size():
 		var o: Dictionary = _occluders[i]
 		if feet.y < float(o.foot) and (o.rect as Rect2).intersects(body):
 			out.append(i)
 	return out
+
+
+## The player's picture (16 wide, lab_person tall, above the feet).
+func body_rect() -> Rect2:
+	return Rect2(player.position + Vector2(-8, -lab_person), Vector2(16, lab_person)) if is_instance_valid(player) else Rect2()
 
 
 func player_behind() -> bool:
@@ -188,6 +204,8 @@ func _sort_standing() -> void:
 				var at := to_px(p.x, p.y)
 				if view.has_point(at):
 					items.append({"foot": at.y, "draw": Sway.draw_one.bind(at, p, still, now), "kind": "tree", "id": "%s,%s" % [p.x, p.y]})
+		if lab_standing.is_valid():
+			items.append_array(lab_standing.call(view))
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.foot < b.foot)
 	var feet := player.position.y if is_instance_valid(player) else INF
 	_split = items.size()
@@ -250,7 +268,7 @@ func _draw_layer(front: bool) -> void:
 
 ## Building names on top, faint where they cross the player's picture (16 x 24 above the feet).
 func _draw_names() -> void:
-	var body := Rect2(player.position + Vector2(-8, -24), Vector2(16, 24)) if is_instance_valid(player) else Rect2()
+	var body := body_rect()
 	for o: Dictionary in _occluders:
 		var at: Vector2 = o.name[0]
 		var text: String = o.name[1]
@@ -267,11 +285,14 @@ func name_faint(index: int) -> bool:
 		return false
 	var o: Dictionary = _occluders[index]
 	var width := FONT.get_string_size(o.name[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-	return Rect2(o.name[0] - Vector2(width / 2.0, 9), Vector2(width, 11)).intersects(Rect2(player.position + Vector2(-8, -24), Vector2(16, 24)))
+	return Rect2(o.name[0] - Vector2(width / 2.0, 9), Vector2(width, 11)).intersects(body_rect())
 
 
 ## The workshop cabin (web tdBaseSprite) and its name.
 func _draw_cabin(base: Vector2) -> void:
+	if not lab_base.is_empty():
+		_c.draw_texture_rect(lab_base.texture, Rect2(base + Vector2(0, Sprites.ANCHOR.base) - (lab_base.pivot as Vector2), lab_base.size), false)
+		return
 	var cabin := Sprites.base()
 	Sprites.draw(_c, cabin, base, Sprites.ANCHOR.base)
 

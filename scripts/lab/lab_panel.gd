@@ -1,6 +1,6 @@
 extends CanvasLayer
-## GRAPHICS LAB info panel (top centre, small): settings, FPS and texture memory; F2 zoom, F3 filter, F4 light,
-## F5 hide; and the browser QA hook window.__trial_lab(). Only created in the lab (gfx_lab.gd setup_world).
+## GRAPHICS LAB info panel (bottom centre, small): settings, FPS and texture memory; F2 zoom, F3 filter, F4 light,
+## F5 hide, F6 person size, F7 person (artisan / protagonist sheet), F8 workshop picture, F9 yard; and the browser QA hook window.__trial_lab(). Only created in the lab (gfx_lab.gd setup_world).
 
 const GfxLabScript := preload("res://scripts/lab/gfx_lab.gd")
 var map: Node2D
@@ -39,9 +39,12 @@ func _process(delta: float) -> void:
 	var r: Dictionary = GfxLabScript.report(map)
 	var art := "현재 그림(임시)"
 	if r.manifest.get("loaded", false):
-		art = "인계 에셋(실험·임시)" if str(r.manifest.path).contains("workshop-forest") else "manifest 그림"
-	_label.text = "그래픽 실험판 · %s · 저장 안 함\n%s · 인물 %spx (그림 %d·카메라 ×%.2f) · %s · 조명 %s · FPS %d · 텍스처 %.1fMB" % [
-		art, r.gfx, r.person_screen_px, r.size_px, r.camera_zoom, r.filter, "켬" if r.light else "끔", r.fps, r.texture_mb]
+		var path := str(r.manifest.path)
+		art = "환경 에셋 2차(실험·임시)" if path.contains("workshop-forest-r2") else "인계 에셋 1차(실험·임시)" if path.contains("workshop-forest") else "manifest 그림"
+	var person := "임시 장인(비교용·주인공 아님)" if r.char == "artisan" else "기존 주인공 시트"
+	_label.text = "그래픽 실험판 · %s · 저장 안 함\n%s · %s %spx (그림 %d·카메라 ×%.2f) · 공방 %s · 마당 %s · %s · 조명 %s · FPS %d · 텍스처 %.1fMB" % [
+		art, r.gfx, person, r.person_screen_px, r.size_px, r.camera_zoom, "128×116" if r.base == "slot" else "152×138 후보",
+		"둥근" if r.yard == "round" else "사각", r.filter, "켬" if r.light else "끔", r.fps, r.texture_mb]
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
@@ -51,7 +54,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			GfxLabScript.zoom_px = GfxLabScript.ZOOMS[(GfxLabScript.ZOOMS.find(GfxLabScript.zoom_px) + 1) % GfxLabScript.ZOOMS.size()]
 			GfxLabScript.apply_camera(map.player)
 		KEY_F6:
-			GfxLabScript.size_px = GfxLabScript.ZOOMS[(GfxLabScript.ZOOMS.find(GfxLabScript.size_px) + 1) % GfxLabScript.ZOOMS.size()]
+			GfxLabScript.size_px = GfxLabScript.SIZES[(GfxLabScript.SIZES.find(GfxLabScript.size_px) + 1) % GfxLabScript.SIZES.size()]
 			GfxLabScript.apply_size(map.player)
 		KEY_F3:
 			GfxLabScript.filter = "linear" if GfxLabScript.filter == "nearest" else "nearest"
@@ -61,6 +64,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_apply_light()
 		KEY_F5:
 			_label.visible = not _label.visible
+		KEY_F7:
+			GfxLabScript.char_mode = "player" if GfxLabScript.char_mode == "artisan" else "artisan"
+			GfxLabScript.dress_player(map.player)
+		KEY_F8:
+			GfxLabScript.base_mode = "large" if GfxLabScript.base_mode == "slot" else "slot"
+			GfxLabScript.apply_base(map)
+		KEY_F9:
+			GfxLabScript.yard_mode = "square" if GfxLabScript.yard_mode == "round" else "round"
+			GfxLabScript.rebuild_art(map)
 		_:
 			return
 	_at = 0.0

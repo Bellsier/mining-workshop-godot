@@ -21,6 +21,7 @@ const Tiles := preload("res://scripts/world/world_tiles.gd")
 const Lab := preload("res://scripts/lab/gfx_lab.gd")
 const Manifest := preload("res://scripts/lab/art_manifest.gd")
 const World := preload("res://scripts/world/world_state.gd")
+const LabGround := preload("res://scripts/lab/lab_ground.gd")
 
 var SCRATCH := "user://gfx_lab_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 var _failures: Array[String] = []
@@ -169,6 +170,60 @@ func _run() -> void:
 	_check(handoff.canopy and handoff.canopy_faded, "the canopy layer is there and goes faint over the player under a tree")
 	Lab.configure({"lab": "1", "art": "off"})
 	_check(Lab.active() and not Lab.art_on(), "art=off: the lab without the hand-off")
+	Lab.configure({"lab": "1", "art": "r1"})
+	_check(Lab.manifest_path() == Manifest.HANDOFF_PATH, "art=r1: the first hand-off")
+
+	# 7. The designer's environment hand-off, round 2 (art/lab/workshop-forest-r2), as delivered.
+	Lab.configure({"lab": "1", "gfx": "B", "zoom": "72", "size": "48"})
+	_check(Lab.manifest_path() == "" and Lab.char_mode == "artisan" and Lab.base_mode == "slot" and Lab.yard_mode == "round",
+		"round 2 is the default (artisan marker, slot workshop, round yard)")
+	_check(Manifest.load_manifest() > 0 and Manifest.summary().path == Manifest.ENV_PATH, "round 2: the environment manifest loads by default")
+	var es := Manifest.summary()
+	_check(es.errors.is_empty() and es.temporary and es.env, "round 2: no refused entry, marked temporary (%s)" % [es.errors])
+	for key in ["base", "ore:iron:discovered", "ore:coal:discovered", "prop:bigTree", "prop:sparseTree", "prop:rock"]:
+		_check(key in es.sprites, "round 2 fills slot " + key)
+	_check(es.terrain == 42 and es.layers.size() == 43 and "player" in es.characters,
+		"round 2: 42 terrain cells, 43 pictures, the temporary artisan from round 1 (%s)" % [[es.terrain, es.layers.size(), es.characters]])
+	_check(Manifest.group("grass-edge-v2").size() == 10 and Manifest.group("lab-15-masks").size() == 15
+		and Manifest.group("generic-apron").size() == 8 and Manifest.group("workshop-specific").size() == 6,
+		"round 2: 10 ground variants, 15 path masks, 8 yard edges, 6 workshop cells")
+	var scene := Manifest.env_scene_cells()
+	_check(scene.size() == 6 and ["workshop-apron-nw", Vector2(-64, -64)] in scene and ["workshop-approach-a", Vector2(-192, 0)] in scene
+		and ["workshop-apron-se", Vector2(0, 0)] in scene, "the workshop cells sit where the composite puts them (%s)" % [scene])
+	Sprites.clear_cache()
+	var ebase := Sprites.base()
+	_check(Vector2i(Sprites.logical_size(ebase)) == Vector2i(64, 58) and Sprites.origin(ebase, Vector2(100, 100), Sprites.ANCHOR.base) == Vector2(68, 46),
+		"round 2 workshop: 128x116 at 64x58 logical on the same ground point")
+	var iron := Sprites.ore("iron", "discovered")
+	var hidden := Sprites.ore("iron", "undiscovered")
+	_check(Sprites.logical_size(iron) == Vector2(24, 20) and Sprites.texel_scale(iron) == 2 and Sprites.texel_scale(hidden) == 1
+		and Sprites.origin(iron, Vector2(100, 100), Sprites.ANCHOR.ore) == Sprites.origin(hidden, Vector2(100, 100), Sprites.ANCHOR.ore),
+		"found iron: the sample at the painted vein's size and ground point; hidden veins unchanged")
+	var env := await _map_facts()
+	_check(env.obstacles == outside.obstacles and env.boxes == outside.boxes and env.occluders == outside.occluders,
+		"round 2: the same obstacles and building feet lines (%d)" % env.obstacles)
+	_check(env.speed == outside.speed and env.feet == outside.feet, "round 2: speed and the feet box unchanged")
+	var ef: Dictionary = env.env
+	_check(ef.ground_ids.size() >= 8 and ef.same_neighbour == 0, "ground: %d variants, no cell next to the same picture (%d)" % [ef.ground_ids.size(), ef.same_neighbour])
+	_check("path-ew" in ef.overlays and ef.scene.size() == 6, "path masks and the 6 workshop cells are laid (%s)" % [ef.overlays])
+	_check(ef.near_vein == 0 and ef.in_yard.all(func(id: String) -> bool: return id in ["ore-crate", "workbench", "timber"]),
+		"decoration keeps clear of every vein and the yard (work props aside) (%s)" % [[ef.near_vein, ef.in_yard]])
+	_check(ef.walk_trees == 0 and ef.trees > 50 and ef.standing > 100 and ef.low > 50, "decoration trees only where nobody walks (%s)" % [[ef.walk_trees, ef.trees, ef.standing, ef.low]])
+	_check(ef.stable, "the same layout every time")
+	_check(ef.bodies == env.obstacles and ef.boxes_large == env.obstacles, "decoration and the large workshop add no body")
+	var slot_rect: Rect2 = ef.base_slot[0]
+	var large_rect: Rect2 = ef.base_large[0]
+	_check(ef.base_slot[1] == ef.base_large[1] and large_rect.size == Vector2(76, 69) and large_rect.end.y == slot_rect.end.y
+		and is_equal_approx(large_rect.get_center().x, slot_rect.get_center().x) and ef.base_back == ef.base_slot,
+		"base=large: 76x69 on the same ground point, same feet line (%s / %s)" % [slot_rect, large_rect])
+	_check(ef.protagonist[0] and is_equal_approx(ef.protagonist[1], 1.0) and ef.protagonist[2] == Vector2(0, -12)
+		and str(ef.protagonist[3]).begins_with("protagonist") and str(ef.artisan_back).begins_with("temporary artisan"),
+		"char=player: the game's own 16x24 sheet at the size option; back to the artisan (%s)" % [ef.protagonist])
+	_check(ef.square.size() == 12 and "yard-nw" in ef.square and "yard-es" in ef.square and "yard-fill" in ef.square and "yard-n" in ef.square
+		and ef.square_scene == 0 and ef.round_back == 6, "yard=square: generic edges and corners; back to round (%s)" % [ef.square])
+	_check(ef.variant_rock.begins_with("props/") and ef.variant_tree.ends_with("-trunk.png"), "each rock and tree its own picture (%s)" % [[ef.variant_rock, ef.variant_tree]])
+	Lab.configure({})
+	_check(not Sprites.lab_variant.is_valid(), "lab off: no picture variants")
 
 	Lab.configure({})
 	Manifest.clear()
@@ -238,9 +293,11 @@ func _map_facts() -> Dictionary:
 	var faded := false
 	if canopy:
 		var tree_at := Vector2.ZERO
+		var tree_p := {}
 		for p: Dictionary in map.scenery_now:
 			if str(p.kind) == "bigTree":
 				tree_at = Vector2(float(p.x), float(p.y)) * map.UNIT
+				tree_p = p
 				break
 		var start := player.position
 		player.position = tree_at + Vector2(0, -20) # behind the trunk, under the crown
@@ -248,11 +305,15 @@ func _map_facts() -> Dictionary:
 		for frame in 6:
 			await process_frame
 		var layer: Node2D = map.get_node("Objects/LabCanopy")
-		faded = layer.faded > 0 or layer.canopy_rect(tree_at).intersects(layer.player_rect())
+		var crown: Rect2 = layer.canopy_rect(tree_at, layer.canopy_layer(LabGround.species(tree_p)))
+		faded = layer.faded > 0 or crown.intersects(layer.player_rect())
 		if not faded:
-			print("canopy: tree ", tree_at, " drawn ", layer.drawn, " rect ", layer.canopy_rect(tree_at), " player ", layer.player_rect())
+			print("canopy: tree ", tree_at, " drawn ", layer.drawn, " rect ", crown, " player ", layer.player_rect())
 		player.position = start
-	return {"ground": ground, "canopy": canopy, "canopy_faded": faded, "lab_ground_flag": map.objects.lab_ground,
+	var env := {}
+	if Manifest.is_env() and current_scene.has_node("LabGround"):
+		env = await _env_facts(map, current_scene.get_node("LabGround"))
+	return {"env": env, "ground": ground, "canopy": canopy, "canopy_faded": faded, "lab_ground_flag": map.objects.lab_ground,
 		"centered": sprite.centered, "offset": sprite.offset,
 		"obstacles": boxes.size(), "boxes": boxes, "occluders": occluders,
 		"speed": player.speed, "feet": [feet.position, (feet.shape as RectangleShape2D).size],
@@ -260,6 +321,96 @@ func _map_facts() -> Dictionary:
 		"tile": map.ground.tile_set.tile_size.x, "walls": walls, "blocked_out": blocked_out, "blocked_in": blocked_in,
 		"sprite_scale": sprite.scale.x, "feet_y": sprite.offset.y * sprite.scale.y + frame_tex.get_height() * sprite.scale.y / 2.0,
 		"lab_art": str(sprite.get_meta("lab_art", ""))}
+
+
+## Round 2 layout on the real lab map: ground variants, masks, decoration placement, options.
+func _env_facts(map: Node, g: Node) -> Dictionary:
+	var out := {}
+	var unit: float = map.UNIT
+	var same_neighbour := 0
+	var used := {}
+	for c: Vector2i in g.cells:
+		used[g.cells[c]] = true
+		for n in [Vector2i(1, 0), Vector2i(0, 1)]:
+			if g.cells.get(c + n, "") == g.cells[c]:
+				same_neighbour += 1
+	out["ground_ids"] = used.keys()
+	out["same_neighbour"] = same_neighbour
+	out["overlays"] = g.overlays.values()
+	out["scene"] = g.scene_cells.map(func(s: Array) -> String: return str(s[0]))
+	var veins: Array = []
+	for m: Dictionary in map.state.mines:
+		veins.append(Vector2(float(m.x), float(m.y)) * unit)
+	var near_vein := 0
+	var in_yard := []
+	for s: Dictionary in g.standing:
+		for v: Vector2 in veins:
+			if (s.at as Vector2).distance_to(v) < g.VEIN_CLEAR * unit:
+				near_vein += 1
+		if g.yard_cells.has(Vector2i(((s.at as Vector2) / unit).floor())):
+			in_yard.append(s.id)
+	for l: Array in g.low:
+		for v: Vector2 in veins:
+			if (l[1] as Vector2).distance_to(v) < g.VEIN_CLEAR_LOW * unit:
+				near_vein += 1
+	out["near_vein"] = near_vein
+	out["in_yard"] = in_yard
+	var walk_trees := 0
+	for t: Dictionary in g.trees:
+		if g.kinds.get(Vector2i(((t.at as Vector2) / unit).floor()), "") != "blocked":
+			walk_trees += 1
+	out["walk_trees"] = walk_trees
+	out["trees"] = g.trees.size()
+	out["standing"] = g.standing.size()
+	out["low"] = g.low.size()
+	# The same layout again from scratch (coordinates only, no randomness).
+	var again: Node2D = load("res://scripts/lab/lab_ground.gd").new()
+	again.map = map
+	again.area = g.area
+	again.yard_mode = g.yard_mode
+	again.build()
+	out["stable"] = again.cells == g.cells and again.overlays == g.overlays and again.standing.size() == g.standing.size() \
+		and again.standing.map(func(s: Dictionary) -> Vector2: return s.at) == g.standing.map(func(s: Dictionary) -> Vector2: return s.at)
+	again.free()
+	# Decoration never adds a body: the obstacle list is the map's own.
+	out["bodies"] = map._bodies.get_child_count()
+	var objects: Node = map.objects
+	var base_occ := func() -> Array:
+		for o: Dictionary in objects._occluders:
+			if str(o.name[1]) == "공방":
+				return [o.rect, o.foot]
+		return []
+	out["base_slot"] = base_occ.call()
+	Lab.base_mode = "large"
+	Lab.apply_base(map)
+	out["base_large"] = base_occ.call()
+	out["boxes_large"] = map._bodies.get_child_count()
+	Lab.base_mode = "slot"
+	Lab.apply_base(map)
+	out["base_back"] = base_occ.call()
+	# A taller drawn person is "behind" the workshop from further north (its picture reaches the roof).
+	out["person_24"] = objects.lab_person
+	var player: Node2D = map.player
+	var sprite := player.get_node("Sprite") as AnimatedSprite2D
+	Lab.char_mode = "player"
+	Lab.dress_player(player)
+	out["protagonist"] = [sprite.sprite_frames == (sprite.get_meta("lab_own") as Array)[0], sprite.scale.x, sprite.offset, str(sprite.get_meta("lab_art", ""))]
+	Lab.char_mode = "artisan"
+	Lab.dress_player(player)
+	out["artisan_back"] = str(sprite.get_meta("lab_art", ""))
+	Lab.yard_mode = "square"
+	Lab.rebuild_art(map)
+	await process_frame
+	var square: Node = map.get_parent().get_node("LabGround")
+	out["square"] = square.yard_cells.values()
+	out["square_scene"] = square.scene_cells.size()
+	Lab.yard_mode = "round"
+	Lab.rebuild_art(map)
+	await process_frame
+	out["round_back"] = map.get_parent().get_node("LabGround").scene_cells.size()
+	out["variant_rock"] = str(LabGround.variant({"kind": "rock", "x": 1.0, "y": 2.0}).get("file", ""))
+	out["variant_tree"] = str(LabGround.variant({"kind": "bigTree", "x": -7.0, "y": -2.36}).get("file", ""))
+	return out
 
 
 func _png(path: String, size: Vector2i, color: Color) -> void:

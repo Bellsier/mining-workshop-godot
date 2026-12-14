@@ -1,0 +1,3007 @@
+{
+  "schemaVersion": 1,
+  "scope": "Workshop exterior and adjacent forest",
+  "reference": {
+    "labSha": "622e8aca84633ba8637954d20b71da3acd40ba22",
+    "integrationSha": "6ba64be5af6427d94db16235a937b680b43813c7",
+    "spikeSha": "a16c77d187fbe0b30775ba9ca8018b09704dd72c",
+    "labCapture": "references/lab-8730.png",
+    "roundTwoB": "references/round-2-b.png",
+    "artGoal": "originals/goal.png",
+    "prompts": "prompts.md"
+  },
+  "coordinates": {
+    "logicalCell": [
+      64,
+      64
+    ],
+    "bCellPx": [
+      128,
+      128
+    ],
+    "labPreviewZoom": 1.5,
+    "labPreviewCellPx": [
+      192,
+      192
+    ],
+    "axes": "Image origin top-left. Positive X right, Y down; image pivots are in PNG pixels; ground offsets and optional collisions are in logical units."
+  },
+  "assets": [
+    {
+      "id": "base",
+      "file": "props/base.png",
+      "original": "originals/base-centered.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "cutout": "originals/base-cutout.png",
+      "cropPx": [
+        40,
+        154,
+        1177,
+        951
+      ],
+      "paintedSizePx": [
+        126,
+        102
+      ],
+      "frameBpx": [
+        128,
+        116
+      ],
+      "logicalArtSize": [
+        64,
+        58
+      ],
+      "pivotPx": [
+        64,
+        116
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        4
+      ],
+      "existingSlot": "base",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Preserve logical base footprint 64x58 and existing collision/approach; enlarged version is art-only."
+    },
+    {
+      "id": "base-visual-study",
+      "file": "props/base-visual-study.png",
+      "original": "originals/base-centered.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "cutout": "originals/base-visual-study-cutout.png",
+      "cropPx": [
+        40,
+        154,
+        1177,
+        951
+      ],
+      "paintedSizePx": [
+        150,
+        121
+      ],
+      "frameBpx": [
+        152,
+        138
+      ],
+      "logicalArtSize": [
+        76,
+        69
+      ],
+      "pivotPx": [
+        76,
+        138
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        4
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Preserve logical base footprint 64x58 and existing collision/approach; enlarged version is art-only."
+    },
+    {
+      "id": "spruce-canopy",
+      "file": "props/spruce-canopy.png",
+      "original": "originals/tree-evergreen.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/spruce-canopy-cutout.png",
+      "cropPx": [
+        16,
+        12,
+        514,
+        487
+      ],
+      "paintedSizePx": [
+        106,
+        100
+      ],
+      "frameBpx": [
+        108,
+        106
+      ],
+      "logicalArtSize": [
+        54,
+        53
+      ],
+      "pivotPx": [
+        54,
+        134
+      ],
+      "layer": "overhead-occluder",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Outside-image pivot shares trunk anchor; overlay needs an occlusion rule."
+    },
+    {
+      "id": "fir-canopy",
+      "file": "props/fir-canopy.png",
+      "original": "originals/tree-evergreen.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/fir-canopy-cutout.png",
+      "cropPx": [
+        599,
+        13,
+        346,
+        496
+      ],
+      "paintedSizePx": [
+        76,
+        109
+      ],
+      "frameBpx": [
+        78,
+        121
+      ],
+      "logicalArtSize": [
+        39,
+        60.5
+      ],
+      "pivotPx": [
+        39,
+        156
+      ],
+      "layer": "overhead-occluder",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Outside-image pivot shares trunk anchor; overlay needs an occlusion rule."
+    },
+    {
+      "id": "pine-canopy",
+      "file": "props/pine-canopy.png",
+      "original": "originals/tree-evergreen.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/pine-canopy-cutout.png",
+      "cropPx": [
+        992,
+        80,
+        530,
+        393
+      ],
+      "paintedSizePx": [
+        112,
+        83
+      ],
+      "frameBpx": [
+        123,
+        84
+      ],
+      "logicalArtSize": [
+        61.5,
+        42
+      ],
+      "pivotPx": [
+        61,
+        111
+      ],
+      "layer": "overhead-occluder",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Outside-image pivot shares trunk anchor; overlay needs an occlusion rule."
+    },
+    {
+      "id": "spruce-trunk",
+      "file": "props/spruce-trunk.png",
+      "original": "originals/tree-evergreen.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/spruce-trunk-cutout.png",
+      "cropPx": [
+        95,
+        573,
+        352,
+        426
+      ],
+      "paintedSizePx": [
+        41,
+        50
+      ],
+      "frameBpx": [
+        43,
+        59
+      ],
+      "logicalArtSize": [
+        21.5,
+        29.5
+      ],
+      "pivotPx": [
+        21,
+        59
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -6,
+        -6,
+        12,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Component of a proposed split tree; existing slot draws one sprite."
+    },
+    {
+      "id": "fir-trunk",
+      "file": "props/fir-trunk.png",
+      "original": "originals/tree-evergreen.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/fir-trunk-cutout.png",
+      "cropPx": [
+        652,
+        573,
+        223,
+        419
+      ],
+      "paintedSizePx": [
+        33,
+        62
+      ],
+      "frameBpx": [
+        38,
+        63
+      ],
+      "logicalArtSize": [
+        19,
+        31.5
+      ],
+      "pivotPx": [
+        19,
+        63
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -6,
+        -6,
+        12,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Component of a proposed split tree; existing slot draws one sprite."
+    },
+    {
+      "id": "pine-trunk",
+      "file": "props/pine-trunk.png",
+      "original": "originals/tree-evergreen.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/pine-trunk-cutout.png",
+      "cropPx": [
+        1090,
+        572,
+        359,
+        422
+      ],
+      "paintedSizePx": [
+        42,
+        49
+      ],
+      "frameBpx": [
+        44,
+        60
+      ],
+      "logicalArtSize": [
+        22,
+        30
+      ],
+      "pivotPx": [
+        22,
+        60
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -6,
+        -6,
+        12,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Component of a proposed split tree; existing slot draws one sprite."
+    },
+    {
+      "id": "oak-canopy",
+      "file": "props/oak-canopy.png",
+      "original": "originals/tree-deciduous.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/oak-canopy-cutout.png",
+      "cropPx": [
+        15,
+        26,
+        555,
+        459
+      ],
+      "paintedSizePx": [
+        118,
+        98
+      ],
+      "frameBpx": [
+        135,
+        99
+      ],
+      "logicalArtSize": [
+        67.5,
+        49.5
+      ],
+      "pivotPx": [
+        67,
+        131
+      ],
+      "layer": "overhead-occluder",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Outside-image pivot shares trunk anchor; overlay needs an occlusion rule."
+    },
+    {
+      "id": "birch-canopy",
+      "file": "props/birch-canopy.png",
+      "original": "originals/tree-deciduous.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/birch-canopy-cutout.png",
+      "cropPx": [
+        594,
+        21,
+        409,
+        462
+      ],
+      "paintedSizePx": [
+        90,
+        102
+      ],
+      "frameBpx": [
+        92,
+        111
+      ],
+      "logicalArtSize": [
+        46,
+        55.5
+      ],
+      "pivotPx": [
+        46,
+        147
+      ],
+      "layer": "overhead-occluder",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Outside-image pivot shares trunk anchor; overlay needs an occlusion rule."
+    },
+    {
+      "id": "hornbeam-canopy",
+      "file": "props/hornbeam-canopy.png",
+      "original": "originals/tree-deciduous.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/hornbeam-canopy-cutout.png",
+      "cropPx": [
+        1045,
+        64,
+        469,
+        385
+      ],
+      "paintedSizePx": [
+        96,
+        79
+      ],
+      "frameBpx": [
+        103,
+        80
+      ],
+      "logicalArtSize": [
+        51.5,
+        40
+      ],
+      "pivotPx": [
+        51,
+        111
+      ],
+      "layer": "overhead-occluder",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Outside-image pivot shares trunk anchor; overlay needs an occlusion rule."
+    },
+    {
+      "id": "oak-trunk",
+      "file": "props/oak-trunk.png",
+      "original": "originals/tree-deciduous.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/oak-trunk-cutout.png",
+      "cropPx": [
+        79,
+        541,
+        392,
+        438
+      ],
+      "paintedSizePx": [
+        52,
+        58
+      ],
+      "frameBpx": [
+        54,
+        65
+      ],
+      "logicalArtSize": [
+        27,
+        32.5
+      ],
+      "pivotPx": [
+        27,
+        65
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -6,
+        -6,
+        12,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Component of a proposed split tree; existing slot draws one sprite."
+    },
+    {
+      "id": "birch-trunk",
+      "file": "props/birch-trunk.png",
+      "original": "originals/tree-deciduous.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/birch-trunk-cutout.png",
+      "cropPx": [
+        652,
+        536,
+        211,
+        431
+      ],
+      "paintedSizePx": [
+        31,
+        64
+      ],
+      "frameBpx": [
+        37,
+        65
+      ],
+      "logicalArtSize": [
+        18.5,
+        32.5
+      ],
+      "pivotPx": [
+        18,
+        65
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -6,
+        -6,
+        12,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Component of a proposed split tree; existing slot draws one sprite."
+    },
+    {
+      "id": "hornbeam-trunk",
+      "file": "props/hornbeam-trunk.png",
+      "original": "originals/tree-deciduous.png",
+      "originalSizePx": [
+        1536,
+        1024
+      ],
+      "cutout": "originals/hornbeam-trunk-cutout.png",
+      "cropPx": [
+        1126,
+        563,
+        288,
+        396
+      ],
+      "paintedSizePx": [
+        40,
+        55
+      ],
+      "frameBpx": [
+        43,
+        56
+      ],
+      "logicalArtSize": [
+        21.5,
+        28
+      ],
+      "pivotPx": [
+        21,
+        56
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -6,
+        -6,
+        12,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Component of a proposed split tree; existing slot draws one sprite."
+    },
+    {
+      "id": "hazel",
+      "file": "props/hazel.png",
+      "original": "originals/understory.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/hazel-cutout.png",
+      "cropPx": [
+        35,
+        128,
+        369,
+        223
+      ],
+      "paintedSizePx": [
+        55,
+        33
+      ],
+      "frameBpx": [
+        57,
+        37
+      ],
+      "logicalArtSize": [
+        28.5,
+        18.5
+      ],
+      "pivotPx": [
+        28,
+        37
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "fern",
+      "file": "props/fern.png",
+      "original": "originals/understory.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/fern-cutout.png",
+      "cropPx": [
+        481,
+        102,
+        374,
+        258
+      ],
+      "paintedSizePx": [
+        35,
+        24
+      ],
+      "frameBpx": [
+        43,
+        25
+      ],
+      "logicalArtSize": [
+        21.5,
+        12.5
+      ],
+      "pivotPx": [
+        21,
+        25
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "sedge",
+      "file": "props/sedge.png",
+      "original": "originals/understory.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/sedge-cutout.png",
+      "cropPx": [
+        943,
+        182,
+        339,
+        153
+      ],
+      "paintedSizePx": [
+        31,
+        14
+      ],
+      "frameBpx": [
+        33,
+        22
+      ],
+      "logicalArtSize": [
+        16.5,
+        11
+      ],
+      "pivotPx": [
+        16,
+        22
+      ],
+      "layer": "low-ground-overlay",
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "woodland-bloom",
+      "file": "props/woodland-bloom.png",
+      "original": "originals/understory.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/woodland-bloom-cutout.png",
+      "cropPx": [
+        1420,
+        134,
+        286,
+        211
+      ],
+      "paintedSizePx": [
+        29,
+        21
+      ],
+      "frameBpx": [
+        31,
+        26
+      ],
+      "logicalArtSize": [
+        15.5,
+        13
+      ],
+      "pivotPx": [
+        15,
+        26
+      ],
+      "layer": "low-ground-overlay",
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "creeping-leaves",
+      "file": "props/creeping-leaves.png",
+      "original": "originals/understory.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/creeping-leaves-cutout.png",
+      "cropPx": [
+        24,
+        640,
+        392,
+        141
+      ],
+      "paintedSizePx": [
+        56,
+        20
+      ],
+      "frameBpx": [
+        58,
+        24
+      ],
+      "logicalArtSize": [
+        29,
+        12
+      ],
+      "pivotPx": [
+        29,
+        24
+      ],
+      "layer": "low-ground-overlay",
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "dry-grass",
+      "file": "props/dry-grass.png",
+      "original": "originals/understory.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/dry-grass-cutout.png",
+      "cropPx": [
+        509,
+        533,
+        284,
+        249
+      ],
+      "paintedSizePx": [
+        27,
+        24
+      ],
+      "frameBpx": [
+        37,
+        25
+      ],
+      "logicalArtSize": [
+        18.5,
+        12.5
+      ],
+      "pivotPx": [
+        18,
+        25
+      ],
+      "layer": "low-ground-overlay",
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "exposed-roots",
+      "file": "props/exposed-roots.png",
+      "original": "originals/understory.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/exposed-roots-cutout.png",
+      "cropPx": [
+        913,
+        605,
+        387,
+        174
+      ],
+      "paintedSizePx": [
+        53,
+        24
+      ],
+      "frameBpx": [
+        63,
+        25
+      ],
+      "logicalArtSize": [
+        31.5,
+        12.5
+      ],
+      "pivotPx": [
+        31,
+        25
+      ],
+      "layer": "low-ground-overlay",
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "fallen-log",
+      "file": "props/fallen-log.png",
+      "original": "originals/understory.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/fallen-log-cutout.png",
+      "cropPx": [
+        1365,
+        612,
+        366,
+        150
+      ],
+      "paintedSizePx": [
+        83,
+        34
+      ],
+      "frameBpx": [
+        86,
+        35
+      ],
+      "logicalArtSize": [
+        43,
+        17.5
+      ],
+      "pivotPx": [
+        43,
+        35
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "moss-slate",
+      "file": "props/moss-slate.png",
+      "original": "originals/rocks.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/moss-slate-cutout.png",
+      "cropPx": [
+        40,
+        131,
+        394,
+        262
+      ],
+      "paintedSizePx": [
+        51,
+        34
+      ],
+      "frameBpx": [
+        55,
+        35
+      ],
+      "logicalArtSize": [
+        27.5,
+        17.5
+      ],
+      "pivotPx": [
+        27,
+        35
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": "prop:rock (needs size validation)",
+      "suggestedNewSceneCollisionRectLogical": [
+        -8,
+        -6,
+        16,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "split-granite",
+      "file": "props/split-granite.png",
+      "original": "originals/rocks.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/split-granite-cutout.png",
+      "cropPx": [
+        531,
+        65,
+        280,
+        343
+      ],
+      "paintedSizePx": [
+        42,
+        51
+      ],
+      "frameBpx": [
+        52,
+        52
+      ],
+      "logicalArtSize": [
+        26,
+        26
+      ],
+      "pivotPx": [
+        26,
+        52
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": "prop:rock (needs size validation)",
+      "suggestedNewSceneCollisionRectLogical": [
+        -8,
+        -6,
+        16,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "lichen-slab",
+      "file": "props/lichen-slab.png",
+      "original": "originals/rocks.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/lichen-slab-cutout.png",
+      "cropPx": [
+        923,
+        202,
+        357,
+        159
+      ],
+      "paintedSizePx": [
+        55,
+        24
+      ],
+      "frameBpx": [
+        57,
+        30
+      ],
+      "logicalArtSize": [
+        28.5,
+        15
+      ],
+      "pivotPx": [
+        28,
+        30
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": "prop:rock (needs size validation)",
+      "suggestedNewSceneCollisionRectLogical": [
+        -8,
+        -6,
+        16,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "rounded-rock",
+      "file": "props/rounded-rock.png",
+      "original": "originals/rocks.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/rounded-rock-cutout.png",
+      "cropPx": [
+        1402,
+        149,
+        297,
+        229
+      ],
+      "paintedSizePx": [
+        36,
+        28
+      ],
+      "frameBpx": [
+        47,
+        29
+      ],
+      "logicalArtSize": [
+        23.5,
+        14.5
+      ],
+      "pivotPx": [
+        23,
+        29
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": "prop:rock (needs size validation)",
+      "suggestedNewSceneCollisionRectLogical": [
+        -8,
+        -6,
+        16,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "shale-pair",
+      "file": "props/shale-pair.png",
+      "original": "originals/rocks.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/shale-pair-cutout.png",
+      "cropPx": [
+        43,
+        581,
+        352,
+        175
+      ],
+      "paintedSizePx": [
+        48,
+        24
+      ],
+      "frameBpx": [
+        53,
+        25
+      ],
+      "logicalArtSize": [
+        26.5,
+        12.5
+      ],
+      "pivotPx": [
+        26,
+        25
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": "prop:rock (needs size validation)",
+      "suggestedNewSceneCollisionRectLogical": [
+        -8,
+        -6,
+        16,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "stone-rubble",
+      "file": "props/stone-rubble.png",
+      "original": "originals/rocks.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/stone-rubble-cutout.png",
+      "cropPx": [
+        491,
+        530,
+        342,
+        243
+      ],
+      "paintedSizePx": [
+        44,
+        31
+      ],
+      "frameBpx": [
+        54,
+        32
+      ],
+      "logicalArtSize": [
+        27,
+        16
+      ],
+      "pivotPx": [
+        27,
+        32
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "existingSlot": "prop:rock (needs size validation)",
+      "suggestedNewSceneCollisionRectLogical": [
+        -8,
+        -6,
+        16,
+        8
+      ],
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Additional visual variation; use extant collision where present."
+    },
+    {
+      "id": "coal-sample",
+      "file": "props/coal-sample.png",
+      "original": "originals/rocks.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/coal-sample-cutout.png",
+      "cropPx": [
+        927,
+        524,
+        358,
+        263
+      ],
+      "paintedSizePx": [
+        46,
+        34
+      ],
+      "frameBpx": [
+        48,
+        40
+      ],
+      "logicalArtSize": [
+        24,
+        20
+      ],
+      "pivotPx": [
+        24,
+        40
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        6
+      ],
+      "existingSlot": "ore:coal:discovered",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Preserve game resource ID, discovery state and rarity."
+    },
+    {
+      "id": "iron-sample",
+      "file": "props/iron-sample.png",
+      "original": "originals/rocks.png",
+      "originalSizePx": [
+        1774,
+        887
+      ],
+      "cutout": "originals/iron-sample-cutout.png",
+      "cropPx": [
+        1380,
+        518,
+        349,
+        272
+      ],
+      "paintedSizePx": [
+        46,
+        36
+      ],
+      "frameBpx": [
+        48,
+        40
+      ],
+      "logicalArtSize": [
+        24,
+        20
+      ],
+      "pivotPx": [
+        24,
+        40
+      ],
+      "layer": "y-sort",
+      "groundOffsetLogical": [
+        0,
+        6
+      ],
+      "existingSlot": "ore:iron:discovered",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen, transparent crop, aspect-preserving size normalization.",
+      "limitations": "Preserve game resource ID, discovery state and rarity."
+    },
+    {
+      "id": "workbench",
+      "file": "props/workbench.png",
+      "original": "references/workbench-cutout.png",
+      "originalSizePx": [
+        433,
+        260
+      ],
+      "frameBpx": [
+        72,
+        44
+      ],
+      "logicalArtSize": [
+        36,
+        22
+      ],
+      "pivotPx": [
+        36,
+        44
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "y-sort",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Carry-over PNG from previous workshop-forest-assets-spike.",
+      "limitations": "New decorative prop placement candidate; preserve traversable approach."
+    },
+    {
+      "id": "ore-crate",
+      "file": "props/ore-crate.png",
+      "original": "references/ore-crate-cutout.png",
+      "originalSizePx": [
+        327,
+        291
+      ],
+      "frameBpx": [
+        56,
+        42
+      ],
+      "logicalArtSize": [
+        28,
+        21
+      ],
+      "pivotPx": [
+        28,
+        42
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "y-sort",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Carry-over PNG from previous workshop-forest-assets-spike.",
+      "limitations": "New decorative prop placement candidate; preserve traversable approach."
+    },
+    {
+      "id": "timber",
+      "file": "props/timber.png",
+      "original": "references/timber-cutout.png",
+      "originalSizePx": [
+        463,
+        209
+      ],
+      "frameBpx": [
+        64,
+        32
+      ],
+      "logicalArtSize": [
+        32,
+        16
+      ],
+      "pivotPx": [
+        32,
+        32
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "y-sort",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Carry-over PNG from previous workshop-forest-assets-spike.",
+      "limitations": "New decorative prop placement candidate; preserve traversable approach."
+    },
+    {
+      "id": "shadow-tree",
+      "file": "props/shadow-tree.png",
+      "original": null,
+      "originalSizePx": [
+        126,
+        42
+      ],
+      "frameBpx": [
+        126,
+        42
+      ],
+      "logicalArtSize": [
+        63,
+        21
+      ],
+      "pivotPx": [
+        63,
+        24
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Independent procedural contact alpha.",
+      "limitations": "Visual only; no physics."
+    },
+    {
+      "id": "shadow-small",
+      "file": "props/shadow-small.png",
+      "original": null,
+      "originalSizePx": [
+        52,
+        18
+      ],
+      "frameBpx": [
+        52,
+        18
+      ],
+      "logicalArtSize": [
+        26,
+        9
+      ],
+      "pivotPx": [
+        26,
+        12
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Independent procedural contact alpha.",
+      "limitations": "Visual only; no physics."
+    },
+    {
+      "id": "shadow-build",
+      "file": "props/shadow-build.png",
+      "original": null,
+      "originalSizePx": [
+        130,
+        35
+      ],
+      "frameBpx": [
+        130,
+        35
+      ],
+      "logicalArtSize": [
+        65,
+        17.5
+      ],
+      "pivotPx": [
+        65,
+        21
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Independent procedural contact alpha.",
+      "limitations": "Visual only; no physics."
+    },
+    {
+      "id": "shadow-foot",
+      "file": "props/shadow-foot.png",
+      "original": null,
+      "originalSizePx": [
+        37,
+        12
+      ],
+      "frameBpx": [
+        37,
+        12
+      ],
+      "logicalArtSize": [
+        18.5,
+        6
+      ],
+      "pivotPx": [
+        18,
+        7
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Independent procedural contact alpha.",
+      "limitations": "Visual only; no physics."
+    },
+    {
+      "id": "spruce-cast-shadow",
+      "file": "props/spruce-cast-shadow.png",
+      "original": "props/spruce-canopy.png",
+      "originalSizePx": [
+        108,
+        106
+      ],
+      "frameBpx": [
+        126,
+        42
+      ],
+      "logicalArtSize": [
+        63,
+        21
+      ],
+      "pivotPx": [
+        63,
+        16
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Canopy alpha projected and softened.",
+      "limitations": "Visual only; no physics."
+    },
+    {
+      "id": "fir-cast-shadow",
+      "file": "props/fir-cast-shadow.png",
+      "original": "props/fir-canopy.png",
+      "originalSizePx": [
+        78,
+        121
+      ],
+      "frameBpx": [
+        126,
+        42
+      ],
+      "logicalArtSize": [
+        63,
+        21
+      ],
+      "pivotPx": [
+        63,
+        16
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Canopy alpha projected and softened.",
+      "limitations": "Visual only; no physics."
+    },
+    {
+      "id": "pine-cast-shadow",
+      "file": "props/pine-cast-shadow.png",
+      "original": "props/pine-canopy.png",
+      "originalSizePx": [
+        123,
+        84
+      ],
+      "frameBpx": [
+        126,
+        42
+      ],
+      "logicalArtSize": [
+        63,
+        21
+      ],
+      "pivotPx": [
+        63,
+        16
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Canopy alpha projected and softened.",
+      "limitations": "Visual only; no physics."
+    },
+    {
+      "id": "oak-cast-shadow",
+      "file": "props/oak-cast-shadow.png",
+      "original": "props/oak-canopy.png",
+      "originalSizePx": [
+        135,
+        99
+      ],
+      "frameBpx": [
+        126,
+        42
+      ],
+      "logicalArtSize": [
+        63,
+        21
+      ],
+      "pivotPx": [
+        63,
+        16
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Canopy alpha projected and softened.",
+      "limitations": "Visual only; no physics."
+    },
+    {
+      "id": "birch-cast-shadow",
+      "file": "props/birch-cast-shadow.png",
+      "original": "props/birch-canopy.png",
+      "originalSizePx": [
+        92,
+        111
+      ],
+      "frameBpx": [
+        126,
+        42
+      ],
+      "logicalArtSize": [
+        63,
+        21
+      ],
+      "pivotPx": [
+        63,
+        16
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Canopy alpha projected and softened.",
+      "limitations": "Visual only; no physics."
+    },
+    {
+      "id": "hornbeam-cast-shadow",
+      "file": "props/hornbeam-cast-shadow.png",
+      "original": "props/hornbeam-canopy.png",
+      "originalSizePx": [
+        103,
+        80
+      ],
+      "frameBpx": [
+        126,
+        42
+      ],
+      "logicalArtSize": [
+        63,
+        21
+      ],
+      "pivotPx": [
+        63,
+        16
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "layer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Canopy alpha projected and softened.",
+      "limitations": "Visual only; no physics."
+    }
+  ],
+  "terrain": [
+    {
+      "id": "grass-base",
+      "file": "terrain/grass-base.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "grass-light",
+      "file": "terrain/grass-light.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "grass-shade",
+      "file": "terrain/grass-shade.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "grass-open",
+      "file": "terrain/grass-open.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "moss-patch",
+      "file": "terrain/moss-patch.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "moss-damp",
+      "file": "terrain/moss-damp.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "litter-pocket",
+      "file": "terrain/litter-pocket.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "litter-edge",
+      "file": "terrain/litter-edge.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "earth-peek",
+      "file": "terrain/earth-peek.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "earth-worn",
+      "file": "terrain/earth-worn.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Shared periodic grass edge and local material variation",
+      "limitations": "Visual layer only.",
+      "group": "grass-edge-v2"
+    },
+    {
+      "id": "material-moss",
+      "file": "terrain/material-moss.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Periodic material quadrant",
+      "limitations": "Visual layer only.",
+      "group": "material-moss"
+    },
+    {
+      "id": "material-litter",
+      "file": "terrain/material-litter.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Periodic material quadrant",
+      "limitations": "Visual layer only.",
+      "group": "material-litter"
+    },
+    {
+      "id": "yard-fill",
+      "file": "terrain/yard-fill.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "ground",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Periodic material quadrant",
+      "limitations": "Visual layer only.",
+      "group": "yard-fill"
+    },
+    {
+      "id": "path-n",
+      "file": "terrain/path-n.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "n"
+      ]
+    },
+    {
+      "id": "path-e",
+      "file": "terrain/path-e.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "e"
+      ]
+    },
+    {
+      "id": "path-ne",
+      "file": "terrain/path-ne.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "n",
+        "e"
+      ]
+    },
+    {
+      "id": "path-s",
+      "file": "terrain/path-s.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "s"
+      ]
+    },
+    {
+      "id": "path-ns",
+      "file": "terrain/path-ns.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "n",
+        "s"
+      ]
+    },
+    {
+      "id": "path-es",
+      "file": "terrain/path-es.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "e",
+        "s"
+      ]
+    },
+    {
+      "id": "path-nes",
+      "file": "terrain/path-nes.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "n",
+        "e",
+        "s"
+      ]
+    },
+    {
+      "id": "path-w",
+      "file": "terrain/path-w.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "w"
+      ]
+    },
+    {
+      "id": "path-nw",
+      "file": "terrain/path-nw.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "n",
+        "w"
+      ]
+    },
+    {
+      "id": "path-ew",
+      "file": "terrain/path-ew.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "e",
+        "w"
+      ]
+    },
+    {
+      "id": "path-new",
+      "file": "terrain/path-new.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "n",
+        "e",
+        "w"
+      ]
+    },
+    {
+      "id": "path-sw",
+      "file": "terrain/path-sw.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "s",
+        "w"
+      ]
+    },
+    {
+      "id": "path-nsw",
+      "file": "terrain/path-nsw.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "n",
+        "s",
+        "w"
+      ]
+    },
+    {
+      "id": "path-esw",
+      "file": "terrain/path-esw.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "e",
+        "s",
+        "w"
+      ]
+    },
+    {
+      "id": "path-nesw",
+      "file": "terrain/path-nesw.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Curved dirt with fixed connector mouths",
+      "limitations": "Visual layer only.",
+      "group": "lab-15-masks",
+      "connects": [
+        "n",
+        "e",
+        "s",
+        "w"
+      ]
+    },
+    {
+      "id": "yard-n",
+      "file": "terrain/yard-n.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Rounded generic apron transition",
+      "limitations": "Visual layer only.",
+      "group": "generic-apron",
+      "grassSides": [
+        "n"
+      ]
+    },
+    {
+      "id": "yard-e",
+      "file": "terrain/yard-e.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Rounded generic apron transition",
+      "limitations": "Visual layer only.",
+      "group": "generic-apron",
+      "grassSides": [
+        "e"
+      ]
+    },
+    {
+      "id": "yard-s",
+      "file": "terrain/yard-s.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Rounded generic apron transition",
+      "limitations": "Visual layer only.",
+      "group": "generic-apron",
+      "grassSides": [
+        "s"
+      ]
+    },
+    {
+      "id": "yard-w",
+      "file": "terrain/yard-w.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Rounded generic apron transition",
+      "limitations": "Visual layer only.",
+      "group": "generic-apron",
+      "grassSides": [
+        "w"
+      ]
+    },
+    {
+      "id": "yard-ne",
+      "file": "terrain/yard-ne.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Rounded generic apron transition",
+      "limitations": "Visual layer only.",
+      "group": "generic-apron",
+      "grassSides": [
+        "n",
+        "e"
+      ]
+    },
+    {
+      "id": "yard-es",
+      "file": "terrain/yard-es.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Rounded generic apron transition",
+      "limitations": "Visual layer only.",
+      "group": "generic-apron",
+      "grassSides": [
+        "e",
+        "s"
+      ]
+    },
+    {
+      "id": "yard-sw",
+      "file": "terrain/yard-sw.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Rounded generic apron transition",
+      "limitations": "Visual layer only.",
+      "group": "generic-apron",
+      "grassSides": [
+        "s",
+        "w"
+      ]
+    },
+    {
+      "id": "yard-nw",
+      "file": "terrain/yard-nw.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Rounded generic apron transition",
+      "limitations": "Visual layer only.",
+      "group": "generic-apron",
+      "grassSides": [
+        "n",
+        "w"
+      ]
+    },
+    {
+      "id": "workshop-approach-a",
+      "file": "terrain/workshop-approach-a.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Continuous world-aligned workshop overlay chopped into six cells",
+      "limitations": "Only arrange in documented workshop layout.",
+      "group": "workshop-specific"
+    },
+    {
+      "id": "workshop-approach-b",
+      "file": "terrain/workshop-approach-b.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Continuous world-aligned workshop overlay chopped into six cells",
+      "limitations": "Only arrange in documented workshop layout.",
+      "group": "workshop-specific"
+    },
+    {
+      "id": "workshop-apron-nw",
+      "file": "terrain/workshop-apron-nw.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Continuous world-aligned workshop overlay chopped into six cells",
+      "limitations": "Only arrange in documented workshop layout.",
+      "group": "workshop-specific"
+    },
+    {
+      "id": "workshop-apron-ne",
+      "file": "terrain/workshop-apron-ne.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Continuous world-aligned workshop overlay chopped into six cells",
+      "limitations": "Only arrange in documented workshop layout.",
+      "group": "workshop-specific"
+    },
+    {
+      "id": "workshop-apron-sw",
+      "file": "terrain/workshop-apron-sw.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Continuous world-aligned workshop overlay chopped into six cells",
+      "limitations": "Only arrange in documented workshop layout.",
+      "group": "workshop-specific"
+    },
+    {
+      "id": "workshop-apron-se",
+      "file": "terrain/workshop-apron-se.png",
+      "original": "originals/materials.png",
+      "originalSizePx": [
+        1254,
+        1254
+      ],
+      "frameBpx": [
+        128,
+        128
+      ],
+      "logicalArtSize": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "layer": "path-overlay",
+      "existingSlot": "128px graphics-lab tile compatible; not the A 16px ground atlas.",
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Continuous world-aligned workshop overlay chopped into six cells",
+      "limitations": "Only arrange in documented workshop layout.",
+      "group": "workshop-specific"
+    }
+  ],
+  "composite": {
+    "sceneFiles": [
+      "preview/composite-slot-72-960x540.png",
+      "preview/composite-slot-72-568x320.png",
+      "preview/composite-slot-96-960x540.png",
+      "preview/composite-slot-96-568x320.png",
+      "preview/composite-large-72-960x540.png",
+      "preview/composite-large-72-568x320.png",
+      "preview/composite-large-96-960x540.png",
+      "preview/composite-large-96-568x320.png"
+    ],
+    "groundAnchorsPcPx": {
+      "base": [
+        480,
+        282
+      ],
+      "temporaryFigure": [
+        488,
+        357
+      ],
+      "ironVisual": [
+        865,
+        282
+      ]
+    },
+    "overlayGridOriginPcPx": [
+      -96,
+      78
+    ],
+    "overlayGridRows": [
+      [
+        "",
+        "",
+        "workshop-apron-nw",
+        "workshop-apron-ne"
+      ],
+      [
+        "workshop-approach-a",
+        "workshop-approach-b",
+        "workshop-apron-sw",
+        "workshop-apron-se"
+      ]
+    ],
+    "limitations": "Static composition of independent PNGs. No Godot integration."
+  },
+  "protagonist": {
+    "descriptionSource": "October 18 approved description supplied in director correction",
+    "gameReference": "references/godot-player.png",
+    "gameSizePx": [
+      64,
+      96
+    ],
+    "gameFramePx": [
+      16,
+      24
+    ],
+    "temporaryScaleOnly": "references/prior-artisan/down-idle.png",
+    "limitations": "October 18 original approval image was not located. Prior brown-haired artisan is a temporary scale marker. Character work paused and walks excluded from handoff."
+  },
+  "files": {
+    "notes": "handoff.md",
+    "contactSheet": "preview/contact-sheet.png",
+    "preview": "index.html",
+    "build": [
+      "build-textures.ps1",
+      "build-props.ps1",
+      "build-canopy-shadows.ps1",
+      "build-preview.ps1"
+    ]
+  }
+}
