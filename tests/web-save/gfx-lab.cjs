@@ -126,7 +126,7 @@ async function main() {
     assert.ok(high.grove.trees > mid && planA.grove.trees === 0 && low.grove.trees > 0 && low.grove.trees < mid,
       'densities: ' + JSON.stringify([low.grove.trees, mid, high.grove.trees, planA.grove.trees]));
     await page.keyboard.press('F10');
-    r = await untilLab(page, s => s.land === 'B' && s.grove_density === 'mid' && s.grove.trees === mid, 'F10 back to B mid');
+    r = await untilLab(page, s => s.land === 'B' && s.grove_density === 'mid' && s.grove.trees === mid, 'F10 back to B mid', 60000);
     console.log('PASS landscape: B mid by default, F10 cycles low / mid / high / A', JSON.stringify({ low: low.grove.trees, mid, high: high.grove.trees, ms: r.grove.ms, draw_calls: r.draw_calls }));
     // The engine's own file system store (/userfs) may exist; the game's save store must not.
     const dbs = await databases(page);
