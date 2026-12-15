@@ -78,6 +78,13 @@ async function choose(page, press, id) {
   let s = await look(page);
   await press(s.rects.map);
   s = await until(page, r => r.map_open && r.rows[id], 'the map opens with ' + id);
+  // the list is longer than the window: wheel down to the line, as a player does
+  for (let i = 0; i < 20 && middle(s.rows[id])[1] > s.rects.chart[1] + s.rects.chart[3] - 20; i++) {
+    await page.mouse.move(s.rows[id][0] + s.rows[id][2] / 2, middle(s.rects.chart)[1]);
+    await page.mouse.wheel(0, 120);
+    await delay(150);
+    s = await look(page);
+  }
   await press(s.rows[id]);
   s = await until(page, r => r.goal === id, 'chosen: ' + id);
   await press(s.rects.close);
@@ -156,7 +163,7 @@ async function main() {
         await shot('crafted');
         await click(page, 'tab:판매');
         await click(page, 'steel');
-        assert.match((await hud(page, 'view')).note, /판매 \+5 G/, 'sold at 5 G');
+        assert.match((await hud(page, 'view')).note, /판매 \+5(\.0)? G/, 'sold at 5 G');
         await page.keyboard.press('Escape');
         await page.keyboard.down('KeyD'); await delay(700); await page.keyboard.up('KeyD');
         await choose(page, press, 'house');
