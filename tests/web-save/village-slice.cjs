@@ -74,6 +74,17 @@ async function follow(page, timeout = 60000) {
   return s;
 }
 
+async function walkTo(page, x, y, reach = 0.35) {
+  for (let i = 0; i < 60; i++) {
+    const s = await look(page);
+    const dx = x - s.player[0], dy = y - s.player[1];
+    if (Math.hypot(dx, dy) < reach) return;
+    const key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'KeyD' : 'KeyA') : (dy > 0 ? 'KeyS' : 'KeyW');
+    await page.keyboard.down(key); await delay(70); await page.keyboard.up(key); await delay(40);
+  }
+  throw new Error(`not at ${x}, ${y}: ${(await look(page)).player}`);
+}
+
 async function choose(page, press, id) {
   let s = await look(page);
   await press(s.rects.map);
@@ -169,6 +180,9 @@ async function main() {
         await choose(page, press, 'house');
         s = await follow(page);
         assert.equal(s.goal, '', 'home: ' + JSON.stringify(s.player));
+        // The needle is stowed within 1.2 cells, where another thing may be nearer: go on to the door step.
+        const door = s.targets.find(t => t.id === 'house');
+        await walkTo(page, door.x, door.y + 0.3);
         await shot('home');
         await page.keyboard.press('KeyE');
         await inScene(page, 'House');
