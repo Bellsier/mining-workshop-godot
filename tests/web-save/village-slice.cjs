@@ -116,7 +116,7 @@ async function main() {
       assert.equal(r.manifest.slice.walk, 'hero');
       assert.match(r.player_art, /^hero candidate/);
       assert.equal(r.grove.status, 'ok');
-      assert.ok(r.ground_cells.tracks >= 1 && r.ground_cells.props.length === 3, 'roads and props: ' + JSON.stringify(r.ground_cells));
+      assert.ok(r.ground_cells.tracks >= 1 && r.ground_cells.props.length === 4, 'roads and props: ' + JSON.stringify(r.ground_cells));
       for (const k of ['compass', 'bag', 'map', 'torch']) inside(s.rects[k], viewport, k);
       await shot('workshop');
       if (touch) {

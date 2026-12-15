@@ -166,8 +166,8 @@
       "id": "signal-beacon",
       "anchor": "base",
       "offset": [
-        -38,
-        -29
+        37,
+        -24
       ],
       "file": "signal-beacon.png"
     },
@@ -184,8 +184,8 @@
       "id": "meadow-verge",
       "anchor": "base",
       "offset": [
-        -49,
-        39
+        -52,
+        64
       ],
       "file": "meadow-verge.png"
     },
@@ -193,8 +193,8 @@
       "id": "ore-verge",
       "anchor": "base",
       "offset": [
-        110,
-        41
+        116,
+        67
       ],
       "file": "ore-verge.png"
     }

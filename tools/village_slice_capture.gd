@@ -39,8 +39,8 @@ func _run() -> void:
 	var parts := Layout.district_parts(game.workshop.state.village.district)
 	var house := Vector2(parts.house.x, parts.house.y) * 64.0
 	var sprite: AnimatedSprite2D = map.player.get_node("Sprite")
-	for item: Array in [["workshop-door", base + Vector2(0, 14)], ["workshop-front", base + Vector2(10, 70)], ["workshop-behind", base + Vector2(20, -40)],
-			["house-door", house + Vector2(0, 14)], ["house-front", house + Vector2(0, 80)], ["house-behind", house + Vector2(24, -44)],
+	for item: Array in [["workshop-door", base + Vector2(0, 14)], ["workshop-front", base + Vector2(10, 70)], ["workshop-view", base + Vector2(-70, 30)], ["workshop-right", base + Vector2(90, 34)], ["workshop-behind", base + Vector2(20, -40)],
+			["house-door", house + Vector2(0, 14)], ["house-front", house + Vector2(0, 80)], ["house-view", house + Vector2(-60, 30)], ["house-behind", house + Vector2(24, -44)],
 			["plaza", Vector2(parts.plaza.x, parts.plaza.y) * 64.0 + Vector2(30, 30)]]:
 		map.player.position = item[1]
 		await _shot(item[0])
