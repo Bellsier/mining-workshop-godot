@@ -138,8 +138,11 @@ async function main() {
         await page.keyboard.press('Escape');
         await until(page, r => !r.map_open, 'Esc closes it');
       }
-      assert.deepEqual(await page.evaluate(async () => (await indexedDB.databases()).map(d => d.name)), [], 'no save store');
-      assert.equal(await page.evaluate(() => localStorage.length), 0, 'nothing in localStorage');
+      // The engine's own file system store (/userfs) may exist; the game's save store must not.
+      const stores = await page.evaluate(async () => (await indexedDB.databases()).map(d => d.name));
+      assert.ok(!stores.includes('mining-workshop-godot'), 'no game save store: ' + stores);
+      const keys = await page.evaluate(() => Object.keys(localStorage));
+      assert.ok(!keys.some(k => /mining|workshop|slot/i.test(k)), 'no save in localStorage: ' + keys);
       assert.deepEqual(errors, []);
       await context.close();
       console.log('PASS ' + name);

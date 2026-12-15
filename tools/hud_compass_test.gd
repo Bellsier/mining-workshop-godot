@@ -89,7 +89,8 @@ func _run() -> void:
 	_check(eco.state.keys().all(func(k: String) -> bool: return plain.has(k) or k in ["compass_goal", "delivery"]), "no new state key: %s" % [eco.state.keys()])
 	_check(not FileAccess.file_exists("user://workshop_save.json"), "no save file")
 	if _failures.is_empty():
-		print("HUD COMPASS PASS (%d checks)" % _checks)
+		print("%d checks" % _checks)
+		print("HUD COMPASS PASS")
 		quit(0)
 	else:
 		for line in _failures:
