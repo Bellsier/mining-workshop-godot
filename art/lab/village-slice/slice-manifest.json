@@ -10,6 +10,22 @@
     "house": {
       "file": "house.png",
       "texel_scale": 2
+    },
+    "ore:iron:secured": {
+      "file": "ore-iron-secured.png",
+      "texel_scale": 2
+    },
+    "ore:coal:secured": {
+      "file": "ore-coal-secured.png",
+      "texel_scale": 2
+    },
+    "ore:crystal:discovered": {
+      "file": "ore-crystal-discovered.png",
+      "texel_scale": 2
+    },
+    "ore:crystal:secured": {
+      "file": "ore-crystal-secured.png",
+      "texel_scale": 2
     }
   },
   "hero": {

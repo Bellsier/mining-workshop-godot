@@ -57,6 +57,12 @@ func _run() -> void:
 	sprite.play("walk_right")
 	await _shot("walk-right", 20)
 	map.player.set_physics_process(true)
+	for item: Array in [["iron", "mine_start_iron"], ["coal", "mine_start_coal"], ["crystal", ""]]:
+		var vein: Dictionary = map.state.mine_by_id(item[1]) if not item[1].is_empty() else map.state.mines.filter(func(m: Dictionary) -> bool: return m.resource == "crystal")[0]
+		map.player.position = Vector2(vein.x, vein.y + 0.8) * 64.0
+		await _shot(item[0] + "-found", 30)
+		game.workshop.secure_vein(str(vein.id)) if game.workshop.has_method("secure_vein") else map.interact(map.context_at(map.player.position))
+		await _shot(item[0] + "-secured", 90)
 	game.go("res://scenes/world/house.tscn", "Start")
 	for i in 120:
 		await process_frame

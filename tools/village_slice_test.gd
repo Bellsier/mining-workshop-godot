@@ -265,6 +265,8 @@ func _play() -> void:
 		_check(view.compass.extend == 0.0, "the blue needle is stowed")
 		for i in int(item[2]) + 1:
 			await _key(KEY_E)
+		_check(str(map.state.mine_by_id(item[0]).developmentState) == "secured" and Manifest.sprite("ore:%s:secured" % item[1]).get("file", "") == "ore-%s-secured.png" % item[1],
+			"%s keeps its new picture once secured" % item[1])
 		_check(float(eco.state.inventory.get(item[1], 0)) >= float(item[2]), "%s mined: %s" % [item[1], eco.state.inventory])
 	# choose, then clear
 	view.choose("base")

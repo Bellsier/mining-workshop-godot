@@ -14,14 +14,15 @@ wrong one is refused, listed in `summary().errors`, and what was there before is
 | Part | Rule | Without it |
 | --- | --- | --- |
 | `base`, `house` | 128x116, 144x116 px | round 2 workshop, the game's painted house |
+| `ore:iron:secured`, `ore:coal:secured`, `ore:crystal:*` | 48x40 px | the game's painted vein |
 | `hero.idle` | 192x896, feet at (96, 208) | first column of `hero.walk` |
 | `hero.walk` | 960x896, idle + 4 steps, rows down / left / right / up | the temporary artisan walks, with a notice; a standing picture is never slid along |
 | `layers` | a round 2 asset or ground id, same size | the round 2 picture |
 | `props` | at most 128x128 px, bottom centre, no collision | left out near a vein, road, plaza or door (`props_skipped`) |
 
 Roads and the plaza are the game's own (`VillageLayout.roads`), filled with the designer's yard dirt. The garden has no
-picture yet: a thin tint and its edge. The appraiser and museum sites, the notice board, crystal veins and the inside of
-the house still have the game's plain shapes.
+picture yet: a thin tint and its edge. The appraiser and museum sites, the notice board and the inside of the
+house still have the game's plain shapes.
 
 ## Kept as it was
 
