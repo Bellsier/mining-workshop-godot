@@ -5,6 +5,8 @@ extends CanvasLayer
 const GfxLabScript := preload("res://scripts/lab/gfx_lab.gd")
 var map: Node2D
 var _label: Label
+## The slice's one-line notice: a candidate, nothing saved, and whose walk is shown.
+var _note: Label
 var _at := 0.0
 var _hook: JavaScriptObject
 
@@ -22,10 +24,20 @@ func _ready() -> void:
 	_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_label.offset_bottom = -2
+	_label.offset_bottom = -44 if preload("res://scripts/lab/hud_lab.gd").active() else -2
 	_label.modulate.a = 0.85
 	_label.visible = str(GfxLabScript._options.get("panel", "on")) != "off"
 	add_child(_label)
+	if GfxLabScript.slice():
+		_note = _label.duplicate()
+		_note.visible = true
+		_note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_note.grow_horizontal = Control.GROW_DIRECTION_END
+		_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_note.offset_left = 6 if not DisplayServer.is_touchscreen_available() else 104
+		_note.offset_bottom = -2
+		add_child(_note)
 	_apply_light()
 	if OS.has_feature("web"):
 		_hook = JavaScriptBridge.create_callback(_qa_hook)
@@ -36,12 +48,17 @@ func _process(delta: float) -> void:
 	if _at > 0.0:
 		return
 	_at = 0.5
+	if _note != null:
+		var walk: String = preload("res://scripts/lab/art_manifest.gd").hero_walk()
+		_note.text = "시작 마을 후보 · 저장 안 함" + ("\n걷는 그림: 임시 장인(새 걷기 준비 중)" if GfxLabScript.char_mode == "hero" and walk != "hero" else "")
+	if not _label.visible:
+		return
 	var r: Dictionary = GfxLabScript.report(map)
 	var art := "현재 그림(임시)"
 	if r.manifest.get("loaded", false):
 		var path := str(r.manifest.path)
 		art = "환경 에셋 2차(실험·임시)" if path.contains("workshop-forest-r2") else "인계 에셋 1차(실험·임시)" if path.contains("workshop-forest") else "manifest 그림"
-	var person := "임시 장인(비교용·주인공 아님)" if r.char == "artisan" else "기존 주인공 시트"
+	var person: String = {"artisan": "임시 장인(비교용·주인공 아님)", "hero": "주인공 시안", "player": "기존 주인공 시트"}.get(r.char, "")
 	var g: Dictionary = r.grove
 	var land := "조경 A(풀밭 충돌 없음)" if r.land == "A" else "조경 B %s · 나무 %d그루%s" % [
 		{"low": "낮음", "mid": "중간", "high": "높음"}.get(r.grove_density, ""), int(g.get("trees", 0)),
@@ -71,7 +88,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F5:
 			_label.visible = not _label.visible
 		KEY_F7:
-			GfxLabScript.char_mode = "player" if GfxLabScript.char_mode == "artisan" else "artisan"
+			var people: Array = ["artisan", "player"]
+			if preload("res://scripts/lab/art_manifest.gd").has_hero():
+				people.append("hero")
+			GfxLabScript.char_mode = people[(people.find(GfxLabScript.char_mode) + 1) % people.size()]
 			GfxLabScript.dress_player(map.player)
 		KEY_F8:
 			var bases: Array = GfxLabScript.BASES

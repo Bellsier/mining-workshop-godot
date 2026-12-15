@@ -92,6 +92,7 @@ func _ready() -> void:
 func build() -> void:
 	clear_variants()
 	_classify()
+	_track_shapes()
 	if ArtManifest.is_env():
 		_yard()
 		_count_grove()
@@ -271,6 +272,9 @@ func _shadows_env() -> void:
 	var small := ArtManifest.layer("shadow-small")
 	if not build.is_empty():
 		shadows.append([build, map.to_px(Vector2(map.state.base)) + Vector2(0, Sprites.ANCHOR.base)])
+		var parts := _village_parts()
+		if not ArtManifest.sprite("house").is_empty() and not parts.is_empty():
+			shadows.append([build, Vector2(parts.house.x, parts.house.y) * unit + Vector2(0, -6)])
 	var view := area.grow(DECOR_BORDER * unit)
 	for p: Dictionary in map._scenery():
 		var at := Vector2(float(p.x), float(p.y)) * unit
@@ -308,6 +312,7 @@ func _decorate() -> void:
 	var base_px: Vector2 = map.to_px(Vector2(map.state.base))
 	for w: Array in WORK_PROPS:
 		_place(str(w[0]), base_px + (w[1] as Vector2))
+	_slice_props(veins)
 	_groves(veins)
 	_yard_edges(veins)
 	var near_walk := {}
@@ -479,6 +484,8 @@ func _path_sides(c: Vector2i, corner: Vector2, veins: Array) -> void:
 
 func _clear(at: Vector2, veins: Array, vein_clear: float, gap: float) -> bool:
 	var unit: float = map.UNIT
+	if on_track(at):
+		return false
 	for v: Vector2 in veins:
 		if at.distance_to(v) < vein_clear * unit:
 			return false
@@ -565,10 +572,119 @@ func _shadows_round_one() -> void:
 
 
 func _village_parts() -> Dictionary:
-	var village: Variant = map.objects.economy.state.village if map.objects.economy != null else {}
+	var village: Variant = _village_now()
 	if not village is Dictionary or not village.get("district") is Dictionary:
 		return {}
 	return Layout.district_parts(village.district)
+
+
+## The village, and in the slice also the one the economy is about to choose (lab_grove.gd _village), so the first
+## picture after a load already has it.
+func _village_now() -> Dictionary:
+	if ArtManifest.has_slice() and is_instance_valid(grove):
+		return grove._village()
+	var village: Variant = map.objects.economy.state.village if map.objects.economy != null else {}
+	return village if village is Dictionary else {}
+
+
+## START VILLAGE SLICE: the game's own roads and plaza (VillageLayout.roads, where the game draws them without the
+## lab) as dirt with a soft edge. Pictures only, at the game's width. [outline px, alpha, [polygons]] from wide to narrow.
+var tracks: Array = []
+const TRACK_EDGE := [[7.0, 0.22], [4.0, 0.4], [1.5, 0.7], [0.0, 1.0]]
+
+func _track_shapes() -> void:
+	tracks = []
+	var parts := _village_parts()
+	if not ArtManifest.has_slice() or parts.is_empty():
+		return
+	var unit: float = map.UNIT
+	var half: float = float(Layout.V().DISTRICT.ROAD_HALF) * unit
+	for edge: Array in TRACK_EDGE:
+		var shapes: Array = []
+		var disc := PackedVector2Array()
+		for i in 48:
+			# a worn rim rather than a drawn circle
+			var r: float = float(parts.plaza.r) * unit + float(edge[0]) - 3.0 * unit_hash(Vector2(i, 7), 91)
+			disc.append(Vector2(parts.plaza.x, parts.plaza.y) * unit + Vector2.from_angle(TAU * i / 48.0) * r)
+		shapes.append(disc)
+		for road: Dictionary in Layout.roads(map.state, _village_now()):
+			var line := PackedVector2Array()
+			for p: Dictionary in road.points:
+				line.append(Vector2(p.x, p.y) * unit)
+			if line.size() > 1:
+				shapes.append_array(Geometry2D.offset_polyline(line, half + float(edge[0]), Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND))
+		tracks.append([edge[0], edge[1], _joined(shapes)])
+
+
+## Overlapping outlines made one, so a see-through edge is not darker where roads meet. Two that would enclose a
+## hole stay apart.
+static func _joined(shapes: Array) -> Array:
+	var out: Array = []
+	for shape: PackedVector2Array in shapes:
+		var whole := shape
+		var i := 0
+		while i < out.size():
+			var both := Geometry2D.merge_polygons(whole, out[i])
+			if both.size() == 1:
+				whole = both[0]
+				out.remove_at(i)
+				i = 0
+			else:
+				i += 1
+		out.append(whole)
+	return out
+
+
+## Whether a place is on a road or the plaza (the slice keeps plants off them).
+func on_track(at: Vector2) -> bool:
+	return not tracks.is_empty() and tracks[1][2].any(func(shape: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(at, shape))
+
+
+## START VILLAGE SLICE: the designer's own props, each beside its anchor, pictures only. One that would stand on a
+## road, the plaza, a vein's reach or in front of a door is left out; props_skipped says why.
+var props_placed: Array = []
+var props_skipped := {}
+
+func _slice_props(veins: Array) -> void:
+	props_placed = []
+	props_skipped = {}
+	var unit: float = map.UNIT
+	var parts := _village_parts()
+	var doors := {"base": Vector2(map.state.base) * unit}
+	var anchors := doors.duplicate()
+	if not parts.is_empty():
+		doors["house"] = Vector2(parts.house.x, parts.house.y) * unit
+		for key: String in ["house", "plaza", "garden"]:
+			anchors[key] = Vector2(parts[key].x, parts[key].y) * unit
+	var sites: Dictionary = _village_now().get("sites", {})
+	for key: String in ["appraiser", "museum"]:
+		if sites.get(key) is Dictionary:
+			doors[key] = Vector2(sites[key].x, sites[key].y) * unit
+			anchors[key] = doors[key]
+	for p: Dictionary in ArtManifest.slice_props():
+		if not anchors.has(p.anchor):
+			props_skipped[p.id] = "no %s in this world" % p.anchor
+			continue
+		var at: Vector2 = anchors[p.anchor] + (p.at as Vector2)
+		var layer: Dictionary = p.layer
+		var why := ""
+		if not area.has_point(at) or on_track(at):
+			why = "road or plaza" if area.has_point(at) else "outside the lab"
+		for v: Vector2 in veins:
+			if at.distance_to(v) < VEIN_CLEAR * unit:
+				why = "vein"
+		for key: String in doors:
+			# the door itself and the step in front of it, half the prop's width kept clear
+			var step := Rect2(doors[key] + Vector2(-12, -8), Vector2(24, 56)).grow_individual(layer.size.x / 2.0, 0, layer.size.x / 2.0, 0)
+			if step.has_point(at):
+				why = "door of " + key
+		if not why.is_empty():
+			props_skipped[p.id] = why
+			continue
+		_occupied.append(at)
+		standing.append({"id": p.id, "layer": layer, "at": at, "foot": at.y, "rect": Rect2(at - (layer.pivot as Vector2), layer.size)})
+		props_placed.append(p.id)
+
 
 func _in_plaza(at: Vector2) -> bool:
 	var parts := _village_parts()
@@ -623,6 +739,27 @@ func _build_chunks() -> void:
 			var node := Node2D.new()
 			node.draw.connect(_draw_list.bind(node, list))
 			add_child(node)
+	_add_tracks(ground.size())
+
+## The roads go over the ground cells and under the workshop's own cells, shadows and plants.
+func _add_tracks(index: int) -> void:
+	var dirt := ArtManifest.terrain("yard-fill")
+	if tracks.is_empty() or dirt == null:
+		return
+	for t: Array in tracks:
+		var band := Node2D.new()
+		band.modulate.a = t[1]
+		for shape: PackedVector2Array in t[2]:
+			var piece := Polygon2D.new()
+			piece.polygon = shape
+			piece.texture = dirt
+			piece.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			piece.texture_scale = Vector2(dirt.get_size()) / float(map.UNIT)
+			band.add_child(piece)
+		add_child(band)
+		move_child(band, index)
+		index += 1
+
 
 func _bucket(buckets: Dictionary, at: Vector2) -> Array:
 	var key := Vector2i((at / (map.UNIT * CHUNK)).floor())
@@ -646,4 +783,5 @@ func summary() -> Dictionary:
 		places[kinds[c]] = int(places.get(kinds[c], 0)) + 1
 	return {"cells": by_kind, "places": places, "overlays": overlays.size(), "scene_cells": scene_cells.size(),
 		"yard": yard_mode if ArtManifest.is_env() else "dirt", "shadows": shadows.size(), "low": low.size(),
-		"standing": standing.size(), "trees": trees.size(), "grove_trees": _grove_trees().size()}
+		"standing": standing.size(), "trees": trees.size(), "grove_trees": _grove_trees().size(),
+		"tracks": tracks[0][2].size() if not tracks.is_empty() else 0, "props": props_placed, "props_skipped": props_skipped}

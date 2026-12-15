@@ -320,6 +320,12 @@ func _draw_ground(village: Dictionary) -> void:
 	draw_rect(Rect2(board + Vector2(-7, -18), Vector2(14, 8)), Color8(236, 220, 184))
 	draw_rect(Rect2(board + Vector2(-1, -8), Vector2(2, 8)), Color8(96, 70, 44))
 	var g: Dictionary = parts.garden
+	if preload("res://scripts/lab/art_manifest.gd").has_slice():
+		# START VILLAGE SLICE: no garden picture yet, so only a thin tint over the painted grass and its edge
+		var bed := Rect2(to_px(g.x - g.hw, g.y - g.hh), Vector2(g.hw * 2.0, g.hh * 2.0) * UNIT)
+		draw_rect(bed, Color8(70, 52, 34, 46))
+		draw_rect(bed, Color8(122, 94, 60, 190), false, 2.0)
+		return
 	draw_rect(Rect2(to_px(g.x - g.hw, g.y - g.hh), Vector2(g.hw * 2.0, g.hh * 2.0) * UNIT), Color8(92, 150, 78))
 	draw_rect(Rect2(to_px(g.x - g.hw, g.y - g.hh), Vector2(g.hw * 2.0, g.hh * 2.0) * UNIT), Color8(70, 116, 60), false, 2.0)
 
@@ -362,6 +368,11 @@ func _draw_facility(key: String, site: Dictionary, stage: int) -> void:
 
 func _draw_house(door: Dictionary) -> void:
 	var at := to_px(door.x, door.y)
+	# START VILLAGE SLICE: the house picture, only at the painted house's own size (72x58, its foot 6 px above the door)
+	var picture: Dictionary = preload("res://scripts/lab/art_manifest.gd").sprite("house")
+	if not picture.is_empty():
+		_c.draw_texture_rect(picture.texture, Rect2(at + Vector2(-36, -64), Vector2(72, 58)), false)
+		return
 	_c.draw_rect(Rect2(at + Vector2(-32, -46), Vector2(64, 40)), Color8(214, 186, 150))
 	_c.draw_colored_polygon(PackedVector2Array([at + Vector2(-36, -45), at + Vector2(0, -64), at + Vector2(36, -45)]), Color8(160, 82, 64))
 	_c.draw_rect(Rect2(at + Vector2(-5, -18), Vector2(10, 12)), Color8(92, 62, 40))

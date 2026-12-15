@@ -21,6 +21,7 @@ const Sprites := preload("res://scripts/world/world_sprites.gd")
 const GfxLab := preload("res://scripts/lab/gfx_lab.gd")
 const WorldSway := preload("res://scripts/world/world_sway.gd")
 const WorldFloats := preload("res://scripts/world/world_floats.gd")
+const HudLab := preload("res://scripts/lab/hud_lab.gd")
 
 const UNIT := 64.0
 const REACH := 0.6
@@ -119,6 +120,8 @@ func _ready() -> void:
 	if state.tunnel_unlocked and entry == "FromTunnel":
 		_add_passage_door() # legacy trial route only; normal play stays on one map
 	_build_ui()
+	if HudLab.active():
+		add_child(preload("res://scripts/lab/hud_lab_view.gd").new())
 	call_deferred("_fit_camera")
 
 func to_px(units: Vector2) -> Vector2:
@@ -338,7 +341,7 @@ func _physics_process(delta: float) -> void:
 				_last_life_second = active
 				queue_redraw()
 		var goal := str(economy.state.get("compass_goal", "")) if economy != null else ""
-		if WorldState.FRONTIER_NAMES.has(goal):
+		if WorldState.FRONTIER_NAMES.has(goal) and not HudLab.active(): # the lab's compass shows it
 			var offset := WorldState.frontier_stop(goal) - at
 			var arrows := ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"]
 			text += " · 북 ↑  %s %s" % [WorldState.FRONTIER_NAMES[goal], "도착" if offset.length() < 1.5 else arrows[posmod(roundi(offset.angle() / (PI / 4.0)), 8)]]
@@ -350,7 +353,7 @@ func _physics_process(delta: float) -> void:
 		elif at.y >= 0.0 and at.y <= 2.0:
 			text = "산 너머 · 북쪽 이끼숲 / 남쪽 늪지"
 	text += "  ·  광맥 %d/%d" % [state.discovered_count(), state.mines.size()]
-	if not _target.is_empty():
+	if not _target.is_empty() and not HudLab.active(): # the lab leaves it to the button and key hint
 		# as on the action button: a long label's cost is shown once, on the line above the button
 		var hud: Variant = get_node("/root/Game").get("_hud")
 		var shown := str(_target.label)
@@ -370,7 +373,12 @@ func _physics_process(delta: float) -> void:
 		# Lines past the second grow upward, so the last line (the guide thinking) stays on a 270 px screen;
 		# the toast moves up with them.
 		var extra := maxf(0.0, float(text.count("\n") - 1)) * FONT.get_height(10)
-		_region_label.position.y = 232.0 - extra
+		if HudLab.active(): # the place line is at the top there and grows down
+			extra = 0.0
+			_region_label.reset_size()
+			_region_label.size.x = 325.0
+		else:
+			_region_label.position.y = 232.0 - extra
 		_toast.position.y = 216.0 - extra
 	if _toast_left > 0.0:
 		_toast_left -= delta

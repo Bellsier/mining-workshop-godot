@@ -30,9 +30,9 @@ const ENV_ANCHORS := {"base": 4, "ore": 6, "prop": 2}
 ## Hand-off ids that fill an existing slot (drawn through world_sprites.gd at the slot's ground point).
 const HANDOFF_SLOTS := {"base": ["base"], "rock": ["prop:rock"], "tree-trunk": ["prop:bigTree", "prop:sparseTree"]}
 const PATH_LINKS := "nesw"
-const KEY := "^(base|prop:[a-zA-Z0-9_]+|ore:[a-zA-Z0-9_:]+|npc:[a-z0-9_]+|stop:[a-z0-9_]+)$"
+const KEY := "^(base|house|prop:[a-zA-Z0-9_]+|ore:[a-zA-Z0-9_:]+|npc:[a-z0-9_]+|stop:[a-z0-9_]+)$"
 ## Logical size rules per sprite kind: exact sizes keep building proportions; others have a maximum.
-const EXACT := {"base": Vector2i(64, 58)}
+const EXACT := {"base": Vector2i(64, 58), "house": Vector2i(72, 58)}
 const MAX := {"stop": Vector2i(48, 48), "npc": Vector2i(32, 32), "prop": Vector2i(64, 64), "ore": Vector2i(32, 32)}
 const GROUND := Vector2i(64, 96)
 const DIRECTIONS := ["down", "left", "right", "up"]
@@ -82,22 +82,7 @@ static func load_manifest(path := "") -> int:
 	_loaded = true
 	_temporary = m.temporary
 	var dir := path.get_base_dir()
-	for key: String in _dict(m.get("sprites")):
-		var entry := _picture(dir, "sprites." + key, _dict(m.sprites[key]))
-		if entry.is_empty():
-			continue
-		if not RegEx.create_from_string(KEY).search(key):
-			_errors.append("sprites.%s: unknown slot key" % key)
-			continue
-		var kind := key.get_slice(":", 0)
-		var logical: Vector2i = entry.logical
-		if EXACT.has(kind) and logical != EXACT[kind]:
-			_errors.append("sprites.%s: logical size must be %s (is %s)" % [key, EXACT[kind], logical])
-			continue
-		if MAX.has(kind) and (logical.x > MAX[kind].x or logical.y > MAX[kind].y):
-			_errors.append("sprites.%s: logical size at most %s (is %s)" % [key, MAX[kind], logical])
-			continue
-		_sprites[key] = entry
+	_read_sprites(m, dir)
 	for key: String in _dict(m.get("ground")):
 		var entry := _picture(dir, "ground." + key, _dict(m.ground[key]))
 		if entry.is_empty():
@@ -135,6 +120,25 @@ static func load_manifest(path := "") -> int:
 		entry["fps"] = fps
 		_characters[key] = entry
 	return _sprites.size() + _ground.size() + _characters.size()
+
+## The "sprites" part of a manifest: slot pictures, each refused alone when its key or size is wrong.
+static func _read_sprites(m: Dictionary, dir: String) -> void:
+	for key: String in _dict(m.get("sprites")):
+		var entry := _picture(dir, "sprites." + key, _dict(m.sprites[key]))
+		if entry.is_empty():
+			continue
+		if not RegEx.create_from_string(KEY).search(key):
+			_errors.append("sprites.%s: unknown slot key" % key)
+			continue
+		var kind := key.get_slice(":", 0)
+		var logical: Vector2i = entry.logical
+		if EXACT.has(kind) and logical != EXACT[kind]:
+			_errors.append("sprites.%s: logical size must be %s (is %s)" % [key, EXACT[kind], logical])
+			continue
+		if MAX.has(kind) and (logical.x > MAX[kind].x or logical.y > MAX[kind].y):
+			_errors.append("sprites.%s: logical size at most %s (is %s)" % [key, MAX[kind], logical])
+			continue
+		_sprites[key] = entry
 
 static func _dict(v: Variant) -> Dictionary:
 	return v if v is Dictionary else {}
@@ -382,6 +386,7 @@ static func layer(id: String) -> Dictionary:
 	return _layers.get(id, {})
 
 static func clear() -> void:
+	_slice = {}
 	_terrain = {}
 	_groups = {}
 	_env = false
@@ -451,4 +456,140 @@ static func sprite_frames(key: String) -> SpriteFrames:
 static func summary() -> Dictionary:
 	return {"path": _path, "loaded": _loaded, "temporary": _temporary or not _loaded,
 		"sprites": _sprites.keys(), "ground": _ground.keys(), "characters": _characters.keys(),
-		"terrain": _terrain.size(), "layers": _layers.keys(), "env": _env, "groups": _groups.keys(), "errors": _errors.duplicate()}
+		"terrain": _terrain.size(), "layers": _layers.keys(), "env": _env, "groups": _groups.keys(), "errors": _errors.duplicate(),
+		"slice": {"file": _slice.file, "hero": has_hero(), "walk": hero_walk(), "props": slice_props().size()} if not _slice.is_empty() else {}}
+
+
+# --- start village slice --------------------------------------------------------------------------------------------
+
+## The slice's pictures, read OVER the manifest already loaded (the round 2 environment stays):
+##   {"format": "mining-workshop-slice-art", "version": 1, "temporary": true,
+##    "sprites": v1 slots ("base" 64x58, "house" 72x58 logical, prop:*, ore:*),
+##    "hero": {"idle": {"file"}, "walk": {"file", "fps"}},   idle 192x896 (1 column), walk 960x896 (idle, walk-1..4);
+##                                                          rows down, left, right, up; feet at (96, 208)
+##    "layers": {"<environment id>": {"file"}},              asset or terrain id, the same size as the picture it replaces
+##    "props": [{"id", "file", "anchor", "offset"}]}         pictures only: no collision, nothing to use
+## Each entry is checked alone: a wrong one is left out (what was there stays) and listed in summary().errors.
+const SLICE_FORMAT := "mining-workshop-slice-art"
+const SLICE_PATH := "res://art/lab/village-slice/slice-manifest.json"
+const HERO_CELL := Vector2i(192, 224)
+const PROP_ANCHORS := ["base", "house", "plaza", "garden", "appraiser", "museum"]
+static var _slice := {}
+
+
+static func load_slice(path := SLICE_PATH) -> int:
+	_slice = {}
+	if not FileAccess.file_exists(path):
+		_errors.append("slice: %s not found" % path)
+		return 0
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var m := _dict(parsed)
+	if m.get("format") != SLICE_FORMAT or int(m.get("version", 0)) != 1 or not m.get("temporary") is bool:
+		_errors.append("slice: format must be \"%s\", version 1, with \"temporary\"" % SLICE_FORMAT)
+		return 0
+	var dir := path.get_base_dir()
+	_slice = {"file": path, "props": []}
+	_read_sprites(m, dir)
+	var hero := _dict(m.get("hero"))
+	for part: Array in [["idle", 1], ["walk", 5]]:
+		if not hero.has(part[0]):
+			continue
+		var spec := _dict(hero[part[0]])
+		var pic := _handoff_picture(dir, "hero." + part[0], str(spec.get("file", "")))
+		if pic.is_empty():
+			continue
+		var want := Vector2i(HERO_CELL.x * int(part[1]), HERO_CELL.y * DIRECTIONS.size())
+		if pic.image.get_size() != want:
+			_errors.append("hero.%s: sheet must be %s px (is %s)" % [part[0], want, pic.image.get_size()])
+			continue
+		var empty := _empty_cell(pic.image)
+		if not empty.is_empty():
+			_errors.append("hero.%s: empty frame %s" % [part[0], empty])
+			continue
+		# Nearly clear edge pixels may carry a stray colour, which mipmaps would spread into a fringe.
+		pic.image.fix_alpha_edges()
+		pic.image.generate_mipmaps()
+		_slice[part[0]] = {"texture": ImageTexture.create_from_image(pic.image), "fps": clampf(float(spec.get("fps", 8)), 1, 24), "file": pic.file}
+	for id: String in _dict(m.get("layers")):
+		var pic := _handoff_picture(dir, "layers." + id, str(_dict(m.layers[id]).get("file", "")))
+		if pic.is_empty():
+			continue
+		if _terrain.has(id):
+			if pic.image.get_size() != Vector2i(_terrain[id].get_size()):
+				_errors.append("layers.%s: must be %s px" % [id, _terrain[id].get_size()])
+			else:
+				_terrain[id] = pic.texture
+			continue
+		if not _layers.has(id) or Vector2i(_layers[id].texture.get_size()) != pic.image.get_size():
+			_errors.append("layers.%s: must be an environment id, at that picture's size" % id)
+			continue
+		if _layers[id].get("layer", "") in ["overhead-occluder", "y-sort"]:
+			pic.image.generate_mipmaps()
+		_layers[id].texture = ImageTexture.create_from_image(pic.image)
+		_layers[id].file = pic.file
+		if ENV_SLOTS.has(id) and _sprites.has(ENV_SLOTS[id]) and not _dict(m.get("sprites")).has(ENV_SLOTS[id]):
+			_sprites[ENV_SLOTS[id]].merge({"file": pic.file, "image": pic.image, "texture": pic.texture}, true)
+	var props: Variant = m.get("props", [])
+	for p: Variant in (props if props is Array else []):
+		var spec := _dict(p)
+		var id := str(spec.get("id", ""))
+		var pic := _handoff_picture(dir, "props." + id, str(spec.get("file", "")))
+		if pic.is_empty():
+			continue
+		if id.is_empty() or str(spec.get("anchor", "")) not in PROP_ANCHORS or not spec.get("offset") is Array or spec.offset.size() != 2 \
+				or pic.image.get_width() > 128 or pic.image.get_height() > 128:
+			_errors.append("props.%s: needs an id, an anchor of %s, an [x, y] offset and at most 128x128 px" % [id, PROP_ANCHORS])
+			continue
+		var size := Vector2(pic.image.get_size()) / 2.0
+		pic.image.generate_mipmaps()
+		_slice.props.append({"id": id, "anchor": str(spec.anchor), "at": _vec(spec.offset), "layer": {"file": pic.file,
+			"texture": ImageTexture.create_from_image(pic.image), "size": size, "pivot": Vector2(size.x / 2.0, size.y), "offset": Vector2.ZERO}})
+	return _sprites.size()
+
+
+## The first fully transparent frame of a hero sheet, as "column,row" ("" when every frame is drawn).
+static func _empty_cell(image: Image) -> String:
+	for y in image.get_height() / HERO_CELL.y:
+		for x in image.get_width() / HERO_CELL.x:
+			if not image.get_region(Rect2i(Vector2i(x, y) * HERO_CELL, HERO_CELL)).get_used_rect().has_area():
+				return "%d,%d" % [x, y]
+	return ""
+
+
+static func has_slice() -> bool:
+	return not _slice.is_empty()
+
+
+static func slice_props() -> Array:
+	return _slice.get("props", [])
+
+
+## A standing picture to show (its own sheet, or the walk sheet's first column).
+static func has_hero() -> bool:
+	return _slice.has("idle") or _slice.has("walk")
+
+
+## Whose walk is shown: "hero", or "artisan (fallback)" while the hero has no walk sheet.
+static func hero_walk() -> String:
+	return "hero" if _slice.has("walk") else "artisan (fallback)"
+
+
+## idle_<dir> and walk_<dir> for the hero. A standing picture is never moved as if it walked: without a walk sheet
+## the walk is the temporary artisan's, whole.
+static func hero_frames() -> SpriteFrames:
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	var still: Dictionary = _slice.get("idle", _slice.get("walk", {}))
+	var walk: Dictionary = _slice.get("walk", character("player"))
+	for row in DIRECTIONS.size():
+		for item: Array in [["idle_", still, [0]], ["walk_", walk, [1, 2, 3, 4]]]:
+			var anim: String = item[0] + DIRECTIONS[row]
+			frames.add_animation(anim)
+			frames.set_animation_speed(anim, float(item[1].fps))
+			frames.set_animation_loop(anim, true)
+			for col: int in item[2]:
+				var region := AtlasTexture.new()
+				region.atlas = item[1].texture
+				region.region = Rect2(Vector2(Vector2i(col, row) * HERO_CELL), Vector2(HERO_CELL))
+				frames.add_frame(anim, region)
+	return frames

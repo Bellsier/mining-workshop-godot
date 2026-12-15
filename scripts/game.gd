@@ -4,6 +4,7 @@ extends Node
 
 const SURFACE := "res://scenes/world/world_map.tscn"
 const EXPEDITION := "res://scenes/expedition/expedition.tscn"
+const HudLab := preload("res://scripts/lab/hud_lab.gd")
 
 var expedition_region := ""
 var spawn_name := "Start"
@@ -58,15 +59,17 @@ func _ready() -> void:
 		lab.apply(get_window())
 		if lab.art_on():
 			preload("res://scripts/lab/art_manifest.gd").load_manifest(lab.manifest_path())
+			if lab.slice():
+				preload("res://scripts/lab/art_manifest.gd").load_slice()
 		workshop = preload("res://scripts/workshop.gd").new()
 		workshop.name = "WorkshopEconomy"
 		workshop.world_replaced.connect(_reload_world)
 		workshop.persistence_enabled = DisplayServer.get_name() != "headless" and "--route-test" not in OS.get_cmdline_user_args() \
-			and not lab.active()
+			and not lab.active() and not HudLab.active()
 		add_child(workshop)
-		if lab.active() and not workshop.data.is_empty():
-			# GRAPHICS LAB: its own world in memory (persistence is off, so it is never saved).
-			workshop._restore({"world": lab.lab_world()})
+		if (lab.active() or HudLab.active()) and not workshop.data.is_empty():
+			# GRAPHICS / HUD LAB: its own world in memory (persistence is off, so it is never saved).
+			workshop._restore({"world": lab.lab_world() if lab.active() else HudLab.lab_world()})
 		if not workshop.data.is_empty():
 			_hud = preload("res://scripts/workshop_hud.gd").new()
 			_hud.name = "WorkshopHUD"
@@ -107,6 +110,8 @@ func bind_level(level: Node2D, player: Node2D) -> void:
 	if old_hint != null:
 		old_hint.hide()
 	_world = level.get_node_or_null("World")
+	if level.name == "House" and preload("res://scripts/lab/gfx_lab.gd").slice():
+		preload("res://scripts/lab/gfx_lab.gd").dress_player(player) # the same person inside the house
 	_hud.set_torch(_world.torch_act if is_instance_valid(_world) and _world.has_method("torch_act") else Callable())
 	var building := level.get_node_or_null("Workshop") as Node2D
 	if building != null:
@@ -170,7 +175,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 
 func _interact() -> void:
-	if workshop.input_frozen() or _context.is_empty() or workshop_is_open() or dialog_is_open():
+	if workshop.input_frozen() or _context.is_empty() or workshop_is_open() or dialog_is_open() or map_is_open():
 		return
 	if _context == "workshop":
 		_hud.open_workshop()
@@ -197,8 +202,13 @@ func workshop_is_open() -> bool:
 func dialog_is_open() -> bool:
 	return is_instance_valid(_world) and _world.get("dialog") != null and is_instance_valid(_world.dialog) and _world.dialog.is_open()
 
+## HUD LAB: its map window is modal like the menu. Always false outside the lab.
+func map_is_open() -> bool:
+	var lab := _world.get_node_or_null("HudLab") if is_instance_valid(_world) else null
+	return lab != null and lab.map_is_open()
+
 func world_input_blocked() -> bool:
-	return workshop_is_open() or dialog_is_open() or (is_instance_valid(workshop) and (workshop.input_frozen() or workshop.state.has("rest")))
+	return workshop_is_open() or dialog_is_open() or map_is_open() or (is_instance_valid(workshop) and (workshop.input_frozen() or workshop.state.has("rest")))
 
 func _notification(what: int) -> void:
 	if is_instance_valid(workshop) and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:

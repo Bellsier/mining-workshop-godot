@@ -99,6 +99,8 @@ static func _parse() -> void:
 		for part in str(query).trim_prefix("?").split("&", false):
 			var pair := part.split("=", true, 1)
 			found[pair[0].uri_decode()] = pair[1].uri_decode() if pair.size() > 1 else ""
+	if found.get("slice", "") == "1":
+		found = slice_defaults(found)
 	if found.get("lab", "") != "1":
 		return
 	_options = found
@@ -109,7 +111,7 @@ static func _read(options: Dictionary) -> void:
 	size_px = int(options.get("size", "48")) if int(options.get("size", "48")) in SIZES else 48
 	filter = "nearest" if options.get("filter", "") == "nearest" else "linear"
 	light = options.get("light", "on") != "off"
-	char_mode = "player" if options.get("char", "") == "player" else "artisan"
+	char_mode = str(options.get("char", "")) if options.get("char", "") in ["player", "hero"] else "artisan"
 	base_mode = str(options.get("base", "")) if options.get("base", "") in BASES else "slot"
 	yard_mode = "square" if options.get("yard", "") == "square" else "round"
 	land_mode = "A" if str(options.get("land", "B")).to_upper() == "A" else "B"
@@ -127,6 +129,17 @@ static func configure(options: Dictionary) -> void:
 	_options = options
 	_read(options)
 	_cache.clear()
+
+## START VILLAGE SLICE (branch claude/village-slice, docs/art/village-slice.md), "?slice=1" / "--slice=1": the lab with
+## the approved-design candidate pictures over the round 2 environment, plan B mid, camera 72 and the HUD trial.
+## Every option given explicitly still wins.
+static func slice_defaults(given: Dictionary) -> Dictionary:
+	var out := {"lab": "1", "gfx": "B", "zoom": "72", "char": "hero", "land": "B", "grove": "mid", "panel": "off"}
+	out.merge(given, true)
+	return out
+
+static func slice() -> bool:
+	return active() and art_on() and str(_options.get("slice", "")) == "1"
 
 static func active() -> bool:
 	_parse()
@@ -272,7 +285,16 @@ static func dress_player(player: Node2D) -> void:
 		# The game's own protagonist sheet, kept for char=player (F7).
 		sprite.set_meta("lab_own", [sprite.sprite_frames, sprite.offset, sprite.centered, sprite.texture_filter])
 	var sheet := ArtManifest.character("player")
-	if sheet.get("atlas", false) and char_mode == "player":
+	if sheet.get("atlas", false) and char_mode == "hero" and ArtManifest.has_hero():
+		sprite.sprite_frames = ArtManifest.hero_frames()
+		sprite.centered = false
+		sprite.offset = -(sheet.pivot as Vector2)
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.set_meta("lab_art", "hero candidate, walk: %s" % ArtManifest.hero_walk())
+		apply_size(player)
+		sprite.play("idle_down")
+		_foot_shadow(player)
+	elif sheet.get("atlas", false) and char_mode == "player":
 		var own: Array = sprite.get_meta("lab_own")
 		sprite.sprite_frames = own[0]
 		sprite.offset = own[1]

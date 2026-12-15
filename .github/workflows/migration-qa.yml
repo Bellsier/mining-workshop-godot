@@ -2,7 +2,7 @@ name: Godot migration QA
 
 on:
   push:
-    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/economy-stage-a, claude/world-1024-select, claude/art-replacement-slots, claude/npc-dialog-ui, claude/graphics-play-lab, claude/graphics-env-lab, claude/landscape-lab, 'integration/**']
+    branches: [codex/godot-migration, claude/feature-parity-p0, claude/modest-mendel-yvz6iv, claude/web-preview-cc021, claude/npc-host-cc023, claude/economy-stage-a, claude/world-1024-select, claude/art-replacement-slots, claude/npc-dialog-ui, claude/graphics-play-lab, claude/graphics-env-lab, claude/landscape-lab, claude/hud-compass-lab, claude/village-slice, 'integration/**']
   pull_request:
     branches: [main, codex/godot-world-integration, codex/moss-marsh-stories]
 
@@ -126,6 +126,20 @@ jobs:
           SAVE_QA_WEB: ${{ runner.temp }}/save-qa-web
           SAVE_QA_OUTPUT: ${{ runner.temp }}/save-qa-results
         run: node gfx-lab.cjs
+      - name: HUD and compass trial in Chromium (?hud=lab, keyboard, mouse, touch; no save store)
+        if: ${{ !cancelled() && matrix.browser == 'chromium' && hashFiles('tests/web-save/hud-compass.cjs') != '' }}
+        working-directory: tests/web-save
+        env:
+          SAVE_QA_WEB: ${{ runner.temp }}/save-qa-web
+          SAVE_QA_OUTPUT: ${{ runner.temp }}/save-qa-results
+        run: node hud-compass.cjs
+      - name: Start village slice in Chromium (?slice=1, approved art, landscape and HUD trial together; no save store)
+        if: ${{ !cancelled() && matrix.browser == 'chromium' && hashFiles('tests/web-save/village-slice.cjs') != '' }}
+        working-directory: tests/web-save
+        env:
+          SAVE_QA_WEB: ${{ runner.temp }}/save-qa-web
+          SAVE_QA_OUTPUT: ${{ runner.temp }}/save-qa-results
+        run: node village-slice.cjs
       - name: Keep browser save evidence
         if: always()
         uses: actions/upload-artifact@v4
