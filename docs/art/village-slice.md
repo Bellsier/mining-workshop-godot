@@ -22,7 +22,8 @@ wrong one is refused, listed in `summary().errors`, and what was there before is
 
 Roads and the plaza are the game's own (`VillageLayout.roads`), filled with the designer's yard dirt. The garden has no
 picture yet: a thin tint and its edge. The appraiser and museum sites, the notice board and the inside of the
-house still have the game's plain shapes.
+house still have the game's plain shapes; `places` in the manifest takes their pictures at exact sizes. What is
+needed, in order: [village-slice-assets.md](village-slice-assets.md).
 
 ## Kept as it was
 

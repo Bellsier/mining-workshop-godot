@@ -457,7 +457,8 @@ static func summary() -> Dictionary:
 	return {"path": _path, "loaded": _loaded, "temporary": _temporary or not _loaded,
 		"sprites": _sprites.keys(), "ground": _ground.keys(), "characters": _characters.keys(),
 		"terrain": _terrain.size(), "layers": _layers.keys(), "env": _env, "groups": _groups.keys(), "errors": _errors.duplicate(),
-		"slice": {"file": _slice.file, "hero": has_hero(), "walk": hero_walk(), "props": slice_props().size()} if not _slice.is_empty() else {}}
+		"slice": {"file": _slice.file, "hero": has_hero(), "walk": hero_walk(), "props": slice_props().size(),
+			"places": _slice.places.keys()} if not _slice.is_empty() else {}}
 
 
 # --- start village slice --------------------------------------------------------------------------------------------
@@ -468,12 +469,24 @@ static func summary() -> Dictionary:
 ##    "hero": {"idle": {"file"}, "walk": {"file", "fps"}},   idle 192x896 (1 column), walk 960x896 (idle, walk-1..4);
 ##                                                          rows down, left, right, up; feet at (96, 208)
 ##    "layers": {"<environment id>": {"file"}},              asset or terrain id, the same size as the picture it replaces
-##    "props": [{"id", "file", "anchor", "offset"}]}         pictures only: no collision, nothing to use
+##    "props": [{"id", "file", "anchor", "offset"}],         pictures only: no collision, nothing to use
+##    "places": {"<place>": {"file"}}}                       what the game paints itself, at PLACES' exact px size
 ## Each entry is checked alone: a wrong one is left out (what was there stays) and listed in summary().errors.
 const SLICE_FORMAT := "mining-workshop-slice-art"
 const SLICE_PATH := "res://art/lab/village-slice/slice-manifest.json"
 const HERO_CELL := Vector2i(192, 224)
 const PROP_ANCHORS := ["base", "house", "plaza", "garden", "appraiser", "museum"]
+## Places the game paints with plain shapes, and the exact picture size (px, 2 per logical px) each one takes. The
+## picture replaces the drawing only: the wall boxes, what E does and the save never change. Bottom centre is the
+## ground point, except "garden", "room" and "rug" (a floor area, drawn where the game's own is).
+const PLACES := {"board": Vector2i(48, 56), "garden": Vector2i(320, 216), "torch": Vector2i(24, 48),
+	"appraiser:0": Vector2i(96, 96), "appraiser:1": Vector2i(96, 96), "appraiser:2": Vector2i(96, 96),
+	"museum:0": Vector2i(128, 112), "museum:1": Vector2i(128, 112), "museum:2": Vector2i(128, 112),
+	"room": Vector2i(616, 532), "rug": Vector2i(192, 96), "bed": Vector2i(104, 176), "shelf": Vector2i(128, 112),
+	"table": Vector2i(96, 64), "stool": Vector2i(32, 36), "stove": Vector2i(72, 104), "chest": Vector2i(72, 56),
+	"plant": Vector2i(40, 60), "decor:flowerPot": Vector2i(32, 40), "decor:bench": Vector2i(56, 36),
+	"decor:lantern": Vector2i(28, 44), "decor:shrub": Vector2i(40, 40), "decor:oreStatue": Vector2i(36, 56),
+	"decor:crystalFountain": Vector2i(60, 60), "decor:goldenPick": Vector2i(40, 60)}
 static var _slice := {}
 
 
@@ -488,7 +501,7 @@ static func load_slice(path := SLICE_PATH) -> int:
 		_errors.append("slice: format must be \"%s\", version 1, with \"temporary\"" % SLICE_FORMAT)
 		return 0
 	var dir := path.get_base_dir()
-	_slice = {"file": path, "props": []}
+	_slice = {"file": path, "props": [], "places": {}}
 	_read_sprites(m, dir)
 	var hero := _dict(m.get("hero"))
 	for part: Array in [["idle", 1], ["walk", 5]]:
@@ -544,7 +557,32 @@ static func load_slice(path := SLICE_PATH) -> int:
 		pic.image.generate_mipmaps()
 		_slice.props.append({"id": id, "anchor": str(spec.anchor), "at": _vec(spec.offset), "layer": {"file": pic.file,
 			"texture": ImageTexture.create_from_image(pic.image), "size": size, "pivot": Vector2(size.x / 2.0, size.y), "offset": Vector2.ZERO}})
+	for id: String in _dict(m.get("places")):
+		var pic := _handoff_picture(dir, "places." + id, str(_dict(m.places[id]).get("file", "")))
+		if pic.is_empty():
+			continue
+		if not PLACES.has(id) or pic.image.get_size() != PLACES[id]:
+			_errors.append("places.%s: must be %s px (is %s)" % [id, PLACES[id], pic.image.get_size()] if PLACES.has(id) else "places.%s: unknown place" % id)
+			continue
+		pic.image.fix_alpha_edges()
+		pic.image.generate_mipmaps()
+		_slice.places[id] = {"texture": ImageTexture.create_from_image(pic.image), "size": Vector2(pic.image.get_size()) / 2.0, "file": pic.file}
 	return _sprites.size()
+
+
+## The slice's picture of a place ({texture, size in logical px, file}), or {} to paint it as the game does.
+static func place(id: String) -> Dictionary:
+	return _slice.get("places", {}).get(id, {})
+
+
+## Draws a place's picture standing on `foot`; false when there is none.
+static func draw_place(canvas: CanvasItem, id: String, foot: Vector2, tint := Color.WHITE) -> bool:
+	var picture := place(id)
+	if picture.is_empty():
+		return false
+	var size: Vector2 = picture.size
+	canvas.draw_texture_rect(picture.texture, Rect2(foot - Vector2(size.x / 2.0, size.y), size), false, tint)
+	return true
 
 
 ## The first fully transparent frame of a hero sheet, as "column,row" ("" when every frame is drawn).

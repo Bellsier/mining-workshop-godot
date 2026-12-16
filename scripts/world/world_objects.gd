@@ -15,6 +15,7 @@ const Sprites := preload("res://scripts/world/world_sprites.gd")
 const Sway := preload("res://scripts/world/world_sway.gd")
 const Layout := preload("res://scripts/village_layout.gd")
 const FONT := preload("res://fonts/Galmuri9.ttf")
+const ArtManifest := preload("res://scripts/lab/art_manifest.gd") # START VILLAGE SLICE pictures; none outside it
 
 const UNIT := 64.0
 
@@ -149,9 +150,16 @@ func _occluder_list(village: Dictionary) -> Array:
 			var b: Dictionary = Layout.V().FACILITIES[key].box
 			var w: float = (b.maxX - b.minX) * UNIT
 			var h: float = (b.maxY - b.minY) * UNIT + 4.0
-			out.append({"rect": Rect2(at + Vector2(-w / 2.0 - 3.0, -16.0 - h), Vector2(w + 6.0, 10.0 + h)), "foot": at.y + float(b.maxY) * UNIT,
-				"draw": _draw_facility.bind(key, sites[key], int(village.get("stage", {}).get(key, 0))),
-				"name": [at + Vector2(0, -40), str(Layout.V().FACILITIES[key].name)]})
+			var stage := int(village.get("stage", {}).get(key, 0))
+			var rect := Rect2(at + Vector2(-w / 2.0 - 3.0, -16.0 - h), Vector2(w + 6.0, 10.0 + h))
+			var name_y := -40.0
+			var picture := ArtManifest.place("%s:%d" % [key, clampi(stage, 0, 2)])
+			if not picture.is_empty():
+				rect = Rect2(at + Vector2(-picture.size.x / 2.0, -6.0 - picture.size.y), picture.size)
+				name_y = minf(name_y, rect.position.y - at.y - 4.0)
+			out.append({"rect": rect, "foot": at.y + float(b.maxY) * UNIT,
+				"draw": _draw_facility.bind(key, sites[key], stage),
+				"name": [at + Vector2(0, name_y), str(Layout.V().FACILITIES[key].name)]})
 	if village.get("district") is Dictionary:
 		var door: Dictionary = Layout.district_parts(village.district).house
 		var at := to_px(door.x, door.y)
@@ -191,6 +199,9 @@ func _sort_standing() -> void:
 	for i in _occluders.size():
 		var o: Dictionary = _occluders[i]
 		items.append({"foot": float(o.foot), "draw": o.draw, "kind": "building", "id": i})
+	var board := _board_picture_foot()
+	if board.is_finite():
+		items.append({"foot": board.y, "draw": func(c: CanvasItem) -> void: ArtManifest.draw_place(c, "board", board), "kind": "board", "id": "board"})
 	if workers != null:
 		for w: Dictionary in workers.shown():
 			items.append({"foot": float(w.s.y) * UNIT, "draw": workers.draw_worker.bind(w.p, w.s), "kind": "worker", "id": str(w.p.id)})
@@ -298,6 +309,15 @@ func _draw_cabin(base: Vector2) -> void:
 
 
 
+## Where the slice's notice board picture stands (with the standing things, not flat on the ground), or INF.
+func _board_picture_foot() -> Vector2:
+	var district: Variant = _village().get("district")
+	if not district is Dictionary or ArtManifest.place("board").is_empty():
+		return Vector2.INF
+	var plaza: Dictionary = Layout.district_parts(district).plaza
+	return to_px(plaza.x, plaza.y - 0.15)
+
+
 func _draw_ground(village: Dictionary) -> void:
 	if not village.get("district") is Dictionary:
 		return
@@ -316,11 +336,14 @@ func _draw_ground(village: Dictionary) -> void:
 		draw_arc(to_px(plaza.x, plaza.y), plaza.r * UNIT, 0.0, TAU, 40, Color8(150, 122, 86), 2.0)
 	# the notice board north of the plaza centre
 	var board := to_px(plaza.x, plaza.y - 0.15)
-	draw_rect(Rect2(board + Vector2(-9, -20), Vector2(18, 12)), Color8(132, 96, 60))
-	draw_rect(Rect2(board + Vector2(-7, -18), Vector2(14, 8)), Color8(236, 220, 184))
-	draw_rect(Rect2(board + Vector2(-1, -8), Vector2(2, 8)), Color8(96, 70, 44))
+	if not _board_picture_foot().is_finite():
+		draw_rect(Rect2(board + Vector2(-9, -20), Vector2(18, 12)), Color8(132, 96, 60))
+		draw_rect(Rect2(board + Vector2(-7, -18), Vector2(14, 8)), Color8(236, 220, 184))
+		draw_rect(Rect2(board + Vector2(-1, -8), Vector2(2, 8)), Color8(96, 70, 44))
 	var g: Dictionary = parts.garden
-	if preload("res://scripts/lab/art_manifest.gd").has_slice():
+	if ArtManifest.draw_place(self, "garden", to_px(g.x, g.y) + Vector2(0, float(ArtManifest.PLACES.garden.y) / 4.0)):
+		return
+	if ArtManifest.has_slice():
 		# START VILLAGE SLICE: no garden picture yet, so only a thin tint over the painted grass and its edge
 		var bed := Rect2(to_px(g.x - g.hw, g.y - g.hh), Vector2(g.hw * 2.0, g.hh * 2.0) * UNIT)
 		draw_rect(bed, Color8(70, 52, 34, 46))
@@ -342,6 +365,8 @@ func _draw_hut(w: Dictionary, index: int) -> void:
 
 func _draw_facility(key: String, site: Dictionary, stage: int) -> void:
 	var at := to_px(site.x, site.y)
+	if ArtManifest.draw_place(_c, "%s:%d" % [key, clampi(stage, 0, 2)], at + Vector2(0, -6)):
+		return
 	var b: Dictionary = Layout.V().FACILITIES[key].box
 	var w: float = (b.maxX - b.minX) * UNIT
 	if stage <= 0:
@@ -369,7 +394,7 @@ func _draw_facility(key: String, site: Dictionary, stage: int) -> void:
 func _draw_house(door: Dictionary) -> void:
 	var at := to_px(door.x, door.y)
 	# START VILLAGE SLICE: the house picture, only at the painted house's own size (72x58, its foot 6 px above the door)
-	var picture: Dictionary = preload("res://scripts/lab/art_manifest.gd").sprite("house")
+	var picture: Dictionary = ArtManifest.sprite("house")
 	if not picture.is_empty():
 		_c.draw_texture_rect(picture.texture, Rect2(at + Vector2(-36, -64), Vector2(72, 58)), false)
 		return
@@ -384,6 +409,8 @@ func _draw_house(door: Dictionary) -> void:
 func _draw_decor(kind: String, cell: Dictionary, carried: bool) -> void:
 	var at := to_px(cell.x, cell.y)
 	var alpha := 0.45 if carried else 1.0
+	if ArtManifest.draw_place(self, "decor:" + kind, at + Vector2(0, 1), Color(1, 1, 1, alpha)):
+		return
 	match kind:
 		"flowerPot":
 			draw_rect(Rect2(at + Vector2(-5, -6), Vector2(10, 7)), Color(0.62, 0.38, 0.26, alpha))
@@ -412,6 +439,8 @@ func _draw_decor(kind: String, cell: Dictionary, carried: bool) -> void:
 
 
 func _draw_torch(at: Vector2) -> void:
+	if ArtManifest.draw_place(self, "torch", at):
+		return
 	draw_rect(Rect2(at + Vector2(-1.5, -14), Vector2(3, 14)), Color8(110, 78, 48))
 	draw_circle(at + Vector2(0, -16), 3.5, Color8(255, 176, 92))
 	draw_circle(at + Vector2(0, -17), 2.0, Color8(255, 236, 170))

@@ -144,6 +144,7 @@ func _run() -> void:
 	_options_given()
 	_pictures()
 	_wrong_pictures()
+	await _places()
 	await _play()
 	await _large()
 	await _off()
@@ -153,6 +154,61 @@ func _run() -> void:
 	print("%d checks" % _checks)
 	print("VILLAGE SLICE PASS" if _failures.is_empty() else "VILLAGE SLICE FAILED %d" % _failures.size())
 	quit(0 if _failures.is_empty() else 1)
+
+
+## The pictures still to come (the sites, the board, the garden, the house inside), tried with plain samples at
+## their exact sizes: each stands where the game paints its own, a wrong size is refused alone, and walls, doors and
+## what E does stay the same.
+func _places() -> void:
+	var dir := "user://slice-test"
+	await _load()
+	var boxes: Array = map.objects.get_node("VillageBodies").get_children().map(func(b: Node2D) -> Vector2: return b.position)
+	var answers := _answers()
+	_check(map.objects._standing.filter(func(s: Dictionary) -> bool: return s.kind == "board").is_empty(), "without a picture the board is the game's")
+	var places := {"moon": {"file": "small.png"}}
+	for id: String in Manifest.PLACES:
+		var file := "place-%s.png" % id.replace(":", "-")
+		var size: Vector2i = Manifest.PLACES[id] if id != "shelf" else Vector2i(64, 58)
+		var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+		image.fill(Color.STEEL_BLUE)
+		image.save_png(dir.path_join(file))
+		places[id] = {"file": file}
+	var f := FileAccess.open(dir + "/places.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"format": "mining-workshop-slice-art", "version": 1, "temporary": true, "places": places}))
+	f.close()
+	Manifest.load_slice(dir + "/places.json")
+	_check(Manifest.summary().errors.size() == 2 and Manifest.place("shelf").is_empty() and Manifest.place("moon").is_empty(), "only the wrong two refused: %s" % [Manifest.summary().errors])
+	_check(Manifest.summary().slice.places.size() == Manifest.PLACES.size() - 1, "the others taken")
+	game.go(game.SURFACE, "Start")
+	await _frames(2)
+	await _arrive("WorldMap")
+	_check(map.objects.get_node("VillageBodies").get_children().map(func(b: Node2D) -> Vector2: return b.position) == boxes, "the walls did not move")
+	_check(_answers() == answers, "E answers the same everywhere")
+	var sites: Dictionary = eco.state.village.sites
+	for key: String in ["appraiser", "museum"]:
+		var at := Vector2(sites[key].x, sites[key].y) * 64.0
+		var found: Array = map.objects._occluders.filter(func(o: Dictionary) -> bool: return o.name[1] == Layout.V().FACILITIES[key].name)
+		_check(found.size() == 1 and found[0].rect.end.y == at.y - 6.0 and found[0].rect.size == Vector2(Manifest.PLACES[key + ":0"]) / 2.0, "%s stands on its ground point" % key)
+		_check(found[0].name[0].y < found[0].rect.position.y, "%s: the name is above the picture" % key)
+	_check(map.objects._standing.filter(func(s: Dictionary) -> bool: return s.kind == "board").size() == 1, "the board stands in ground order")
+	game.go("res://scenes/world/house.tscn", "Start")
+	await _arrive("House")
+	_check(map.pictures.size() == map.H.FURNITURE.size() - 1, "furniture pictures, the refused shelf painted")
+	var person: Node2D = current_scene.get_node("Player")
+	var table: Dictionary = map.pictures.filter(func(p: Dictionary) -> bool: return p.key == "table")[0]
+	for south: bool in [false, true]:
+		person.position = Vector2(2.25, 2.0 if south else 1.2) * 64.0
+		await _frames(2)
+		_check((table.sprite.z_index > person.z_index) != south, "the table is %s the person" % ("behind" if south else "in front of"))
+	Manifest.clear()
+
+
+func _answers() -> Array:
+	var out: Array = []
+	for y in range(-16, 8):
+		for x in range(-4, 20):
+			out.append(map.context_at(Vector2(x, y) * 32.0))
+	return out
 
 
 func _options_given() -> void:

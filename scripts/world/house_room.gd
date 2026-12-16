@@ -6,12 +6,15 @@ extends Node2D
 
 const WorldData := preload("res://scripts/world/world_data.gd")
 const FONT := preload("res://fonts/Galmuri9.ttf")
+const ArtManifest := preload("res://scripts/lab/art_manifest.gd") # START VILLAGE SLICE pictures; none outside it
 const UNIT := 64.0
 const WORLD_SCENE := "res://scenes/world/world_map.tscn"
 
 var H: Dictionary
 var player: Node2D
 var _leaving := false
+## START VILLAGE SLICE: furniture drawn as pictures, [{sprite, foot}]; one south of the player's feet is over them.
+var pictures: Array = []
 
 
 func _ready() -> void:
@@ -40,7 +43,29 @@ func _ready() -> void:
 		cam.limit_top = int(-1.5 * UNIT)
 		cam.limit_right = int((w + 1.0) * UNIT)
 		cam.limit_bottom = int((h + 1.0) * UNIT)
+	_place_pictures()
 	queue_redraw()
+
+
+func _place_pictures() -> void:
+	var found: Array = H.FURNITURE.filter(func(f: Dictionary) -> bool: return not ArtManifest.place(str(f.key)).is_empty())
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.y) < float(b.y))
+	for f: Dictionary in found:
+		var picture := ArtManifest.place(str(f.key))
+		var sprite := Sprite2D.new()
+		sprite.texture = picture.texture
+		sprite.scale = Vector2(0.5, 0.5)
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.position = Vector2(f.x, f.y) * UNIT - Vector2(0, picture.size.y / 2.0)
+		add_child(sprite)
+		pictures.append({"key": str(f.key), "sprite": sprite, "foot": float(f.y) * UNIT})
+
+
+func _process(_delta: float) -> void:
+	if player == null:
+		return
+	for p: Dictionary in pictures:
+		p.sprite.z_index = player.z_index + 1 if float(p.foot) > player.position.y else 0
 
 
 func _wall(r: Rect2) -> void:
@@ -97,6 +122,13 @@ func _draw() -> void:
 	var w: float = H.ROOM.w * UNIT
 	var h: float = H.ROOM.h * UNIT
 	draw_rect(Rect2(-200, -200, w + 400, h + 400), Color8(24, 20, 18))
+	var rug: Dictionary = H.RUG
+	var rug_foot := Vector2(rug.x, rug.y + rug.h / 2.0) * UNIT
+	if ArtManifest.draw_place(self, "room", Vector2(w / 2.0, h + float(H.BOTTOM_PX))):
+		if not ArtManifest.draw_place(self, "rug", rug_foot):
+			_draw_rug(rug)
+		_draw_painted_furniture()
+		return
 	draw_rect(Rect2(-float(H.SIDE_PX), -float(H.BACK_PX), w + 2.0 * H.SIDE_PX, h + H.BACK_PX + H.BOTTOM_PX), Color8(118, 86, 60))
 	draw_rect(Rect2(-float(H.SIDE_PX), -float(H.BACK_PX), w + 2.0 * H.SIDE_PX, float(H.BACK_PX)), Color8(196, 170, 136))
 	draw_rect(Rect2(0, 0, w, h), Color8(170, 128, 88))
@@ -104,11 +136,20 @@ func _draw() -> void:
 		draw_line(Vector2(0, i * 16.0), Vector2(w, i * 16.0), Color8(150, 110, 74), 1.0)
 	var door := Vector2(H.DOOR.x, H.ROOM.h) * UNIT
 	draw_rect(Rect2(door.x - H.DOOR.half * UNIT, h - 2, H.DOOR.half * 2.0 * UNIT, float(H.BOTTOM_PX) + 2.0), Color8(70, 50, 34))
-	var rug: Dictionary = H.RUG
+	if not ArtManifest.draw_place(self, "rug", rug_foot):
+		_draw_rug(rug)
+	_draw_painted_furniture()
+
+
+func _draw_rug(rug: Dictionary) -> void:
 	draw_rect(Rect2((rug.x - rug.w / 2.0) * UNIT, (rug.y - rug.h / 2.0) * UNIT, rug.w * UNIT, rug.h * UNIT), Color8(160, 72, 66))
 	draw_rect(Rect2((rug.x - rug.w / 2.0) * UNIT + 4, (rug.y - rug.h / 2.0) * UNIT + 4, rug.w * UNIT - 8, rug.h * UNIT - 8), Color8(214, 168, 96), false, 1.0)
+
+
+func _draw_painted_furniture() -> void:
 	for f: Dictionary in H.FURNITURE:
-		_draw_furniture(f)
+		if ArtManifest.place(str(f.key)).is_empty():
+			_draw_furniture(f)
 
 
 func _draw_furniture(f: Dictionary) -> void:
