@@ -67,7 +67,8 @@ async function scenario(browser, origin, touch) {
       await page.goto(origin + '/__qa_fixture');
       const existing = await store.read(page);
       const state = existing?.state || {
-        gold: 0, inventory: {}, completed_research: {}, world: structuredClone(fixture.world), tunnel_open: true,
+        // 결정 분리 장치 (tech tree, ancient) is learned: the scientist can be freed after being found alive.
+        gold: 0, inventory: {}, completed_research: { crystalSeparator: true }, world: structuredClone(fixture.world), tunnel_open: true,
       };
       state.position = { scene: SURFACE, x, y };
       state.world.regionStory = oldStory;
