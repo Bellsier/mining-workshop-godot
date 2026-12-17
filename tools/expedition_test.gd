@@ -69,6 +69,9 @@ func _test_regions(workshop: Node) -> void:
 	_reload(workshop)
 	check(workshop.world.expedition.has("alive") and not workshop.world.expedition.has("rescued"), "confirmed alive before rescue")
 	workshop.expedition_action("crystal", "shutter")
+	check(not workshop.world.expedition.has("rescued"), "the crystal holds until the separator study")
+	workshop.state.completed_research["crystalSeparator"] = true # 결정 분리 장치 (tech tree, ancient)
+	workshop.expedition_action("crystal", "shutter")
 	workshop.expedition_action("village", "table")
 	for id in ["drainage", "observatory", "table", "lab", "lab"]:
 		workshop.expedition_action("village", id)

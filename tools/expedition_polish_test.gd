@@ -52,6 +52,7 @@ func _run() -> void:
 		and str(village_goal.text).begins_with("입구"), "entrance and device have separate directions")
 	check(w.Guidance.surface_points(w.world.story, w.world.expedition).has(World.Expeditions.PORTALS.village[0]),
 		"an actionable observatory gets the village entrance marker")
+	w.state.completed_research["crystalSeparator"] = true # 결정 분리 장치 frees the scientist
 	w.expedition_action("crystal", "shutter")
 	for id in ["pump", "coil", "incident", "pump", "archive"]:
 		w.investigate_landmark(id)

@@ -1443,9 +1443,11 @@ func complete_historic_followup(_id := "") -> bool:
 	return _updated("생존자의 회복을 도왔어요.")
 
 func _historic_notes() -> Array:
-	# The record is read with the large world's 기록 렌즈, or in the normal world once the scientist works at the
-	# joint research table (expedition "research").
-	if not state.completed_research.get("previewArchiveLens", false) and not world.expedition.get("research", false):
+	# The large world reads the record with its 기록 렌즈 (as before); the normal world, which has no lens, once the
+	# scientist works at the joint research table (expedition "research").
+	var readable: bool = state.completed_research.get("previewArchiveLens", false) == true if world.seeded.get("size") == World.LARGE_SEEDED_SIZE \
+		else world.expedition.get("research", false) == true
+	if not readable:
 		return []
 	if not world.expedition.get("mirror", false) and not world.expedition.get("pillar", false):
 		return []

@@ -663,7 +663,9 @@ func _refresh(force := false) -> void:
 		TAB_VILLAGE:
 			_render_village(state.get("village", {}), inventory, gold)
 			_render_garden(state.get("garden", {}))
-		TAB_SAVE: _render_save()
+		TAB_SAVE:
+			_render_save()
+			_render_sound() # below the save actions, so they stay where they were
 	if _rows.get_child_count() == 0:
 		_rows.add_child(_label("가방에 아이템이 없어요." if _active_tab == TAB_INVENTORY else "지금 가능한 항목이 없어요.", 11))
 	redraw_stats.redraws += 1
@@ -1755,7 +1757,7 @@ func _render_garden(garden: Dictionary) -> void:
 	note.add_theme_color_override("font_color", MUTED)
 	_rows.add_child(note)
 
-## 소리: the three volumes (music, ambience, effects), each with − and + buttons. A player setting kept apart
+## 소리 (bottom of the 저장 tab): the three volumes (music, ambience, effects), each with − and + buttons. A player setting kept apart
 ## from the save. The sounds are synthesized placeholders until the final music exists.
 func _render_sound() -> void:
 	var audio: Node = get_node_or_null("/root/Game/Audio")
@@ -1785,7 +1787,6 @@ func _step_volume(bus: String, step: float) -> void:
 	_schedule_refresh()
 
 func _render_save() -> void:
-	_render_sound()
 	if not _workshop.has_method("import_save"):
 		return
 	var explanation := _label("웹판에서 내보낸 저장 JSON을 붙여넣으세요. 가져오면 현재 진행이 바뀝니다.", 11)

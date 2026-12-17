@@ -1,11 +1,12 @@
 extends Node2D
 ## Draws the village residents (Workshop.residents_view) on the world map. Its own layer, redrawn a few times
 ## a second, so residents walk their day without redrawing the whole map. Placeholder figures until an
-## art slot npc:<id> has a picture; a short name tag shows above the one nearest the player.
+## art slot npc:<id> (art/sprites/npc__<id>.png) has a picture; a short name tag shows above the one nearest the player.
 
 const UNIT := 64.0
 const REDRAW := 0.25
 const FONT := preload("res://fonts/Galmuri9.ttf")
+const WorldSprites := preload("res://scripts/world/world_sprites.gd")
 
 var economy: Node
 var player: Node2D
@@ -45,10 +46,14 @@ func _draw() -> void:
 				nearest = r.id
 	for r: Dictionary in outdoors():
 		var at: Vector2 = (r.at as Vector2) * UNIT
-		var coat := Color(str(r.color))
-		draw_rect(Rect2(at + Vector2(-4, -9), Vector2(8, 9)), coat)
-		draw_circle(at + Vector2(0, -12), 4, Color("#e8cdb0"))
-		draw_rect(Rect2(at + Vector2(-4, -17), Vector2(8, 2)), coat.darkened(0.35))
+		var picture: Texture2D = WorldSprites.art("npc:" + str(r.id))
+		if picture != null:
+			WorldSprites.draw(self, picture, at, WorldSprites.ANCHOR.npc)
+		else:
+			var coat := Color(str(r.color))
+			draw_rect(Rect2(at + Vector2(-4, -9), Vector2(8, 9)), coat)
+			draw_circle(at + Vector2(0, -12), 4, Color("#e8cdb0"))
+			draw_rect(Rect2(at + Vector2(-4, -17), Vector2(8, 2)), coat.darkened(0.35))
 		if r.id == nearest:
 			var tag := "%s · %s" % [r.name, r.job]
 			var w := FONT.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x

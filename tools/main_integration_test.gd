@@ -177,6 +177,7 @@ func _run() -> void:
 	for bus: String in Audio.BUSES:
 		_check(AudioServer.get_bus_index(bus) != -1, "bus " + bus)
 	var audio: Node = Audio.new()
+	audio.settings_path = "" # volumes in memory only: the test writes no file
 	root.add_child(audio)
 	audio.set_volume("Music", 3.0)
 	_check(audio.volume("Music") == 1.0, "volume clamps to 1")

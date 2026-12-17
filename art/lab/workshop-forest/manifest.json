@@ -1,0 +1,1639 @@
+{
+  "schemaVersion": 1,
+  "scope": "Workshop exterior and adjacent forest visual spike",
+  "coordinates": {
+    "logicalWorldCell": [
+      64,
+      64
+    ],
+    "bDisplayWorldCell": [
+      128,
+      128
+    ],
+    "bPreviewViewport": [
+      960,
+      540
+    ],
+    "bPixelsPerLogicalPx": 2,
+    "collisionRectConvention": "[x, y, width, height] in logical units relative to the logical object origin; suggestions apply only to new test-scene props.",
+    "layering": [
+      "ground",
+      "path-overlay",
+      "ground-shadow",
+      "y-sort",
+      "overhead"
+    ]
+  },
+  "reference": {
+    "integrationSha": "6ba64be5af6427d94db16235a937b680b43813c7",
+    "spikeSha": "a16c77d187fbe0b30775ba9ca8018b09704dd72c",
+    "artDirection": "Round-two B readability with A painterly depth. Original workshop and miner designs.",
+    "generationPrompts": "prompts.md"
+  },
+  "files": {
+    "contactSheet": "preview/prop-contact-sheet.png",
+    "technicalNotes": "handoff.md",
+    "cropBuild": "build-assets.ps1",
+    "preview": "index.html",
+    "frameSelections": "animation-layout.json"
+  },
+  "assets": [
+    {
+      "id": "base",
+      "file": "props/base.png",
+      "source": "originals/base.png",
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "hiResCutout": "originals/base-cutout.png",
+      "sourceCropPx": [
+        40,
+        156,
+        1177,
+        964
+      ],
+      "paintedApproxPx": [
+        126,
+        103
+      ],
+      "displayBpx": [
+        128,
+        116
+      ],
+      "logicalSize": [
+        64,
+        58
+      ],
+      "pivotImagePx": [
+        64,
+        116
+      ],
+      "groundOffsetLogical": [
+        0,
+        4
+      ],
+      "ySortLayer": "y-sort",
+      "existingSlot": "base",
+      "suggestedNewSceneCollisionRectLogical": [
+        -26,
+        -18,
+        52,
+        18
+      ],
+      "process": "Built-in ImageGen cutout; alpha-bound crop; uniform aspect fit, bottom center; angle and palette referenced from round two B.",
+      "limitations": "Preserve existing collision and interaction. Door art appears right of center."
+    },
+    {
+      "id": "tree-trunk",
+      "file": "props/tree-trunk.png",
+      "source": "originals/props-grid.png",
+      "sourceSizePx": [
+        1536,
+        1024
+      ],
+      "hiResCutout": "originals/tree-trunk-cutout.png",
+      "sourceCropPx": [
+        44,
+        98,
+        434,
+        431
+      ],
+      "paintedApproxPx": [
+        34,
+        34
+      ],
+      "displayBpx": [
+        36,
+        54
+      ],
+      "logicalSize": [
+        18,
+        27
+      ],
+      "pivotImagePx": [
+        18,
+        54
+      ],
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "ySortLayer": "y-sort",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -6,
+        -8,
+        12,
+        9
+      ],
+      "process": "Built-in ImageGen cutout; alpha-bound crop; uniform aspect fit, bottom center; angle and palette referenced from round two B.",
+      "limitations": "Part of a proposed separate tree stack. Existing bigTree/sparseTree are single sprites."
+    },
+    {
+      "id": "tree-canopy",
+      "file": "props/tree-canopy.png",
+      "source": "originals/props-grid.png",
+      "sourceSizePx": [
+        1536,
+        1024
+      ],
+      "hiResCutout": "originals/tree-canopy-cutout.png",
+      "sourceCropPx": [
+        552,
+        33,
+        440,
+        507
+      ],
+      "paintedApproxPx": [
+        68,
+        78
+      ],
+      "displayBpx": [
+        84,
+        79
+      ],
+      "logicalSize": [
+        42,
+        39.5
+      ],
+      "pivotImagePx": [
+        42,
+        104
+      ],
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "ySortLayer": "overhead",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Built-in ImageGen cutout; alpha-bound crop; uniform aspect fit, bottom center; angle and palette referenced from round two B.",
+      "limitations": "Outside-image pivot shares the trunk ground anchor. Canopy bottom projects 25 B pixels above the pivot; fade on occlusion if needed."
+    },
+    {
+      "id": "rock",
+      "file": "props/rock.png",
+      "source": "originals/props-grid.png",
+      "sourceSizePx": [
+        1536,
+        1024
+      ],
+      "hiResCutout": "originals/rock-cutout.png",
+      "sourceCropPx": [
+        1072,
+        243,
+        413,
+        270
+      ],
+      "paintedApproxPx": [
+        30,
+        20
+      ],
+      "displayBpx": [
+        32,
+        24
+      ],
+      "logicalSize": [
+        16,
+        12
+      ],
+      "pivotImagePx": [
+        16,
+        24
+      ],
+      "groundOffsetLogical": [
+        0,
+        2
+      ],
+      "ySortLayer": "y-sort",
+      "existingSlot": "prop:rock",
+      "suggestedNewSceneCollisionRectLogical": [
+        -7,
+        -5,
+        14,
+        7
+      ],
+      "process": "Built-in ImageGen cutout; alpha-bound crop; uniform aspect fit, bottom center; angle and palette referenced from round two B.",
+      "limitations": "Regular boulder, not a mineral vein. Preserve existing world rules."
+    },
+    {
+      "id": "workbench",
+      "file": "props/workbench.png",
+      "source": "originals/props-grid.png",
+      "sourceSizePx": [
+        1536,
+        1024
+      ],
+      "hiResCutout": "originals/workbench-cutout.png",
+      "sourceCropPx": [
+        57,
+        690,
+        433,
+        260
+      ],
+      "paintedApproxPx": [
+        70,
+        42
+      ],
+      "displayBpx": [
+        72,
+        44
+      ],
+      "logicalSize": [
+        36,
+        22
+      ],
+      "pivotImagePx": [
+        36,
+        44
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "ySortLayer": "y-sort",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -16,
+        -7,
+        32,
+        8
+      ],
+      "process": "Built-in ImageGen cutout; alpha-bound crop; uniform aspect fit, bottom center; angle and palette referenced from round two B.",
+      "limitations": "New prop candidate; keep the front approach clear."
+    },
+    {
+      "id": "ore-crate",
+      "file": "props/ore-crate.png",
+      "source": "originals/props-grid.png",
+      "sourceSizePx": [
+        1536,
+        1024
+      ],
+      "hiResCutout": "originals/ore-crate-cutout.png",
+      "sourceCropPx": [
+        606,
+        655,
+        327,
+        291
+      ],
+      "paintedApproxPx": [
+        46,
+        41
+      ],
+      "displayBpx": [
+        56,
+        42
+      ],
+      "logicalSize": [
+        28,
+        21
+      ],
+      "pivotImagePx": [
+        28,
+        42
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "ySortLayer": "y-sort",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -12,
+        -8,
+        24,
+        10
+      ],
+      "process": "Built-in ImageGen cutout; alpha-bound crop; uniform aspect fit, bottom center; angle and palette referenced from round two B.",
+      "limitations": "Workshop stock, not a mineable vein."
+    },
+    {
+      "id": "timber",
+      "file": "props/timber.png",
+      "source": "originals/props-grid.png",
+      "sourceSizePx": [
+        1536,
+        1024
+      ],
+      "hiResCutout": "originals/timber-cutout.png",
+      "sourceCropPx": [
+        1032,
+        708,
+        463,
+        209
+      ],
+      "paintedApproxPx": [
+        62,
+        28
+      ],
+      "displayBpx": [
+        64,
+        32
+      ],
+      "logicalSize": [
+        32,
+        16
+      ],
+      "pivotImagePx": [
+        32,
+        32
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "ySortLayer": "y-sort",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": [
+        -14,
+        -6,
+        28,
+        8
+      ],
+      "process": "Built-in ImageGen cutout; alpha-bound crop; uniform aspect fit, bottom center; angle and palette referenced from round two B.",
+      "limitations": "Optional low yard prop; no built-in replacement slot."
+    },
+    {
+      "id": "shadow-small",
+      "file": "props/shadow-small.png",
+      "source": null,
+      "sourceSizePx": [
+        52,
+        20
+      ],
+      "displayBpx": [
+        52,
+        20
+      ],
+      "logicalSize": [
+        26,
+        10
+      ],
+      "pivotImagePx": [
+        26,
+        13
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "ySortLayer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Standalone procedural soft contact alpha mask in build-assets.ps1",
+      "limitations": "Optional paint layer under the object's pivot; no physics or occlusion."
+    },
+    {
+      "id": "shadow-wide",
+      "file": "props/shadow-wide.png",
+      "source": null,
+      "sourceSizePx": [
+        128,
+        34
+      ],
+      "displayBpx": [
+        128,
+        34
+      ],
+      "logicalSize": [
+        64,
+        17
+      ],
+      "pivotImagePx": [
+        64,
+        22
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "ySortLayer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Standalone procedural soft contact alpha mask in build-assets.ps1",
+      "limitations": "Optional paint layer under the object's pivot; no physics or occlusion."
+    },
+    {
+      "id": "shadow-foot",
+      "file": "props/shadow-foot.png",
+      "source": null,
+      "sourceSizePx": [
+        36,
+        12
+      ],
+      "displayBpx": [
+        36,
+        12
+      ],
+      "logicalSize": [
+        18,
+        6
+      ],
+      "pivotImagePx": [
+        18,
+        8
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "ySortLayer": "ground-shadow",
+      "existingSlot": null,
+      "suggestedNewSceneCollisionRectLogical": null,
+      "process": "Standalone procedural soft contact alpha mask in build-assets.ps1",
+      "limitations": "Optional paint layer under the object's pivot; no physics or occlusion."
+    }
+  ],
+  "terrain": [
+    {
+      "id": "grass",
+      "file": "terrain/grass.png",
+      "source": "originals/grass.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "ground",
+      "process": "Built-in ImageGen texture; 128px sample; matched wrap edges with 16px blend."
+    },
+    {
+      "id": "dirt",
+      "file": "terrain/dirt.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "ground",
+      "process": "Built-in ImageGen texture; 128px sample; matched wrap edges with 16px blend."
+    },
+    {
+      "id": "path-n",
+      "file": "terrain/path-n.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "n"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-e",
+      "file": "terrain/path-e.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "e"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-ne",
+      "file": "terrain/path-ne.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "n",
+        "e"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-s",
+      "file": "terrain/path-s.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "s"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-ns",
+      "file": "terrain/path-ns.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "n",
+        "s"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-es",
+      "file": "terrain/path-es.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "e",
+        "s"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-nes",
+      "file": "terrain/path-nes.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "n",
+        "e",
+        "s"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-w",
+      "file": "terrain/path-w.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "w"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-nw",
+      "file": "terrain/path-nw.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "n",
+        "w"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-ew",
+      "file": "terrain/path-ew.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "e",
+        "w"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-new",
+      "file": "terrain/path-new.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "n",
+        "e",
+        "w"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-sw",
+      "file": "terrain/path-sw.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "s",
+        "w"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-nsw",
+      "file": "terrain/path-nsw.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "n",
+        "s",
+        "w"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-esw",
+      "file": "terrain/path-esw.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "e",
+        "s",
+        "w"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    },
+    {
+      "id": "path-nesw",
+      "file": "terrain/path-nesw.png",
+      "source": "originals/dirt.png",
+      "displayBpx": [
+        128,
+        128
+      ],
+      "logicalSize": [
+        64,
+        64
+      ],
+      "pivotImagePx": [
+        0,
+        0
+      ],
+      "groundOffsetLogical": [
+        0,
+        0
+      ],
+      "suggestedNewSceneCollisionRectLogical": null,
+      "sourceSizePx": [
+        1254,
+        1254
+      ],
+      "limitations": "One world cell; needs experimental tile renderer or conversion. Not the existing ground.png 16px logical slot atlas.",
+      "layer": "path-overlay",
+      "connects": [
+        "n",
+        "e",
+        "s",
+        "w"
+      ],
+      "process": "Periodic dirt art with procedural alpha edge mask. Composite above grass; bit order is north/east/south/west."
+    }
+  ],
+  "animation": {
+    "designReference": {
+      "file": "originals/artisan-design.png",
+      "sizePx": [
+        1024,
+        1536
+      ]
+    },
+    "atlas": {
+      "file": "artisan/artisan-atlas.png",
+      "sizePx": [
+        960,
+        896
+      ],
+      "columns": [
+        "idle",
+        "walk-1",
+        "walk-2",
+        "walk-3",
+        "walk-4"
+      ],
+      "rows": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ]
+    },
+    "frameSizePx": [
+      192,
+      224
+    ],
+    "pivotPx": [
+      96,
+      208
+    ],
+    "paintedHeightPx": 192,
+    "topPaddingPx": 16,
+    "bottomPaddingPx": 16,
+    "packing": "straight-alpha RGBA PNG crop. 0,0 is the top-left; x increases right and y increases down. Each frame is centered over the common foot line.",
+    "displayOptionsBpx": [
+      {
+        "paintedHeight": 48,
+        "frameSize": [
+          48,
+          56
+        ],
+        "pivot": [
+          24,
+          52
+        ],
+        "logicalFrameSize": [
+          24,
+          28
+        ],
+        "logicalPaintedHeight": 24,
+        "scale": 0.25
+      },
+      {
+        "paintedHeight": 72,
+        "frameSize": [
+          72,
+          84
+        ],
+        "pivot": [
+          36,
+          78
+        ],
+        "logicalFrameSize": [
+          36,
+          42
+        ],
+        "logicalPaintedHeight": 36,
+        "scale": 0.375
+      },
+      {
+        "paintedHeight": 96,
+        "frameSize": [
+          96,
+          112
+        ],
+        "pivot": [
+          48,
+          104
+        ],
+        "logicalFrameSize": [
+          48,
+          56
+        ],
+        "logicalPaintedHeight": 48,
+        "scale": 0.5
+      }
+    ],
+    "suggestedWalkFps": 8,
+    "previewFpsRange": [
+      6,
+      10
+    ],
+    "loop": [
+      "walk-1",
+      "walk-2",
+      "walk-3",
+      "walk-4"
+    ],
+    "layer": "y-sort",
+    "existingSlot": "player sheet is currently 16×24 logical cells with 4 columns; adapt loader before using this five-column sheet.",
+    "suggestedCollision": "Keep existing foot collider and movement parameters. Test visual overlap against workshop doorway, trunk and interactions for the 72px/96px display.",
+    "process": "Same round-two design reference. Phase selection and X mirror recorded per frame. Preserve source aspect; fit height; anchor bottom. Distinct right PNGs are mirrored left and use the same asset dimensions.",
+    "limitations": [
+      "Four keyframes per direction, no in-betweens or engine gait verification.",
+      "Down/up alternative phases and all right sprites use mirrors; small lighting cues mirror with them.",
+      "Side contact and passing poses retain drawn volume and limb timing variation; the high passing knee should be polished before final use.",
+      "Cutout outlines may retain very low-alpha residual pixels from original generation."
+    ],
+    "unusedRightReferences": [
+      {
+        "file": "originals/walk-right-first.png",
+        "sizePx": [
+          2172,
+          724
+        ]
+      },
+      {
+        "file": "originals/walk-right.png",
+        "sizePx": [
+          2172,
+          724
+        ]
+      }
+    ],
+    "frames": [
+      {
+        "direction": "down",
+        "pose": "idle",
+        "file": "artisan/down-idle.png",
+        "hiResCutout": "originals/down-idle-cutout.png",
+        "source": "originals/walk-down.png",
+        "sourceSizePx": [
+          1983,
+          793
+        ],
+        "sourceCell": 0,
+        "cropPx": [
+          81,
+          16,
+          276,
+          759
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          0,
+          0,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "down",
+        "pose": "walk-1",
+        "file": "artisan/down-walk-1.png",
+        "hiResCutout": "originals/down-walk-1-cutout.png",
+        "source": "originals/walk-down.png",
+        "sourceSizePx": [
+          1983,
+          793
+        ],
+        "sourceCell": 1,
+        "cropPx": [
+          466,
+          18,
+          274,
+          763
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          192,
+          0,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "down",
+        "pose": "walk-2",
+        "file": "artisan/down-walk-2.png",
+        "hiResCutout": "originals/down-walk-2-cutout.png",
+        "source": "originals/walk-down.png",
+        "sourceSizePx": [
+          1983,
+          793
+        ],
+        "sourceCell": 2,
+        "cropPx": [
+          850,
+          18,
+          295,
+          760
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          384,
+          0,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "down",
+        "pose": "walk-3",
+        "file": "artisan/down-walk-3.png",
+        "hiResCutout": "originals/down-walk-3-cutout.png",
+        "source": "originals/walk-down.png",
+        "sourceSizePx": [
+          1983,
+          793
+        ],
+        "sourceCell": 1,
+        "cropPx": [
+          466,
+          18,
+          274,
+          763
+        ],
+        "flipX": true,
+        "atlasRectPx": [
+          576,
+          0,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "down",
+        "pose": "walk-4",
+        "file": "artisan/down-walk-4.png",
+        "hiResCutout": "originals/down-walk-4-cutout.png",
+        "source": "originals/walk-down.png",
+        "sourceSizePx": [
+          1983,
+          793
+        ],
+        "sourceCell": 2,
+        "cropPx": [
+          850,
+          18,
+          295,
+          760
+        ],
+        "flipX": true,
+        "atlasRectPx": [
+          768,
+          0,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "left",
+        "pose": "idle",
+        "file": "artisan/left-idle.png",
+        "hiResCutout": "originals/left-idle-cutout.png",
+        "source": "originals/walk-left.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 0,
+        "cropPx": [
+          140,
+          22,
+          162,
+          688
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          0,
+          224,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "left",
+        "pose": "walk-1",
+        "file": "artisan/left-walk-1.png",
+        "hiResCutout": "originals/left-walk-1-cutout.png",
+        "source": "originals/walk-left.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 1,
+        "cropPx": [
+          466,
+          25,
+          338,
+          682
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          192,
+          224,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "left",
+        "pose": "walk-2",
+        "file": "artisan/left-walk-2.png",
+        "hiResCutout": "originals/left-walk-2-cutout.png",
+        "source": "originals/walk-left.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 2,
+        "cropPx": [
+          997,
+          28,
+          208,
+          681
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          384,
+          224,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "left",
+        "pose": "walk-3",
+        "file": "artisan/left-walk-3.png",
+        "hiResCutout": "originals/left-walk-3-cutout.png",
+        "source": "originals/walk-left-phase-b.png",
+        "sourceSizePx": [
+          1774,
+          887
+        ],
+        "sourceCell": 0,
+        "cropPx": [
+          221,
+          28,
+          568,
+          840
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          576,
+          224,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "left",
+        "pose": "walk-4",
+        "file": "artisan/left-walk-4.png",
+        "hiResCutout": "originals/left-walk-4-cutout.png",
+        "source": "originals/walk-left-phase-b.png",
+        "sourceSizePx": [
+          1774,
+          887
+        ],
+        "sourceCell": 1,
+        "cropPx": [
+          1000,
+          27,
+          367,
+          842
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          768,
+          224,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "right",
+        "pose": "idle",
+        "file": "artisan/right-idle.png",
+        "hiResCutout": "originals/right-idle-cutout.png",
+        "source": "originals/walk-left.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 0,
+        "cropPx": [
+          140,
+          22,
+          162,
+          688
+        ],
+        "flipX": true,
+        "atlasRectPx": [
+          0,
+          448,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "right",
+        "pose": "walk-1",
+        "file": "artisan/right-walk-1.png",
+        "hiResCutout": "originals/right-walk-1-cutout.png",
+        "source": "originals/walk-left.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 1,
+        "cropPx": [
+          466,
+          25,
+          338,
+          682
+        ],
+        "flipX": true,
+        "atlasRectPx": [
+          192,
+          448,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "right",
+        "pose": "walk-2",
+        "file": "artisan/right-walk-2.png",
+        "hiResCutout": "originals/right-walk-2-cutout.png",
+        "source": "originals/walk-left.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 2,
+        "cropPx": [
+          997,
+          28,
+          208,
+          681
+        ],
+        "flipX": true,
+        "atlasRectPx": [
+          384,
+          448,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "right",
+        "pose": "walk-3",
+        "file": "artisan/right-walk-3.png",
+        "hiResCutout": "originals/right-walk-3-cutout.png",
+        "source": "originals/walk-left-phase-b.png",
+        "sourceSizePx": [
+          1774,
+          887
+        ],
+        "sourceCell": 0,
+        "cropPx": [
+          221,
+          28,
+          568,
+          840
+        ],
+        "flipX": true,
+        "atlasRectPx": [
+          576,
+          448,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "right",
+        "pose": "walk-4",
+        "file": "artisan/right-walk-4.png",
+        "hiResCutout": "originals/right-walk-4-cutout.png",
+        "source": "originals/walk-left-phase-b.png",
+        "sourceSizePx": [
+          1774,
+          887
+        ],
+        "sourceCell": 1,
+        "cropPx": [
+          1000,
+          27,
+          367,
+          842
+        ],
+        "flipX": true,
+        "atlasRectPx": [
+          768,
+          448,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "up",
+        "pose": "idle",
+        "file": "artisan/up-idle.png",
+        "hiResCutout": "originals/up-idle-cutout.png",
+        "source": "originals/walk-up.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 0,
+        "cropPx": [
+          123,
+          15,
+          243,
+          696
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          0,
+          672,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "up",
+        "pose": "walk-1",
+        "file": "artisan/up-walk-1.png",
+        "hiResCutout": "originals/up-walk-1-cutout.png",
+        "source": "originals/walk-up.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 1,
+        "cropPx": [
+          545,
+          15,
+          253,
+          693
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          192,
+          672,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "up",
+        "pose": "walk-2",
+        "file": "artisan/up-walk-2.png",
+        "hiResCutout": "originals/up-walk-2-cutout.png",
+        "source": "originals/walk-up.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 2,
+        "cropPx": [
+          964,
+          17,
+          245,
+          691
+        ],
+        "flipX": false,
+        "atlasRectPx": [
+          384,
+          672,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "up",
+        "pose": "walk-3",
+        "file": "artisan/up-walk-3.png",
+        "hiResCutout": "originals/up-walk-3-cutout.png",
+        "source": "originals/walk-up.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 1,
+        "cropPx": [
+          545,
+          15,
+          253,
+          693
+        ],
+        "flipX": true,
+        "atlasRectPx": [
+          576,
+          672,
+          192,
+          224
+        ]
+      },
+      {
+        "direction": "up",
+        "pose": "walk-4",
+        "file": "artisan/up-walk-4.png",
+        "hiResCutout": "originals/up-walk-4-cutout.png",
+        "source": "originals/walk-up.png",
+        "sourceSizePx": [
+          2172,
+          724
+        ],
+        "sourceCell": 2,
+        "cropPx": [
+          964,
+          17,
+          245,
+          691
+        ],
+        "flipX": true,
+        "atlasRectPx": [
+          768,
+          672,
+          192,
+          224
+        ]
+      }
+    ]
+  }
+}

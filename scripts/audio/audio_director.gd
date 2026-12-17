@@ -48,6 +48,8 @@ const THEMES := {
 }
 
 var _volume := DEFAULT_VOLUME.duplicate()
+## Where volumes are kept; "" keeps them in memory only (tests).
+var settings_path := SETTINGS_PATH
 var _music: Array[AudioStreamPlayer] = []
 var _ambient: Array[AudioStreamPlayer] = []
 var _sfx: AudioStreamPlayer
@@ -95,11 +97,12 @@ func set_volume(bus: String, value: float) -> void:
 	var cfg := ConfigFile.new()
 	for b: String in _volume:
 		cfg.set_value("volume", b, _volume[b])
-	cfg.save(SETTINGS_PATH)
+	if not settings_path.is_empty():
+		cfg.save(settings_path)
 
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) == OK:
+	if not settings_path.is_empty() and cfg.load(settings_path) == OK:
 		for b: String in _volume:
 			var v: Variant = cfg.get_value("volume", b, _volume[b])
 			if (v is float or v is int) and is_finite(float(v)):

@@ -1,0 +1,218 @@
+{
+  "format": "mining-workshop-slice-art",
+  "version": 1,
+  "temporary": true,
+  "sprites": {
+    "base": {
+      "file": "workshop.png",
+      "texel_scale": 2
+    },
+    "house": {
+      "file": "house.png",
+      "texel_scale": 2
+    },
+    "ore:iron:secured": {
+      "file": "ore-iron-secured.png",
+      "texel_scale": 2
+    },
+    "ore:coal:secured": {
+      "file": "ore-coal-secured.png",
+      "texel_scale": 2
+    },
+    "ore:crystal:discovered": {
+      "file": "ore-crystal-discovered.png",
+      "texel_scale": 2
+    },
+    "ore:crystal:secured": {
+      "file": "ore-crystal-secured.png",
+      "texel_scale": 2
+    }
+  },
+  "hero": {
+    "idle": {
+      "file": "player-idle-atlas.png"
+    },
+    "walk": {
+      "file": "player-walk-atlas.png",
+      "fps": 8
+    }
+  },
+  "layers": {
+    "birch-canopy": {
+      "file": "birch-canopy.png"
+    },
+    "earth-peek": {
+      "file": "earth-peek.png"
+    },
+    "earth-worn": {
+      "file": "earth-worn.png"
+    },
+    "fir-canopy": {
+      "file": "fir-canopy.png"
+    },
+    "grass-base": {
+      "file": "grass-base.png"
+    },
+    "grass-light": {
+      "file": "grass-light.png"
+    },
+    "grass-open": {
+      "file": "grass-open.png"
+    },
+    "grass-shade": {
+      "file": "grass-shade.png"
+    },
+    "hornbeam-canopy": {
+      "file": "hornbeam-canopy.png"
+    },
+    "litter-edge": {
+      "file": "litter-edge.png"
+    },
+    "litter-pocket": {
+      "file": "litter-pocket.png"
+    },
+    "moss-damp": {
+      "file": "moss-damp.png"
+    },
+    "moss-patch": {
+      "file": "moss-patch.png"
+    },
+    "oak-canopy": {
+      "file": "oak-canopy.png"
+    },
+    "path-e": {
+      "file": "path-e.png"
+    },
+    "path-es": {
+      "file": "path-es.png"
+    },
+    "path-esw": {
+      "file": "path-esw.png"
+    },
+    "path-ew": {
+      "file": "path-ew.png"
+    },
+    "path-n": {
+      "file": "path-n.png"
+    },
+    "path-ne": {
+      "file": "path-ne.png"
+    },
+    "path-nes": {
+      "file": "path-nes.png"
+    },
+    "path-nesw": {
+      "file": "path-nesw.png"
+    },
+    "path-new": {
+      "file": "path-new.png"
+    },
+    "path-ns": {
+      "file": "path-ns.png"
+    },
+    "path-nsw": {
+      "file": "path-nsw.png"
+    },
+    "path-nw": {
+      "file": "path-nw.png"
+    },
+    "path-s": {
+      "file": "path-s.png"
+    },
+    "path-sw": {
+      "file": "path-sw.png"
+    },
+    "path-w": {
+      "file": "path-w.png"
+    },
+    "pine-canopy": {
+      "file": "pine-canopy.png"
+    },
+    "spruce-canopy": {
+      "file": "spruce-canopy.png"
+    },
+    "workshop-approach-a": {
+      "file": "workshop-approach-a.png"
+    },
+    "workshop-approach-b": {
+      "file": "workshop-approach-b.png"
+    },
+    "workshop-apron-ne": {
+      "file": "workshop-apron-ne.png"
+    },
+    "workshop-apron-nw": {
+      "file": "workshop-apron-nw.png"
+    },
+    "workshop-apron-se": {
+      "file": "workshop-apron-se.png"
+    },
+    "workshop-apron-sw": {
+      "file": "workshop-apron-sw.png"
+    },
+    "yard-e": {
+      "file": "yard-e.png"
+    },
+    "yard-es": {
+      "file": "yard-es.png"
+    },
+    "yard-fill": {
+      "file": "yard-fill.png"
+    },
+    "yard-n": {
+      "file": "yard-n.png"
+    },
+    "yard-ne": {
+      "file": "yard-ne.png"
+    },
+    "yard-nw": {
+      "file": "yard-nw.png"
+    },
+    "yard-s": {
+      "file": "yard-s.png"
+    },
+    "yard-sw": {
+      "file": "yard-sw.png"
+    },
+    "yard-w": {
+      "file": "yard-w.png"
+    }
+  },
+  "props": [
+    {
+      "id": "signal-beacon",
+      "anchor": "base",
+      "offset": [
+        37,
+        -24
+      ],
+      "file": "signal-beacon.png"
+    },
+    {
+      "id": "repair-spares",
+      "anchor": "house",
+      "offset": [
+        44,
+        -17
+      ],
+      "file": "repair-spares.png"
+    },
+    {
+      "id": "meadow-verge",
+      "anchor": "base",
+      "offset": [
+        -52,
+        64
+      ],
+      "file": "meadow-verge.png"
+    },
+    {
+      "id": "ore-verge",
+      "anchor": "base",
+      "offset": [
+        116,
+        67
+      ],
+      "file": "ore-verge.png"
+    }
+  ]
+}

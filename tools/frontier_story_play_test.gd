@@ -38,6 +38,7 @@ func _run() -> void:
 		return
 	if not await _room("swamp", ["diagram", "ground", "return", "supply", "swamp_path"]):
 		return
+	workshop.state.completed_research["crystalSeparator"] = true # 결정 분리 장치 frees the scientist
 	if not await _room("crystal", ["signal", "east", "east", "west", "shutter", "shutter"]):
 		return
 	if not await _room("village", ["drainage", "observatory", "table", "lab", "lab"]):
