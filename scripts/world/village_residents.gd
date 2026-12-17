@@ -24,8 +24,10 @@ static func find(id: String) -> Dictionary:
 	return {}
 
 ## Game hour (0..24) of an active-seconds count.
+## The village clock: a game day (900 active seconds) starts at day_starts_at o'clock, so a new game opens in
+## the morning with people about.
 static func hour_of(active_seconds: float) -> float:
-	return fmod(active_seconds, DAY_SECONDS) / float(data().hour_seconds)
+	return fmod(fmod(active_seconds, DAY_SECONDS) / float(data().hour_seconds) + float(data().get("day_starts_at", 0)), 24.0)
 
 static func day_of(active_seconds: float) -> int:
 	return floori(active_seconds / DAY_SECONDS)

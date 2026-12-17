@@ -136,6 +136,8 @@ func _run() -> void:
 	var here: Array = game.residents_view().map(func(r: Dictionary) -> String: return r.id)
 	_check("merchant" in here and "gardener" in here and "smith" in here, "three villagers from the start: %s" % [here])
 	_check(not "moss_crafter" in here and not "scientist" in here and not "survivor" in here, "the others come later")
+	_check(is_equal_approx(Residents.hour_of(0.0), 6.0) and is_equal_approx(Residents.hour_of(900.0 * 2), 6.0), "each game day starts at 6 o'clock")
+	_check(game.residents_view().any(func(r: Dictionary) -> bool: return r.at != null), "a new game has someone out and about")
 	var merchant := Residents.find("merchant")
 	var anchors: Dictionary = game.resident_anchors()
 	_check(Residents.position(merchant, 3.0, anchors) == null, "at night the merchant is home")
