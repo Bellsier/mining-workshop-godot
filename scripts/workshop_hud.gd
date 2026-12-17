@@ -2028,8 +2028,8 @@ func _render_mining(mining: Dictionary, hint: String, inventory: Dictionary, gol
 			var text := "아직 탐사하지 않은 채굴장이에요. 고유 광물: %s" % ", ".join(names)
 			if not group.recipes.is_empty():
 				text += " · 관련 제작품: " + ", ".join(PackedStringArray(group.recipes))
-			# Same price as 확장 above, which also makes room for workers: say so before the choice is made.
-			text += " · 탐사만 하면 인부 정원은 그대로예요."
+			# Same price and the same room for workers as 확장 above; only the base level stays.
+			text += " · 탐사로 열어도 인부 정원 +%d명 (거점 레벨은 그대로)" % int(mining.base.get("cap_step", 0))
 			var cost: Dictionary = group.cost
 			_add_row("잠김 · " + str(group.name), text, "탐사 (%s)" % _cost_text(cost), "open_site", str(group.id),
 				gold >= float(cost.gold) and _has_items(inventory, cost.products))

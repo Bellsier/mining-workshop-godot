@@ -227,7 +227,9 @@ func _every_tab_renders() -> void:
 	hud._active_tab = Hud.TAB_WORKERS
 	hud._refresh(true)
 	texts = _labels(hud._rows)
-	_check(texts.any(func(t: String) -> bool: return t.contains("/ 8명")), "the 인부 tab shows the worker cap")
+	# The web run opened 마정석 광맥 with 탐사 at base Lv.1: the web shows 8; here it is 12, since an area opened
+	# either way makes room (director decision 2026-12-17, plan C; site_worker_room_test).
+	_check(texts.any(func(t: String) -> bool: return t.contains("/ 12명")), "the 인부 tab shows the worker cap")
 	_check(texts.any(func(t: String) -> bool: return t.begins_with("방금 뽑음")), "the 인부 tab shows the last pull")
 	hud.queue_free()
 	game.free()

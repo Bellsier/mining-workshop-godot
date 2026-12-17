@@ -1659,7 +1659,15 @@ func hire(id: String) -> bool:
 ## Workers the base holds: CAP_BASE + CAP_PER_BASE_LEVEL per base level above 1 (web workerCap).
 func worker_cap() -> int:
 	var rules: Dictionary = data.balance.worker
-	return int(rules.CAP_BASE) + int(rules.CAP_PER_BASE_LEVEL) * maxi(0, world.base_level - 1)
+	# Director decision 2026-12-17 (plan C): every area opened after the first counts, whether "확장" or "탐사"
+	# opened it; the base level still counts where it is higher. Worked out here and never stored, so a save that
+	# opened areas with 탐사 gets the room it lacked and loading it again adds nothing.
+	var opened := 0
+	# The first area is open from the start and gives no room of its own.
+	for key: String in data.balance.world.EXPANSION_SITE_ORDER.slice(1):
+		if state.unlocked_sites.get(key, false) == true:
+			opened += 1
+	return int(rules.CAP_BASE) + int(rules.CAP_PER_BASE_LEVEL) * maxi(maxi(0, world.base_level - 1), opened)
 
 ## A worker stat upgrade: mining, carry or move +1 for gold, at most STAT_MAX_LEVEL times (web upgradeWorkerStat).
 func worker_upgrade_cost(worker: Dictionary, stat: String) -> int:

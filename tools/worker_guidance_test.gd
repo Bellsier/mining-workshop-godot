@@ -1,7 +1,7 @@
 extends SceneTree
 ## Guidance about workers never asks for what cannot be done:
 ## - with every place taken and nobody on iron (or coal), the next step says to move a worker, not to hire one;
-## - the 채굴 tab says which of the two equally priced buttons also makes room for workers ("확장", not "탐사").
+## - the 채굴 tab says that both "확장" and "탐사" make room for workers.
 ##   godot --headless --path . --script res://tools/worker_guidance_test.gd
 ## Prints "WORKER GUIDANCE PASS" and exits 0, or lists the failures and exits 1. Writes no files.
 
@@ -54,6 +54,6 @@ func _run() -> void:
 	_texts(hud, texts)
 	var all := "\n".join(texts)
 	_check(all.contains("확장하면 인부 정원 +4명"), "the base row says what expanding adds")
-	_check(all.contains("정원은 그대로"), "an area opened by 탐사 says the room for workers stays")
+	_check(all.contains("탐사로 열어도 인부 정원 +4명"), "an area opened by 탐사 says it makes room for workers too")
 	print("WORKER GUIDANCE PASS" if _failures == 0 else "WORKER GUIDANCE FAIL %d" % _failures)
 	quit(0 if _failures == 0 else 1)
