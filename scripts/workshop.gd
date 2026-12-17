@@ -550,6 +550,7 @@ func set_aside_protected(replacement: Dictionary) -> bool:
 
 func _restore(source: Dictionary, mark_changes := true) -> void:
 	npc_talk.begin_generation()
+	_held_items = {}
 	if mark_changes:
 		# What is in hand in the garden belongs to the game that was running, not to the save read now.
 		garden_ui.carry = -1
@@ -1783,25 +1784,24 @@ func tech_facts() -> Dictionary:
 		"large": world.seeded.get("size") == World.LARGE_SEEDED_SIZE}
 
 func tech_rows() -> Array:
-	return TechTree.evaluate(tech_facts(), state.get("tech_seen", {}))
+	return TechTree.evaluate(tech_facts(), {})
 
-## What was found or learned stays so: written into state.tech_seen ("seen" / "learned"), along with the items
-## held so far (state.tech_items). Only ever adds. Returns true when something new was written.
+## Items seen in stock while this game runs; not saved (what is in stock is in the save already).
+var _held_items := {}
+
+## Every other condition the tree reads is a lasting record (research, areas, story, village...). Stock is not:
+## an item that runs out is written into state.tech_items then, and only then, so loading or saving a game
+## never changes it. Returns true when something was written.
 func _record_tech() -> bool:
-	var seen: Dictionary = state.get("tech_seen", {})
 	var items: Dictionary = state.get("tech_items", {})
 	var added := false
 	for id: String in state.inventory:
-		if float(state.inventory[id]) > 0.0 and not items.has(id):
+		if float(state.inventory[id]) > 0.0:
+			_held_items[id] = true
+		elif _held_items.has(id) and not items.has(id):
 			items[id] = true
 			added = true
-	for entry: Dictionary in tech_rows():
-		var mark := "learned" if entry.status == TechTree.LEARNED else ("seen" if entry.status != TechTree.HIDDEN else "")
-		if not mark.is_empty() and seen.get(entry.id) != mark and seen.get(entry.id) != "learned":
-			seen[entry.id] = mark
-			added = true
 	if added:
-		state["tech_seen"] = seen
 		state["tech_items"] = items
 		_mark_dirty(true)
 	return added
@@ -2872,9 +2872,9 @@ func _clean_values() -> void:
 		for stat in ["miningLvl", "carryLvl", "moveLvl"]:
 			if worker.has(stat) and not _is_count(worker[stat]):
 				worker[stat] = 0
-	# Technology memory: node or item ids with "seen"/"learned" (or true for items); anything else is dropped.
-	state["tech_seen"] = _only(state.get("tech_seen"), func(v: Variant) -> bool: return v is String and v in ["seen", "learned"])
-	state["tech_items"] = _only(state.get("tech_items"), func(v: Variant) -> bool: return is_same(v, true))
+	# Items that ran out after being held (the technology tree's memory); anything but true is dropped.
+	if state.has("tech_items"):
+		state["tech_items"] = _only(state.get("tech_items"), func(v: Variant) -> bool: return is_same(v, true))
 	if not _valid_worker(state.last_pull):
 		state.last_pull = {}
 	Delivery.clean(data, state)

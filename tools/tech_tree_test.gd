@@ -134,6 +134,9 @@ func _run() -> void:
 	_check(game.import_save(JSON.stringify(old)), "a save without tree memory loads")
 	_check(_status("workshopBuild") == TechTree.LEARNED and _status("geologicalSurvey") == TechTree.OPEN, "its research is learned and what follows is open")
 	_check(game.state.completed_research.size() == 2, "nothing is added to its research")
+	_check(not JSON.parse_string(game.export_save()).state.has("tech_items"), "loading it adds no tree memory to the save")
+	game._tick()
+	_check(not JSON.parse_string(game.export_save()).state.has("tech_items"), "nor does time passing while nothing runs out")
 
 	# 7. The 연구 tab.
 	game._restore({})
@@ -147,10 +150,10 @@ func _run() -> void:
 		await process_frame
 		var texts := _texts(hud._rows)
 		_check(texts.any(func(t: String) -> bool: return t.contains("제작소 건설")), "%s: research is listed" % size)
-		_check(texts.any(func(t: String) -> bool: return t.contains("???")), "%s: nodes not found are listed as ???" % size)
+		_check(texts.any(func(t: String) -> bool: return t.begins_with("미발견 ")), "%s: nodes not found are counted, not named" % size)
 		for row: Dictionary in TechTree.tree().nodes:
 			if _status(row.id) == TechTree.HIDDEN and row.has("name"):
-				_check(not texts.any(func(t: String) -> bool: return t.ends_with("단계 · " + row.name)), "%s: %s stays hidden" % [size, row.name])
+				_check(not texts.any(func(t: String) -> bool: return t.ends_with("단계 · " + row.name) or (t.begins_with("습득: ") and t.contains(row.name))), "%s: %s stays hidden" % [size, row.name])
 	print("TECH TREE PASS (%d checks)" % _checks if _failures == 0 else "TECH TREE FAIL %d" % _failures)
 	quit(0 if _failures == 0 else 1)
 

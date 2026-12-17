@@ -1368,11 +1368,12 @@ func _render_research(research: Array, completed: Dictionary, inventory: Diction
 				break
 		_add_row(title, details, "연구", "unlock", id, ready)
 
-## The technology tree (data/tech_tree.json): one heading per field, its nodes by stage. A node not found yet
-## shows only "미발견" and its stage; the others show their state, region, description, what they still need
-## and, for research and studies, the cost and the 연구 button (same action and id as before).
+## The technology tree (data/tech_tree.json): one heading per field with how many nodes are learned. Learned
+## practice nodes share one line, nodes not found yet one line ("미발견 N개", stages only, no names); the rest
+## get a card with their state, region, description, what they still need and, for research and studies, the
+## cost and the 연구 button (same action and id as before). Short enough for a phone screen.
 func _render_tech(tech: Array, research: Array, inventory: Dictionary, gold: float) -> void:
-	var legend := _label("습득 · 연구 가능 · 조건 미충족 · 미발견 — 기술은 재료 발견, 제작, 연구, 마을, 탐험과 이야기로 찾아요.", 10)
+	var legend := _label("습득 · 연구 가능 · 조건 미충족 · 미발견 — 재료, 제작, 연구, 마을, 탐험과 이야기로 기술을 찾아요.", 10)
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	legend.add_theme_color_override("font_color", MUTED)
 	_rows.add_child(legend)
@@ -1385,22 +1386,28 @@ func _render_tech(tech: Array, research: Array, inventory: Dictionary, gold: flo
 			fields.append(item.field)
 	for field: String in fields:
 		var rows: Array = tech.filter(func(t: Dictionary) -> bool: return t.field == field)
-		var learned := rows.filter(func(t: Dictionary) -> bool: return int(t.status) == 3).size()
-		_rows.add_child(_label("%s  %d/%d" % [field, learned, rows.size()], 12))
 		rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.stage) < int(b.stage))
+		var done := rows.filter(func(t: Dictionary) -> bool: return int(t.status) == 3)
+		var hidden := rows.filter(func(t: Dictionary) -> bool: return int(t.status) == 0)
+		_rows.add_child(_label("%s  %d/%d" % [field, done.size(), rows.size()], 12))
+		if not done.is_empty():
+			var names := PackedStringArray(done.map(func(t: Dictionary) -> String: return str(t.name)))
+			var line := _label("습득: " + ", ".join(names), 10)
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			line.add_theme_color_override("font_color", MUTED)
+			_rows.add_child(line)
 		for item: Dictionary in rows:
 			var status := int(item.status)
-			if status == 0:
-				_add_row("%d단계 · ???" % int(item.stage), "미발견")
+			if status == 0 or status == 3:
 				continue
-			var parts := PackedStringArray([str(item.status_text)])
+			var parts := PackedStringArray(["도전 가능" if item.kind == "practice" and status == 2 else str(item.status_text)])
 			if not str(item.get("region", "")).is_empty():
 				parts.append(str(item.region))
 			parts.append(str(item.get("desc", "")))
 			if not item.get("missing", []).is_empty():
 				parts.append("먼저: " + ", ".join(PackedStringArray(item.missing)))
 			var title := "%d단계 · %s" % [int(item.stage), item.name]
-			if item.kind == "practice" or status == 3:
+			if item.kind == "practice":
 				_add_row(title, " · ".join(parts))
 				continue
 			var cost: Dictionary = item.get("cost", {})
@@ -1409,6 +1416,11 @@ func _render_tech(tech: Array, research: Array, inventory: Dictionary, gold: flo
 			parts.append(("%d G" % money) + ("" if needs.is_empty() else " · " + _describe_items(needs)))
 			var ready := status == 2 and gold >= money and _has_items(inventory, needs) and bool(available.get(item.id, true))
 			_add_row(title, " · ".join(parts), "연구", "unlock", str(item.id), ready)
+		if not hidden.is_empty():
+			var stages := PackedStringArray(hidden.map(func(t: Dictionary) -> String: return "%d단계" % int(t.stage)))
+			var note := _label("미발견 %d개 (%s)" % [hidden.size(), ", ".join(stages)], 10)
+			note.add_theme_color_override("font_color", MUTED)
+			_rows.add_child(note)
 
 ## Alternative recipes opened by the technology tree: crafted by hand, at once, into the same product.
 func _render_variants(variants: Array, inventory: Dictionary) -> void:

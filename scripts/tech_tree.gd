@@ -7,8 +7,8 @@ extends RefCounted
 ##   study     a new research, bought from the tree; kept in completed_research like the others
 ##   practice  learned by doing (its "learn" conditions); costs nothing and grants nothing by itself
 ## A node is shown with its details once discovered: a condition in "discover" (any), or from the start when it
-## has none. What was discovered or learned is remembered in state.tech_seen, so selling the last steel never
-## takes a learned node away. Personal proficiency (BLUEPRINT 23.5) is a separate system and is not built here.
+## has none. Every condition reads a lasting record; for stock, state.tech_items keeps the items that ran out,
+## so selling the last steel never takes a learned node away. Personal proficiency (BLUEPRINT 23.5) is a separate system and is not built here.
 
 const PATH := "res://data/tech_tree.json"
 
@@ -67,9 +67,9 @@ static func met(condition: String, facts: Dictionary) -> bool:
 	return false
 
 
-## Every node with its state, in data order. facts: see Workshop.tech_facts(). seen: state.tech_seen.
-## A practice is learned when all its "learn" conditions hold (or it was learned before); research and study
-## nodes are learned when completed_research says so.
+## Every node with its state, in data order. facts: see Workshop.tech_facts(). seen: node ids known to be
+## learned already (none so far: every condition reads a lasting record). A practice is learned when all its
+## "learn" conditions hold; research and study nodes when completed_research says so.
 static func evaluate(facts: Dictionary, seen: Dictionary) -> Array:
 	var rows: Array = []
 	var learned := {}
@@ -81,7 +81,7 @@ static func evaluate(facts: Dictionary, seen: Dictionary) -> Array:
 				learned[row.id] = true
 	for row: Dictionary in tree().nodes:
 		var id: String = row.id
-		var discovered: bool = seen.has(id) or learned.has(id) or row.get("discover", []).is_empty() \
+		var discovered: bool = learned.has(id) or row.get("discover", []).is_empty() \
 			or row.discover.any(func(c: String) -> bool: return met(c, facts))
 		var missing: Array = row.get("requires", []).filter(func(r: String) -> bool: return not learned.has(r))
 		var status := LEARNED if learned.has(id) else (HIDDEN if not discovered else (BLOCKED if not missing.is_empty() else OPEN))
@@ -94,7 +94,7 @@ static func _learned(row: Dictionary, facts: Dictionary, seen: Dictionary) -> bo
 		"research", "study":
 			return facts.research.get(row.id, false) == true
 		_:
-			return seen.get(row.id) == "learned" or row.get("learn", []).all(func(c: String) -> bool: return met(c, facts))
+			return seen.has(row.id) or row.get("learn", []).all(func(c: String) -> bool: return met(c, facts))
 
 
 ## Problems in the data: unknown fields, stages, regions, conditions or nodes, requires that loop, variants
