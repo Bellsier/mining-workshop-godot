@@ -126,8 +126,8 @@ jobs:
       - name: Damaged saves, random play, imports during play and worker guidance
         shell: bash
         run: |
-          tools/run_godot_qa.sh 400 "$QA_LOG_DIR/save-fuzz.log" 'SAVE FUZZ PASS' godot --headless --path . --script res://tools/save_fuzz_test.gd
-          tools/run_godot_qa.sh 300 "$QA_LOG_DIR/play-fuzz.log" 'PLAY FUZZ PASS' godot --headless --path . --script res://tools/play_fuzz_test.gd
+          tools/run_godot_qa.sh 400 "$QA_LOG_DIR/save-fuzz.log" 'SAVE FUZZ PASS \([0-9]+ cases, [0-9]+ taken\)' godot --headless --path . --script res://tools/save_fuzz_test.gd
+          tools/run_godot_qa.sh 300 "$QA_LOG_DIR/play-fuzz.log" 'PLAY FUZZ PASS \([0-9]+ steps\)' godot --headless --path . --script res://tools/play_fuzz_test.gd
           MINING_QA_ISOLATED=1 XDG_DATA_HOME="$(mktemp -d)" tools/run_godot_qa.sh 90 "$QA_LOG_DIR/import-session.log" 'IMPORT SESSION PASS' godot --headless --path . --script res://tools/import_session_test.gd
           tools/run_godot_qa.sh 90 "$QA_LOG_DIR/worker-guidance.log" 'WORKER GUIDANCE PASS' godot --headless --path . --script res://tools/worker_guidance_test.gd
       - name: Crafting economy candidate table (design only, not read by the game)
