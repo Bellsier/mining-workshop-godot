@@ -1,6 +1,6 @@
 extends SceneTree
 ## How long the economy takes, measured on the real game rules (no formulas of its own):
-##   godot --headless --path . --script res://tools/economy_pacing.gd [-- --taps=2 --hours=6 --seeds=5]
+##   godot --headless --path . --script res://tools/economy_pacing.gd [-- --taps=2 --hours=6 --seeds=5 --tech]
 ## A simple player mines by hand `taps` times a second while few workers are there, keeps the workers on what the
 ## next goal lacks, and buys the goals below in order. Prints, per goal, the median active minutes over the seeds,
 ## and how long each "다음 할 일" line stayed up (the longest first). It is a measurement, not a pass/fail test:
@@ -113,6 +113,28 @@ func _play(number: int, reached: Dictionary, hints: Dictionary) -> void:
 			print("  %d min: %.0f G, %s" % [roundi(clock / 60.0), game.state.gold, JSON.stringify(game.state.inventory)])
 
 
+## With --tech: buy a found study once its price is a small part of the purse, then make steel and bricks the
+## alternative way while iron or coal is the short one.
+func _use_tech(need: Dictionary) -> void:
+	for entry: Dictionary in game.tech_rows():
+		if entry.row.kind == "study" and entry.status == game.TechTree.OPEN:
+			var cost: Dictionary = game._research_cost(entry.row)
+			if float(game.state.gold) >= 3.0 * float(cost.gold):
+				game.unlock(entry.id)
+	for i in 200:
+		var iron := float(game.state.inventory.get("iron", 0))
+		var coal := float(game.state.inventory.get("coal", 0))
+		var made := false
+		if coal * 2.0 < iron:
+			made = game.craft_variant("manaFluxSteel")
+		elif iron < coal * 2.0:
+			made = game.craft_variant("crystalBondSteel")
+		if need.has("coalBrick") or float(game.state.inventory.get("coalBrick", 0)) < 4.0:
+			made = game.craft_variant("manaBrick") or made
+		if not made:
+			break
+
+
 ## Everything the products are made from, all the way down.
 func _parts(ids: Array) -> Dictionary:
 	var found := {}
@@ -192,6 +214,8 @@ func _decide(goal: Dictionary) -> void:
 		if want.is_empty():
 			want = "iron" if float(game.state.inventory.get("iron", 0)) <= 2.0 * float(game.state.inventory.get("coal", 0)) else "coal"
 		game.mine(want)
+	if "--tech" in OS.get_cmdline_user_args():
+		_use_tech(need)
 	_make(need)
 	# Orders ask for products: keep a delivery's worth, sell the rest.
 	for company: Dictionary in game.Delivery.offers(game.data, game.state):

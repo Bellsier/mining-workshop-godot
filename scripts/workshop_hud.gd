@@ -648,12 +648,16 @@ func _refresh(force := false) -> void:
 			_render_huts(state.get("huts", {}), recipes, inventory, gold, auto_unlocked)
 			_render_upgrades(state.get("upgrades", []).filter(func(u: Dictionary) -> bool: return u.id in ["hq_level", "craft_facility"]), inventory, gold)
 			_render_recipes(recipes, inventory, automation, auto_unlocked)
+			_render_variants(state.get("variants", []), inventory)
 		TAB_SELL: _render_sales(resources, products, recipes, inventory, automation, gold)
 		TAB_WORKERS:
 			_render_workers(state.get("workers", []), state.get("worker_details", []), resources, gold, int(state.get("worker_cap", 0)), str(state.get("last_pull", "")))
 		TAB_RESEARCH:
 			_render_tunnel(state.get("tunnel", {}), state.get("completed_research", {}), inventory, gold)
-			_render_research(state.get("research", []), state.get("completed_research", {}), inventory, gold)
+			if state.has("tech"):
+				_render_tech(state.tech, state.get("research", []), inventory, gold)
+			else:
+				_render_research(state.get("research", []), state.get("completed_research", {}), inventory, gold)
 		TAB_DELIVERY: _render_deliveries(state.get("deliveries", state.get("delivery_offers", [])), int(state.get("reputation", 0)),
 			state.get("companies", {}), recipes, float(state.get("multiplier", 1.0)))
 		TAB_VILLAGE:
@@ -987,9 +991,9 @@ func _panel_key(state: Dictionary, inventory: Dictionary, recipes: Array, gold: 
 				# Seconds left in tenths, like the web hut card; the rest only when it changes.
 				var upgrade_gold := float(hut.get("upgrade", {}).get("gold", INF))
 				huts.append([hut.id, hut.level, hut.recipe, hut.auto, hut.status, ceili(float(hut.progress) * 10.0), gold >= upgrade_gold])
-			return JSON.stringify([visible_quantities, automation, completed, remaining, huts, state.get("huts", {}).get("plan", {}), state.get("huts", {}).get("block", ""), state.get("upgrades", []), floorf(gold)])
+			return JSON.stringify([visible_quantities, automation, completed, remaining, state.get("variants", []), huts, state.get("huts", {}).get("plan", {}), state.get("huts", {}).get("block", ""), state.get("upgrades", []), floorf(gold)])
 		TAB_SELL: return JSON.stringify([shown_quantities, automation, gold])
-		TAB_RESEARCH: return JSON.stringify([state.get("tunnel", {}), visible_quantities, completed, floorf(gold)])
+		TAB_RESEARCH: return JSON.stringify([state.get("tunnel", {}), visible_quantities, completed, floorf(gold), state.get("tech", [])])
 		TAB_VILLAGE: return JSON.stringify([_workshop.state.get("guide_company", false), _workshop.state.get("travel_mode", "walk"), _workshop.vigor_level(), _workshop.state.has("rest"), _workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
 	return str(_active_tab)
 
@@ -1363,6 +1367,54 @@ func _render_research(research: Array, completed: Dictionary, inventory: Diction
 				ready = false
 				break
 		_add_row(title, details, "연구", "unlock", id, ready)
+
+## The technology tree (data/tech_tree.json): one heading per field, its nodes by stage. A node not found yet
+## shows only "미발견" and its stage; the others show their state, region, description, what they still need
+## and, for research and studies, the cost and the 연구 button (same action and id as before).
+func _render_tech(tech: Array, research: Array, inventory: Dictionary, gold: float) -> void:
+	var legend := _label("습득 · 연구 가능 · 조건 미충족 · 미발견 — 기술은 재료 발견, 제작, 연구, 마을, 탐험과 이야기로 찾아요.", 10)
+	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	legend.add_theme_color_override("font_color", MUTED)
+	_rows.add_child(legend)
+	var available := {}
+	for study in research:
+		available[_item_id(study)] = bool(study.get("available", true))
+	var fields: Array = []
+	for item: Dictionary in tech:
+		if not fields.has(item.field):
+			fields.append(item.field)
+	for field: String in fields:
+		var rows: Array = tech.filter(func(t: Dictionary) -> bool: return t.field == field)
+		var learned := rows.filter(func(t: Dictionary) -> bool: return int(t.status) == 3).size()
+		_rows.add_child(_label("%s  %d/%d" % [field, learned, rows.size()], 12))
+		rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.stage) < int(b.stage))
+		for item: Dictionary in rows:
+			var status := int(item.status)
+			if status == 0:
+				_add_row("%d단계 · ???" % int(item.stage), "미발견")
+				continue
+			var parts := PackedStringArray([str(item.status_text)])
+			if not str(item.get("region", "")).is_empty():
+				parts.append(str(item.region))
+			parts.append(str(item.get("desc", "")))
+			if not item.get("missing", []).is_empty():
+				parts.append("먼저: " + ", ".join(PackedStringArray(item.missing)))
+			var title := "%d단계 · %s" % [int(item.stage), item.name]
+			if item.kind == "practice" or status == 3:
+				_add_row(title, " · ".join(parts))
+				continue
+			var cost: Dictionary = item.get("cost", {})
+			var money := int(cost.get("gold", 0))
+			var needs: Dictionary = cost.get("products", {})
+			parts.append(("%d G" % money) + ("" if needs.is_empty() else " · " + _describe_items(needs)))
+			var ready := status == 2 and gold >= money and _has_items(inventory, needs) and bool(available.get(item.id, true))
+			_add_row(title, " · ".join(parts), "연구", "unlock", str(item.id), ready)
+
+## Alternative recipes opened by the technology tree: crafted by hand, at once, into the same product.
+func _render_variants(variants: Array, inventory: Dictionary) -> void:
+	for v: Dictionary in variants:
+		_add_row("대체 제작 · " + str(v.name), "%s  →  %s %d개" % [_describe_items(v.need), _name_for(str(v.product)), int(v.out)],
+			"제작", "craft_variant", str(v.id), _has_items(inventory, v.need))
 
 ## Free delivery choices per company (product and quantity), kept while the tab redraws.
 var _ship_choice := {}

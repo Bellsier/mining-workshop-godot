@@ -16,6 +16,7 @@ const Save = preload("res://scripts/workshop_save.gd")
 const Delivery = preload("res://scripts/workshop_delivery.gd")
 const Village = preload("res://scripts/workshop_village.gd")
 const CraftHuts = preload("res://scripts/craft_huts.gd")
+const TechTree = preload("res://scripts/tech_tree.gd")
 const VillageLayout = preload("res://scripts/village_layout.gd")
 const Hud = preload("res://scripts/workshop_hud.gd")
 const WorldTerrainScript = preload("res://scripts/world/world_terrain.gd")
@@ -1448,7 +1449,8 @@ func snapshot() -> Dictionary:
 		"hint": next_hint(), "worker_cap": worker_cap(), "last_pull": _last_pull_text(), "garden": _garden_snapshot(),
 		"companies": Delivery.companies_view(data, state, float(data.balance.research.TRADE_INTERVAL_SEC) if state.completed_research.get("fastTrade", false)
 			else float(data.balance.delivery.TRADE_INTERVAL_SEC)), "multiplier": _multiplier(), "deliveries": Delivery.offers(data, state),
-		"reputation": Delivery.reputation(data, state), "village": Village.snapshot(data, state.village), "save_error": _save_error}
+		"reputation": Delivery.reputation(data, state), "village": Village.snapshot(data, state.village), "save_error": _save_error,
+		"tech": tech_view(), "variants": variant_view()}
 
 func _worker_effective(worker: Dictionary) -> float:
 	return float(worker.get("mining", 0)) * float(worker.get("carry", 0)) * float(worker.get("move", 0)) \
@@ -1725,6 +1727,8 @@ func unlock(id: String) -> bool:
 		state.completed_research[id] = true
 		return _updated("시범 설비 연구 · " + str(PREVIEW_STUDIES[id].name))
 	var row: Dictionary = _tables.research.get(id, {})
+	if row.is_empty() and TechTree.node(id).get("kind") == "study":
+		return _learn_study(id)
 	if row.is_empty() or state.completed_research.get(id, false):
 		return false
 	for required: String in row.requires:
@@ -1739,6 +1743,122 @@ func unlock(id: String) -> bool:
 		world.run_survey()
 	_record_world()
 	return _updated("연구 완료 · " + row.name)
+
+## A new study from the technology tree: found, its requirements learned, paid like a research (the village
+## discount applies too). Kept in completed_research.
+func _learn_study(id: String) -> bool:
+	if input_frozen() or state.completed_research.get(id, false):
+		return false
+	var view: Dictionary = {}
+	for entry: Dictionary in tech_rows():
+		if entry.id == id:
+			view = entry
+	if view.is_empty() or view.status == TechTree.HIDDEN:
+		return false
+	if view.status == TechTree.BLOCKED:
+		return _reject("먼저 익혀야 할 기술이 있어요.")
+	if not _pay(_research_cost(view.row)):
+		return _reject("연구 비용이 부족해요.")
+	state.completed_research[id] = true
+	_record_tech()
+	return _updated("기술 습득 · " + str(view.row.name))
+
+## Facts the technology tree reads; nothing here is stored by the tree itself.
+func tech_facts() -> Dictionary:
+	var items := {}
+	for id: String in state.inventory:
+		if float(state.inventory[id]) > 0.0:
+			items[id] = true
+	for id: String in state.get("tech_items", {}):
+		items[id] = true
+	var village := {}
+	for id: String in data.village.FACILITIES:
+		if Village.is_open(data, state.village, id):
+			village[id] = true
+	var life: Dictionary = state.get("village_life", {}) if state.get("village_life") is Dictionary else {}
+	return {"items": items, "research": state.completed_research, "sites": state.unlocked_sites,
+		"story": world.story, "expedition": world.expedition, "village": village,
+		"stops": life.get("stops", {}) if life.get("stops") is Dictionary else {}, "lodge": life.get("lodge_open", false) == true,
+		"tunnel": world.tunnel_unlocked, "vein": world.mines.any(func(m: Dictionary) -> bool: return m.get("developmentState") == "secured"),
+		"large": world.seeded.get("size") == World.LARGE_SEEDED_SIZE}
+
+func tech_rows() -> Array:
+	return TechTree.evaluate(tech_facts(), state.get("tech_seen", {}))
+
+## What was found or learned stays so: written into state.tech_seen ("seen" / "learned"), along with the items
+## held so far (state.tech_items). Only ever adds. Returns true when something new was written.
+func _record_tech() -> bool:
+	var seen: Dictionary = state.get("tech_seen", {})
+	var items: Dictionary = state.get("tech_items", {})
+	var added := false
+	for id: String in state.inventory:
+		if float(state.inventory[id]) > 0.0 and not items.has(id):
+			items[id] = true
+			added = true
+	for entry: Dictionary in tech_rows():
+		var mark := "learned" if entry.status == TechTree.LEARNED else ("seen" if entry.status != TechTree.HIDDEN else "")
+		if not mark.is_empty() and seen.get(entry.id) != mark and seen.get(entry.id) != "learned":
+			seen[entry.id] = mark
+			added = true
+	if added:
+		state["tech_seen"] = seen
+		state["tech_items"] = items
+		_mark_dirty(true)
+	return added
+
+## The 연구 tab's tree: per node its field, stage, region, state, what it still needs, and its cost when bought.
+## A node not found yet shows only its field and stage.
+func tech_view() -> Array:
+	var names := {}
+	for row: Dictionary in TechTree.tree().nodes:
+		names[row.id] = _tech_name(row)
+	var out: Array = []
+	for entry: Dictionary in tech_rows():
+		var row: Dictionary = entry.row
+		var item := {"id": entry.id, "kind": row.kind, "field": TechTree.tree().fields[row.field], "field_id": row.field,
+			"stage": int(row.stage), "stage_name": TechTree.tree().stages[int(row.stage) - 1], "status": entry.status,
+			"status_text": TechTree.STATUS_TEXT[entry.status]}
+		if entry.status != TechTree.HIDDEN:
+			item["name"] = names[entry.id]
+			item["desc"] = _tech_desc(row)
+			item["region"] = TechTree.tree().regions.get(row.get("region", ""), "")
+			item["missing"] = entry.missing.map(func(r: String) -> String: return names.get(r, r))
+			if row.kind != "practice":
+				var research: Dictionary = _tables.research.get(entry.id, {})
+				item["cost"] = {} if PREVIEW_STUDIES.has(entry.id) else _research_cost(research if not research.is_empty() else row)
+		out.append(item)
+	return out
+
+func _tech_name(row: Dictionary) -> String:
+	if row.kind == "research":
+		return str(_tables.research.get(row.id, PREVIEW_STUDIES.get(row.id, {})).get("name", row.id))
+	return str(row.name)
+
+func _tech_desc(row: Dictionary) -> String:
+	if row.kind == "research":
+		return str(_tables.research.get(row.id, {}).get("desc", "시범 설비"))
+	return str(row.desc)
+
+## Alternative recipes the learned studies opened (hand crafting only).
+func variant_view() -> Array:
+	var out: Array = []
+	for id: String in TechTree.tree().variants:
+		var study := TechTree.study_for_variant(id)
+		if state.completed_research.get(study.get("id", ""), false) == true:
+			var v: Dictionary = TechTree.variant_of(id)
+			out.append({"id": id, "name": v.name, "product": v.product, "need": v.need, "out": v.out})
+	return out
+
+func craft_variant(id: String) -> bool:
+	var v := TechTree.variant_of(id)
+	var study := TechTree.study_for_variant(id)
+	if v.is_empty() or input_frozen() or state.completed_research.get(study.get("id", ""), false) != true:
+		return false
+	if not _has(v.need):
+		return _reject("재료가 부족해요.")
+	_consume(v.need)
+	_add(str(v.product), float(v.out))
+	return _updated("%s · %s 제작 완료" % [v.name, _label(str(v.product))])
 
 func _research_cost(row: Dictionary) -> Dictionary:
 	var cost: Dictionary = row.cost.duplicate()
@@ -2473,6 +2593,10 @@ func _process(delta: float) -> void:
 
 func _tick() -> bool:
 	var mutated := _ensure_village()
+	_tech_ticks += 1
+	if _tech_ticks >= TICKS_PER_SECOND:
+		_tech_ticks = 0
+		_record_tech()
 	# web tickStep runs the tunnel job last; it only reads the clock, so its place does not matter.
 	if not world.tunnel_contract.is_empty():
 		mutated = _tick_tunnel() or mutated
@@ -2715,7 +2839,10 @@ func _label(id: String) -> String:
 func _quantity(value: float) -> String:
 	return str(snappedf(value, 0.01))
 
+var _tech_ticks := 0
+
 func _updated(message := "") -> bool:
+	_record_tech()
 	_mark_dirty()
 	changed.emit()
 	if not message.is_empty():
@@ -2745,6 +2872,9 @@ func _clean_values() -> void:
 		for stat in ["miningLvl", "carryLvl", "moveLvl"]:
 			if worker.has(stat) and not _is_count(worker[stat]):
 				worker[stat] = 0
+	# Technology memory: node or item ids with "seen"/"learned" (or true for items); anything else is dropped.
+	state["tech_seen"] = _only(state.get("tech_seen"), func(v: Variant) -> bool: return v is String and v in ["seen", "learned"])
+	state["tech_items"] = _only(state.get("tech_items"), func(v: Variant) -> bool: return is_same(v, true))
 	if not _valid_worker(state.last_pull):
 		state.last_pull = {}
 	Delivery.clean(data, state)
