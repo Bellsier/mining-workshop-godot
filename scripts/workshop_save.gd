@@ -362,7 +362,8 @@ static func _is_json_value(value: Variant) -> bool:
 			return true
 		TYPE_DICTIONARY:
 			for key: Variant in value:
-				if not key is String or not _is_json_value(value[key]):
+				# A StringName key is the same text in the file; refusing it stopped every later save.
+				if not (key is String or key is StringName) or not _is_json_value(value[key]):
 					return false
 			return true
 	return false

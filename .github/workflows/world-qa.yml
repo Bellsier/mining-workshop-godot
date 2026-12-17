@@ -123,6 +123,13 @@ jobs:
       - name: Economy stage A keeps every permit, delivery and trade number
         shell: bash
         run: tools/run_godot_qa.sh 120 "$QA_LOG_DIR/economy-stage-a.log" 'ECONOMY STAGE A PASS' godot --headless --path . --script res://tools/economy_stage_a_test.gd
+      - name: Damaged saves, random play, imports during play and worker guidance
+        shell: bash
+        run: |
+          tools/run_godot_qa.sh 400 "$QA_LOG_DIR/save-fuzz.log" 'SAVE FUZZ PASS' godot --headless --path . --script res://tools/save_fuzz_test.gd
+          tools/run_godot_qa.sh 300 "$QA_LOG_DIR/play-fuzz.log" 'PLAY FUZZ PASS' godot --headless --path . --script res://tools/play_fuzz_test.gd
+          MINING_QA_ISOLATED=1 XDG_DATA_HOME="$(mktemp -d)" tools/run_godot_qa.sh 90 "$QA_LOG_DIR/import-session.log" 'IMPORT SESSION PASS' godot --headless --path . --script res://tools/import_session_test.gd
+          tools/run_godot_qa.sh 90 "$QA_LOG_DIR/worker-guidance.log" 'WORKER GUIDANCE PASS' godot --headless --path . --script res://tools/worker_guidance_test.gd
       - name: Crafting economy candidate table (design only, not read by the game)
         shell: bash
         run: PYTHONIOENCODING=utf-8 python3 -I tools/economy/crafting_candidate.py check

@@ -2000,7 +2000,7 @@ func _render_mining(mining: Dictionary, hint: String, inventory: Dictionary, gol
 		_add_row("거점 Lv.%d" % int(base.level), where + " · 모든 지역을 개척했어요.")
 	else:
 		var cost: Dictionary = next.cost
-		_add_row("거점 Lv.%d" % int(base.level), where + " · 다음 지역 확장: %s (%s)" % [next.name, _cost_text(cost)],
+		_add_row("거점 Lv.%d" % int(base.level), where + " · 다음 지역 확장: %s (%s) · 확장하면 인부 정원 +%d명" % [next.name, _cost_text(cost), int(base.get("cap_step", 0))],
 			"확장", "expand_base", "expand_base", gold >= float(cost.gold) and _has_items(inventory, cost.products))
 	_rows.add_child(_label("월드 광맥", 12))
 	var veins: Array = mining.get("veins", [])
@@ -2028,6 +2028,8 @@ func _render_mining(mining: Dictionary, hint: String, inventory: Dictionary, gol
 			var text := "아직 탐사하지 않은 채굴장이에요. 고유 광물: %s" % ", ".join(names)
 			if not group.recipes.is_empty():
 				text += " · 관련 제작품: " + ", ".join(PackedStringArray(group.recipes))
+			# Same price as 확장 above, which also makes room for workers: say so before the choice is made.
+			text += " · 탐사만 하면 인부 정원은 그대로예요."
 			var cost: Dictionary = group.cost
 			_add_row("잠김 · " + str(group.name), text, "탐사 (%s)" % _cost_text(cost), "open_site", str(group.id),
 				gold >= float(cost.gold) and _has_items(inventory, cost.products))

@@ -549,6 +549,9 @@ func set_aside_protected(replacement: Dictionary) -> bool:
 
 func _restore(source: Dictionary, mark_changes := true) -> void:
 	npc_talk.begin_generation()
+	if mark_changes:
+		# What is in hand in the garden belongs to the game that was running, not to the save read now.
+		garden_ui.carry = -1
 	state = {
 		"gold": 0.0, "inventory": {}, "completed_research": {}, "unlocked_sites": {"abandonedMine": true},
 		"characters": [], "automation": {"craft": {}, "sell_owned": {}, "sell": {}, "target": {}},
@@ -611,6 +614,7 @@ func _restore(source: Dictionary, mark_changes := true) -> void:
 		state.auto_line_logged = run.get("autoLineLogged") == true
 
 	state.queue = _restore_queue(state.queue)
+	_clean_values()
 	var legacy_world := _dictionary(legacy_run.get("world"))
 	var world_data: Dictionary = source.get("world", legacy_world)
 	if not source.has("world") and (legacy_world.has("base") or legacy_world.has("mines") or not World.seeded_context(legacy_world).is_empty()):
@@ -1459,7 +1463,7 @@ func _last_pull_text() -> String:
 ## The 채굴 tab (web renderBaseInfo, buildMines, buildLines): the base, the found veins and the mining lines.
 func _mining_snapshot() -> Dictionary:
 	var next := next_expansion_site()
-	var base := {"level": world.base_level, "x": world.base.x, "y": world.base.y, "worker_cap": worker_cap(),
+	var base := {"cap_step": int(data.balance.worker.CAP_PER_BASE_LEVEL), "level": world.base_level, "x": world.base.x, "y": world.base.y, "worker_cap": worker_cap(),
 		"next": {} if next.is_empty() else {"id": next.key, "name": next.name, "cost": {"gold": next.unlockCost, "products": next.unlockProducts}}}
 	var veins: Array = []
 	var hidden := 0
@@ -1516,7 +1520,11 @@ func next_hint() -> String:
 		return "인부 탭에서 가챠권으로 일꾼을 뽑으세요. 자동 제작은 연구 탭의 장치로 열어요." if int(state.tickets) >= 1 \
 			else "인부 탭에서 일꾼을 뽑으세요. 일꾼이 있으면 광석을 자동으로 캐 줘요."
 	if on.has("iron") != on.has("coal"):
-		return "%s은 아직 수동입니다. 일꾼을 한 명 더 뽑으면 강철도 완전 자동화할 수 있어요." % _label("coal" if on.has("iron") else "iron")
+		var missing := _label("coal" if on.has("iron") else "iron")
+		if state.characters.size() >= worker_cap():
+			# No room for one more: hiring would be refused, moving one is what helps.
+			return "%s은 아직 수동입니다. 인부 탭에서 일꾼 한 명의 배치를 %s으로 바꾸면 강철도 완전 자동화할 수 있어요." % [missing, missing]
+		return "%s은 아직 수동입니다. 일꾼을 한 명 더 뽑으면 강철도 완전 자동화할 수 있어요." % missing
 	var auto_on: bool = state.completed_research.get("autoCraftDevice", false) == true
 	if on.has("iron") and on.has("coal") and state.automation.craft.get("steel", false) != true:
 		return "철광석/석탄 자동화 완료! 자동 제작을 켜면 강철도 자동으로 만들어져요." if auto_on \
@@ -2248,6 +2256,8 @@ func _import(json_text: String, bytes: PackedByteArray, origin: String) -> bool:
 	return true
 
 func _prepare_replacement(source: Dictionary) -> Dictionary:
+	# A reply not yet written to the save goes into it first: reading the candidate replaces the residents' memory.
+	_record_npc(true)
 	var old_fraction := _calendar_fraction
 	var old_state := state
 	var old_world := world
@@ -2260,6 +2270,8 @@ func _prepare_replacement(source: Dictionary) -> Dictionary:
 	world = old_world
 	_village_try_key = old_village_key
 	World.set_current(world)
+	# If the write fails the old game goes on, with its own residents' memory.
+	npc_provider.import_state(state.get("crown_chime"))
 	return candidate
 
 func _apply_import(candidate: Dictionary, message := "저장 불러오기 완료") -> void:
@@ -2706,6 +2718,37 @@ func _reject(message: String) -> bool:
 	feedback.emit(message)
 	return false
 
+## Values inside the save's maps and lists that have the wrong type are dropped one by one (they count as not
+## set), like the queue's. Left in, a single one stopped every tick half way: no crafts, trade or auto-sell.
+## Valid values are kept exactly as they are.
+func _clean_values() -> void:
+	for key in ["completed_research", "unlocked_sites"]:
+		state[key] = _only(state[key], func(v: Variant) -> bool: return v is bool)
+	# The first area is never locked: without it there is nothing to mine and nobody to hire.
+	state.unlocked_sites["abandonedMine"] = true
+	for key in ["facility", "workforce"]:
+		state[key] = _only(state[key], _is_count)
+	for key in ["craft", "sell_owned", "sell"]:
+		state.automation[key] = _only(state.automation.get(key), func(v: Variant) -> bool: return v is bool)
+	state.automation["target"] = _only(state.automation.get("target"), _is_count)
+	for key in ["first_ticket", "tunnel_open", "auto_line_logged"]:
+		state[key] = is_same(state[key], true)
+	for worker: Dictionary in state.characters + [state.last_pull]:
+		for stat in ["miningLvl", "carryLvl", "moveLvl"]:
+			if worker.has(stat) and not _is_count(worker[stat]):
+				worker[stat] = 0
+	if not _valid_worker(state.last_pull):
+		state.last_pull = {}
+	Delivery.clean(data, state)
+
+func _only(value: Variant, good: Callable) -> Dictionary:
+	var kept := {}
+	if value is Dictionary:
+		for key: Variant in value:
+			if good.call(value[key]):
+				kept[key] = value[key]
+	return kept
+
 ## Zero means a paid craft waiting for its completion tick. Invalid entries are discarded individually.
 func _restore_queue(raw: Variant) -> Dictionary:
 	var queue := {}
@@ -2742,7 +2785,8 @@ func _valid_large_chunk_edits(value: Dictionary) -> bool:
 	var side := World.LARGE_SEEDED_SIZE / World.ChunkGen.CHUNK_TILES
 	var bounds := Rect2i(-side / 2, -side / 2, side, side)
 	var edits: Dictionary = value.get("chunkEdits", {})
-	if value.get("chunkEditsVersion", 1) != 1 or edits.size() > bounds.get_area():
+	var version: Variant = value.get("chunkEditsVersion", 1)
+	if not (version is int or version is float) or version != 1 or edits.size() > bounds.get_area():
 		return false
 	var context := World.seeded_context(value)
 	context["size"] = World.LARGE_SEEDED_SIZE

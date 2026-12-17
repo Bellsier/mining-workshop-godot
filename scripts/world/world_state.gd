@@ -485,10 +485,11 @@ static func from_dict(d: Dictionary) -> RefCounted:
 		var clean := m.duplicate()
 		clean.x = int(x)
 		clean.y = int(y)
-		clean.grade = int(m.get("grade", WorldGen.resource_grade(m.resource)))
+		# ["key"], not .key: a missing entry added as .key gets a StringName key, which the save refused to write.
+		clean["grade"] = int(m.get("grade", WorldGen.resource_grade(m.resource)))
 		var power := float(m.get("miningPower", 1))
-		clean.miningPower = int(power) if floorf(power) == power else power
-		clean.developmentState = str(m.get("developmentState", "unsecured"))
+		clean["miningPower"] = int(power) if floorf(power) == power else power
+		clean["developmentState"] = str(m.get("developmentState", "unsecured"))
 		s.mines.append(clean)
 	for id: Variant in d.get("hiddenMineIds", []):
 		if ids.has(str(id)) and not s.hidden_ids.has(str(id)):

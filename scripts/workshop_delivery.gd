@@ -161,6 +161,39 @@ static func _delivery(data: Dictionary, state: Dictionary) -> Dictionary:
 	return result
 
 
+## A loaded save's delivery block: a company whose progress holds a value of the wrong type is read again like a
+## web save's (_normalize_progress), so what is still good is kept. Progress that is all good is not touched.
+static func clean(data: Dictionary, state: Dictionary) -> void:
+	var existing: Variant = state.get("delivery")
+	if not existing is Dictionary or not existing.get("companies") is Dictionary:
+		return
+	if not _is_amount(existing.get("reputation")):
+		existing["reputation"] = 0
+	for company: Dictionary in data.get("companies", []):
+		var id := String(company["key"])
+		var progress: Variant = existing.companies.get(id)
+		if progress is Dictionary and not _good_progress(data, progress):
+			existing.companies[id] = _normalize_progress(data, company, progress)
+
+
+static func _good_progress(data: Dictionary, progress: Dictionary) -> bool:
+	for key in ["score", "orderIndex", "tradeTimer", "orderTimer", "repeatDone"]:
+		if progress.has(key) and not _is_amount(progress[key]):
+			return false
+	for qty: Variant in _as_dictionary(progress.get("sent")).values():
+		if not _is_amount(qty):
+			return false
+	for order: Variant in (progress.open if progress.get("open") is Array else []):
+		if not order is Dictionary or not order.get("product") is String or _recipe(data, order.product).is_empty() \
+				or not _is_amount(order.get("qty")) or not (order.get("index") is int or order.get("index") is float):
+			return false
+	return true
+
+
+static func _is_amount(value: Variant) -> bool:
+	return (value is int or value is float) and float(value) >= 0.0 and float(value) <= 9007199254740992.0
+
+
 static func _normalize_progress(data: Dictionary, company: Dictionary, previous: Dictionary) -> Dictionary:
 	var fixed: Array = company.get("orders", [])
 	var index := mini(int(_nonnegative(previous.get("orderIndex"))), fixed.size())

@@ -14,7 +14,15 @@ static func load_progress(source: Variant) -> Dictionary:
 		elif value is Array and result[key] is Array:
 			result[key] = value.duplicate(true)
 		elif (value is int or value is float) and result[key] is int:
-			result[key] = maxi(0, int(value))
+			result[key] = clampi(int(minf(float(value), 9007199254740992.0)), 0, 9007199254740992)
+	# Counts and names of the wrong type are dropped one by one: left in, they stop the 마을 tab and the museum.
+	for key in ["stage", "owned"]:
+		for id: Variant in result[key].keys():
+			var count: Variant = result[key][id]
+			if not (count is int or count is float) or float(count) < 0.0 or float(count) > 9007199254740992.0:
+				result[key].erase(id)
+	for key in ["codex", "donated"]:
+		result[key] = result[key].filter(func(id: Variant) -> bool: return id is String)
 	# Where the village stands (web sanitizeVillageSite / District / Decor). Missing = chosen again on load.
 	var sites: Dictionary = input.get("sites") if input.get("sites") is Dictionary else {}
 	result["sites"] = {"appraiser": _site(sites.get("appraiser")), "museum": _site(sites.get("museum"))}

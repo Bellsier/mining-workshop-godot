@@ -411,8 +411,9 @@ static func _write(value: Variant, parts: PackedStringArray, sort_keys: bool, de
 		TYPE_DICTIONARY:
 			var keys: Array = value.keys()
 			for key: Variant in keys:
-				if not key is String:
+				if not (key is String or key is StringName):
 					return false
+			keys = keys.map(func(key: Variant) -> String: return str(key))
 			if sort_keys:
 				keys.sort()
 			parts.append("{")
