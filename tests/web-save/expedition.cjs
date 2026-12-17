@@ -192,7 +192,7 @@ async function scenario(browser, origin, touch) {
     await saved(p => p.alive && !p.rescued, 'scientist alive');
     await use();
     await saved(p => p.rescued, 'scientist rescued');
-    await notebook(touch ? '배수반과 공동 수로 복구' : '관측반과 관측소 복구', '별빛 수정 지대 · 과학자 구조');
+    await notebook(touch ? '늪지 주민과 공동 수로 복구' : '이끼숲 주민과 관측대 복구', '별빛 수정 지대 · 과학자 구조');
     await shot('crystal');
     await exit('crystal');
 
