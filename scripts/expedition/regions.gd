@@ -34,9 +34,9 @@ const ROOMS := {
 	"village": {
 		"title": "지하 마을", "color": "695a4e",
 		"map": ["#############", "#...........#", "#...........#", "#...........#", "#...........#", "#...........#", "#############"],
-		"sites": {"drainage": [Vector2i(4, 1), "배수반과 공용 수로 복구"], "observatory": [Vector2i(4, 5), "관측반과 관측소 복구"],
+		"sites": {"drainage": [Vector2i(4, 1), "늪지 주민과 공용 수로 복구"], "observatory": [Vector2i(4, 5), "이끼숲 주민과 관측대 복구"],
 			"table": [Vector2i(7, 3), "공동 회의 열기"], "lab": [Vector2i(10, 3), "공동 연구대 방문"],
-			"drain_resident": [Vector2i(3, 2), "배수반 주민과 대화"], "watch_resident": [Vector2i(3, 4), "관측반 주민과 대화"]},
+			"drain_resident": [Vector2i(3, 2), "안개 늪지 주민과 대화"], "watch_resident": [Vector2i(3, 4), "이끼숲 주민과 대화"]},
 		"gate": "",
 	},
 }
@@ -46,16 +46,16 @@ const NOTES := {
 	"forest_path": ["이끼숲 · 숨은 숲길", "숲길 끝 수로 표시 옆에 후대 조사반의 화살표가 있다. 그들은 물길의 각도를 재어 북쪽 수정 지대의 반사판 기록에 옮겼다. 대장의 발자국은 돌턱 뒤에서 끊긴다."],
 	"diagram": ["안개 늪지 · 결선도", "접지를 먼저, 귀환을 다음, 공급을 마지막에. 순서가 틀리면 안전 차단기가 모든 단자를 떨어뜨린다."],
 	"swamp_open": ["안개 늪지 · 수문 가동", "정비용 배수기가 수문을 구동한다. 물에 잠겼던 통로의 발판이 드러나고 흡기구가 안개를 걷어 낸다."],
-	"swamp_path": ["안개 늪지 · 공용 수로 도면", "배수반이 남긴 밸브 규격은 남쪽 지하 마을의 공용 수로에도 맞는다. 여백의 정비 지도를 따라 북쪽으로 돌아가면 수정 지대의 반사판에 전력을 보내던 보조 통로가 나온다."],
+	"swamp_path": ["안개 늪지 · 공용 수로 도면", "늪지 사람들이 남긴 밸브 규격은 남쪽 지하 마을의 공용 수로에도 맞는다. 여백의 정비 지도를 따라 북쪽으로 돌아가면 수정 지대의 반사판에 전력을 보내던 보조 통로가 나온다."],
 	"signal": ["별빛 수정 지대 · 응답 신호", "결정 너머에서 응답이 돌아온다. 후대 조사반의 스케치에는 숲 수로 각도와 늪지 동력선이 함께 그려져 있다. 표시대로 서쪽 반사판 1칸, 동쪽 반사판 2칸을 맞춘다."],
 	"crystal_open": ["별빛 수정 지대 · 안정된 공명", "양쪽 반사광이 가운데 결정에서 합쳐졌다. 진동이 멎고 수정화된 통로가 드러났다."],
 	"alive": ["별빛 수정 지대 · 생존 확인", "방호문 너머에서 과학자의 육성을 들었다. 손잡이를 한 번 더 작동시키면 밖으로 나올 수 있다."],
 	"rescued": ["별빛 수정 지대 · 구조 완료", "과학자를 방호실 밖으로 안내했다. 지하 마을에 자리를 마련하면 조사 기록 정리를 도울 수 있다."],
-	"drainage": ["지하 마을 · 공동 수로", "배수반과 늪지 도면을 대조해 공동 수로를 복구했다."],
-	"observatory": ["지하 마을 · 공동 관측소", "관측반과 수정의 공명 각도를 맞춰 관측소를 다시 열었다."],
-	"accord": ["지하 마을 · 공동 회의", "두 반이 주민 대피로를 먼저 확보하고 관측 기록을 함께 관리하기로 합의했다."],
-	"research": ["지하 마을 · 공동 연구대", "과학자가 수정의 반사광 기록과 배수반 도면을 연구대에 펼쳤다. 관측반은 수정의 떨림을 재고 배수반은 같은 시간의 수위를 기록하기로 했다."],
-	"calibration": ["지하 마을 · 공동 관측의 첫 기록", "같은 공명에서 수면이 잦아들 때 반사광의 떨림도 줄었다. 과학자와 두 반이 각각 수위와 진동을 재고 같은 장부에 첫 값을 옮겼다."],
+	"drainage": ["지하 마을 · 공동 수로", "안개 늪지 주민의 도면을 따라 공동 수로를 복구했다. 늪지 사람들은 수로와 기계에 밝다."],
+	"observatory": ["지하 마을 · 공동 관측대", "이끼숲 주민이 옛 장인에게서 이어받은 방식으로 관측대 틀을 다시 짜고, 수정의 공명 각도를 맞췄다."],
+	"accord": ["지하 마을 · 공동 회의", "이끼숲과 안개 늪지 사람들이 오랜만에 한 탁자에 앉았다. 대피로를 먼저 확보하고, 사고 날의 목격담을 서로 다시 들어 보기로 했다. 한 번의 회의로 다 풀리지는 않았다."],
+	"research": ["지하 마을 · 공동 연구대", "과학자가 수정의 반사광 기록과 늪지의 수로 도면을 연구대에 펼쳤다. 이끼숲 주민은 수정의 떨림을 재고 늪지 주민은 같은 시간의 수위를 기록하기로 했다. 과학자는 자신이 직접 본 것만 이야기했다."],
+	"calibration": ["지하 마을 · 공동 관측의 첫 기록", "같은 공명에서 수면이 잦아들 때 반사광의 떨림도 줄었다. 과학자와 두 마을 사람들이 각각 수위와 진동을 재고 같은 장부에 첫 값을 옮겼다."],
 	"mirror": ["고대 사원 · 백미러 엔딩", "반사면 속의 발소리가 먼저 멎었다. 탐험자는 회로가 열린 틈을 따라 지상으로 돌아왔다."],
 	"pillar": ["고대 사원 · 돌기둥 엔딩", "돌기둥에 잔광이 내려앉자 추적이 멎었다. 회로에 남은 빛을 따라 지상으로 돌아왔다."],
 }
@@ -133,7 +133,8 @@ static func _sequence(progress: Dictionary, id: String, order: Array, note: Stri
 	progress[step_key] = step
 	return "연결 완료 · %d/%d" % [step, order.size()]
 
-static func act(region: String, id: String, p: Dictionary) -> String:
+## can_free: the 결정 분리 장치 study is done (research "crystalSeparator"); without it the scientist cannot be freed.
+static func act(region: String, id: String, p: Dictionary, can_free := true) -> String:
 	if not ROOMS.has(region) or not ROOMS[region].sites.has(id):
 		return ""
 	match id:
@@ -157,22 +158,25 @@ static func act(region: String, id: String, p: Dictionary) -> String:
 			return "반사 각도 %d/2 · 빛이 아직 닿지 않는다" % int(p[id])
 		"shutter":
 			if not p.has("crystal_open"): return "통로가 수정화됐다 · 반사판을 맞추자"
-			if not p.has("alive"): return _remember(p, "alive", "생존 응답 확인 · 손잡이를 다시 당기자")
-			return _remember(p, "rescued", "구조 완료 · 지하 마을로")
+			if not p.has("alive"): return _remember(p, "alive", "생존 응답 확인 · 결정이 과학자를 감싸고 있다")
+			if not can_free and not p.has("rescued"): return "결정이 단단히 감싸고 있다 · 공방 연구 탭의 결정 분리 장치가 필요하다"
+			return _remember(p, "rescued", "결정 분리 장치 가동 · 구조 완료 · 지하 마을로")
 		"drain_resident":
-			return "배수반 · 공동 수로가 열려 이제 주민들도 이 길로 나갈 수 있어요" if p.has("drainage") else "배수반 · 연구보다 먼저 대피로를 열고 싶어요"
+			if p.has("accord"): return "안개 늪지 주민 · 그날 본 사람이 누구였는지, 우리도 다시 생각해 보고 있어요"
+			return "안개 늪지 주민 · 공동 수로가 열려 이제 대피로가 생겼어요" if p.has("drainage") else "안개 늪지 주민 · 사고 전에 연구실 근처에서 이끼숲 옷차림을 봤다는 말이 있었어요"
 		"watch_resident":
-			return "관측반 · 구조 신호를 담은 수정 기록과 수위표를 같이 읽고 있어요" if p.has("accord") else "관측반 · 관측소를 잃으면 사고 원인도 묻혀요"
+			if p.has("accord"): return "이끼숲 주민 · 늪지 사람들과 수정 기록과 수위표를 같이 읽고 있어요"
+			return "이끼숲 주민 · 대장이 떠나던 날의 이야기는 사람마다 달라요. 우리도 늪지를 의심했지요"
 		"drainage":
 			if not p.has("swamp_path"): return "늪지 배수로의 도면이 필요하다"
 		"observatory":
 			if not p.has("crystal_open"): return "수정 지대에서 공명 각도를 찾자"
 		"table":
-			if not p.has("drainage") or not p.has("observatory"): return "두 반이 함께 쓸 시설부터 복구하자"
-			return _remember(p, "accord", "두 반이 합류했다 · 주민들이 회의탁자로 이동")
+			if not p.has("drainage") or not p.has("observatory"): return "두 마을이 함께 쓸 시설부터 복구하자"
+			return _remember(p, "accord", "이끼숲과 늪지 주민이 회의탁자에 모였다")
 		"lab":
 			if not p.has("accord") or not p.has("rescued"): return "공동 회의와 과학자 구조가 필요하다"
 			if p.has("research"):
-				return _remember(p, "calibration", "두 반과 과학자가 첫 관측을 마쳤다 · 수첩에 기록")
+				return _remember(p, "calibration", "두 마을 사람들과 과학자가 첫 관측을 마쳤다 · 수첩에 기록")
 			return _remember(p, "research", "과학자가 마을에 합류했다 · 연구대 개방")
 	return _remember(p, id)

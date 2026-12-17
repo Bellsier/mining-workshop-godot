@@ -645,7 +645,7 @@ func _refresh(force := false) -> void:
 		TAB_MINING: _render_mining(state.get("mining", {}), str(state.get("hint", "")), inventory, gold)
 		TAB_CRAFT:
 			var auto_unlocked := bool(state.get("completed_research", {}).get("autoCraftDevice", false))
-			_render_huts(state.get("huts", {}), recipes, inventory, gold, auto_unlocked)
+			_render_huts(state.get("huts", {}), recipes, inventory, gold, auto_unlocked, state.get("variants", []))
 			_render_upgrades(state.get("upgrades", []).filter(func(u: Dictionary) -> bool: return u.id in ["hq_level", "craft_facility"]), inventory, gold)
 			_render_recipes(recipes, inventory, automation, auto_unlocked)
 			_render_variants(state.get("variants", []), inventory)
@@ -994,7 +994,7 @@ func _panel_key(state: Dictionary, inventory: Dictionary, recipes: Array, gold: 
 			return JSON.stringify([visible_quantities, automation, completed, remaining, state.get("variants", []), huts, state.get("huts", {}).get("plan", {}), state.get("huts", {}).get("block", ""), state.get("upgrades", []), floorf(gold)])
 		TAB_SELL: return JSON.stringify([shown_quantities, automation, gold])
 		TAB_RESEARCH: return JSON.stringify([state.get("tunnel", {}), visible_quantities, completed, floorf(gold), state.get("tech", [])])
-		TAB_VILLAGE: return JSON.stringify([_workshop.state.get("guide_company", false), _workshop.state.get("travel_mode", "walk"), _workshop.vigor_level(), _workshop.state.has("rest"), _workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
+		TAB_VILLAGE: return JSON.stringify([_workshop.state.get("residents", {}), _workshop.state.get("completed_research", {}).get("bicycle", false), _workshop.state.get("guide_company", false), _workshop.state.get("travel_mode", "walk"), _workshop.vigor_level(), _workshop.state.has("rest"), _workshop.calendar_caption(), _workshop.state.get("village_life", {}), _workshop.state.active_seconds >= _workshop.state.get("village_life", {}).get("harvest_at", INF), visible_quantities, state.get("village", {}), state.get("garden", {}), floorf(gold)])
 	return str(_active_tab)
 
 func _render_expedition_notebook(state: Dictionary) -> void:
@@ -1138,7 +1138,7 @@ const HUT_STATUS := {"noRecipe": "레시피를 선택하세요", "full": "목표
 
 ## The craft huts (web renderWorkshopBuild / renderWorkshops): a build button, then one card per hut with its
 ## recipe picker, a craft button, the upgrade and the automatic switch.
-func _render_huts(huts: Dictionary, recipes: Array, inventory: Dictionary, gold: float, auto_unlocked: bool) -> void:
+func _render_huts(huts: Dictionary, recipes: Array, inventory: Dictionary, gold: float, auto_unlocked: bool, variants: Array = []) -> void:
 	if huts.is_empty() or not _workshop.has_method("build_hut"):
 		return
 	var list: Array = huts.get("list", [])
@@ -1190,6 +1190,9 @@ func _render_huts(huts: Dictionary, recipes: Array, inventory: Dictionary, gold:
 	var options: Array = []
 	for recipe in recipes:
 		options.append(recipe)
+	# Alternative recipes from finished studies can be chosen too (they make the same product).
+	for v: Dictionary in variants:
+		options.append({"id": v.id, "need": v.need, "variant_name": "%s(대체)" % v.name})
 	for hut: Dictionary in list:
 		var recipe_id := str(hut.recipe)
 		var label: String = HUT_STATUS.get(str(hut.status), "")
@@ -1213,7 +1216,7 @@ func _render_huts(huts: Dictionary, recipes: Array, inventory: Dictionary, gold:
 			var id := _item_id(recipe)
 			if id == recipe_id or not bool(recipe.get("locked", false)):
 				keys.append(id)
-				picker.add_item(_name_for(id))
+				picker.add_item(str(recipe.get("variant_name", _name_for(id))))
 		picker.select(maxi(0, keys.find(recipe_id)))
 		picker.disabled = float(hut.progress) > 0.0
 		_pick_on_release(picker, keys)
@@ -1652,6 +1655,19 @@ func _choose_rest(index: int) -> void:
 func _start_chosen_rest(hours: Array) -> void:
 	_workshop.begin_rest(str(hours[_rest_choice_index]))
 
+## Who lives in the village and how close the player is to each (bonds rise by talking on different days).
+## Names marked 임시 are provisional data.
+func _render_residents() -> void:
+	if not _workshop.has_method("residents_view"):
+		return
+	var people: Array = _workshop.residents_view()
+	if people.is_empty():
+		return
+	_rows.add_child(_label("마을 사람들 — 지도에서 가까이 가서 대화해요.", 12))
+	for r: Dictionary in people:
+		var name := "%s%s" % [r.name, " (임시 이름)" if r.temp_name else ""]
+		_add_row("%s · %s" % [name, r.job], "%s · %s" % [r.bond, "밖에 있어요" if r.at != null else "집에 있어요"])
+
 func _render_village(village: Dictionary, inventory: Dictionary, gold: float) -> void:
 	if village.is_empty():
 		return
@@ -1660,10 +1676,16 @@ func _render_village(village: Dictionary, inventory: Dictionary, gold: float) ->
 		_add_row("마을 길잡이", "낮에는 광장, 저녁에는 공방 앞에서 만나요.", "헤어지기" if joined else "동행", "set_guide_company", "leave" if joined else "join")
 		var mounted: bool = _workshop.state.get("travel_mode") == "horse"
 		_add_row("마구간", "지상 길에서 말을 타고 이동해요.", "내리기" if mounted else "타기", "change_travel", "walk" if mounted else "horse")
+	if _workshop.state.completed_research.get("bicycle", false) == true:
+		var cycling: bool = _workshop.state.get("travel_mode") == "bike"
+		_add_row("자전거", "지상 길에서 걷기보다 빠르게 달려요(잠정 1.35배).", "내리기" if cycling else "타기", "change_travel", "walk" if cycling else "bike")
+	if _workshop.state.completed_research.get("railCart", false) == true:
+		_add_row("광차 선로", "터널 안에서는 광차를 타고 빠르게 지나가요(잠정 1.8배).")
 	var vigor: int = _workshop.vigor_level()
 	var status := " · 활력 충분함" if vigor == 2 else (" · 활력 가벼움" if vigor == 1 else "")
 	_add_row("마을 달력", _workshop.calendar_caption() + status)
 	_render_lodging()
+	_render_residents()
 	var life: Dictionary = _workshop.state.get("village_life", {})
 	if life.has("harvest_at"):
 		var ripe: bool = _workshop.state.active_seconds >= life.harvest_at
@@ -1733,7 +1755,37 @@ func _render_garden(garden: Dictionary) -> void:
 	note.add_theme_color_override("font_color", MUTED)
 	_rows.add_child(note)
 
+## 소리: the three volumes (music, ambience, effects), each with − and + buttons. A player setting kept apart
+## from the save. The sounds are synthesized placeholders until the final music exists.
+func _render_sound() -> void:
+	var audio: Node = get_node_or_null("/root/Game/Audio")
+	if audio == null:
+		return
+	_rows.add_child(_label("소리 — 지금 음악과 환경음은 임시 합성음이에요.", 12))
+	for pair: Array in [["Music", "음악"], ["Ambient", "환경음"], ["Sfx", "효과음"]]:
+		var bus: String = pair[0]
+		var v: float = audio.volume(bus)
+		var actions := _add_row(str(pair[1]), "끔" if v <= 0.0 else "%d%%" % roundi(v * 100.0))
+		var buttons := HBoxContainer.new()
+		var down := _button("−", _step_volume.bind(bus, -0.1))
+		down.set_meta("row_id", "volume_down:" + bus)
+		var up := _button("+", _step_volume.bind(bus, 0.1))
+		up.set_meta("row_id", "volume_up:" + bus)
+		down.disabled = v <= 0.0
+		up.disabled = v >= 1.0
+		buttons.add_child(down)
+		buttons.add_child(up)
+		actions.add_child(buttons)
+
+func _step_volume(bus: String, step: float) -> void:
+	var audio: Node = get_node_or_null("/root/Game/Audio")
+	if audio != null:
+		audio.set_volume(bus, audio.volume(bus) + step)
+		audio.play_sfx("click")
+	_schedule_refresh()
+
 func _render_save() -> void:
+	_render_sound()
 	if not _workshop.has_method("import_save"):
 		return
 	var explanation := _label("웹판에서 내보낸 저장 JSON을 붙여넣으세요. 가져오면 현재 진행이 바뀝니다.", 11)
@@ -2043,7 +2095,23 @@ func _add_row(title: String, details: String, action := "", method := "", id := 
 	return actions
 
 func _perform(method: String, id: String) -> void:
-	_workshop.call(method, id)
+	var done: Variant = _workshop.call(method, id)
+	_sound_for(method, done)
+
+## The effect for a menu action that went through (a refused one only clicks).
+func _sound_for(method: String, done: Variant) -> void:
+	var audio: Node = get_node_or_null("/root/Game/Audio")
+	if audio == null:
+		return
+	var kind := "click"
+	if done == true or (done is String and not str(done).is_empty()):
+		if method.begins_with("craft"):
+			kind = "craft"
+		elif method.begins_with("sell"):
+			kind = "coin"
+		elif method in ["unlock", "complete_historic_followup"]:
+			kind = "learn"
+	audio.play_sfx(kind)
 
 func _perform2(method: String, id: String, value: String) -> void:
 	_workshop.call(method, id, value)

@@ -552,8 +552,14 @@ static func _finite(v: Variant) -> bool:
 	return (v is int or v is float) and is_finite(float(v))
 
 ## Recipe rows by key, for checking a saved hut's recipe.
+## Recipe keys a hut may keep: the catalog's and the technology tree's alternative recipes (whether their study
+## is done is checked when the hut works, not when a save is read).
 static func _recipe_table() -> Dictionary:
 	var table := {}
 	for row: Dictionary in WorldData.catalog().get("recipes", []):
 		table[row.key] = row
+	var tree: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/tech_tree.json"))
+	if tree is Dictionary and tree.get("variants") is Dictionary:
+		for key: String in tree.variants:
+			table[key] = true
 	return table

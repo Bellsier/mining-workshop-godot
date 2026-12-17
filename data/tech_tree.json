@@ -1,15 +1,21 @@
 {
   "version": 1,
-  "status": "trial: structure and the three new studies are a playable candidate, not a settled design",
-  "stages": ["기초 공방", "합금", "기계", "마력 공학", "고대 기술 복원"],
+  "status": "integration: fields follow BLUEPRINT B.2 (user agreement); costs and ratios of the new studies are provisional",
+  "stages": [
+    "기초 공방",
+    "합금",
+    "기계",
+    "마력 공학",
+    "고대 기술 복원"
+  ],
   "fields": {
     "mining": "채굴",
-    "metal": "금속 가공",
-    "machine": "기계 공학",
-    "study": "연구",
-    "life": "생활",
+    "craft": "제작",
+    "transport": "운송",
+    "ancient": "고대",
+    "power": "동력",
     "building": "건축",
-    "explore": "탐험"
+    "life": "생활"
   },
   "regions": {
     "start": "시작 마을 · 기초",
@@ -32,85 +38,653 @@
     "lodge": "the frost lodge door is set up (large world only)",
     "tunnel": "the tunnel is open",
     "vein": "a vein is secured",
-    "large": "the large world (1024 preview) is being played"
+    "large": "the large world (1024 preview) is being played",
+    "life": "a village life activity has been done at least once (village_life key, or vigor for a rest that gave vigor)"
   },
   "nodes": [
-    {"id": "veinClaim", "kind": "practice", "field": "mining", "stage": 1, "region": "start", "name": "광맥 확보",
-      "desc": "광맥을 처음 확보하면 익혀요.", "learn": ["vein"]},
-    {"id": "steelSmelting", "kind": "practice", "field": "metal", "stage": 1, "region": "start", "name": "강철 제련",
-      "desc": "철광석과 석탄으로 강철을 처음 만들면 익혀요.", "learn": ["item:steel"]},
-    {"id": "workshopBuild", "kind": "research", "field": "building", "stage": 1, "region": "start"},
-    {"id": "autoCraftDevice", "kind": "research", "field": "machine", "stage": 1, "region": "start"},
-    {"id": "deliveryContract", "kind": "research", "field": "life", "stage": 1, "region": "start"},
-    {"id": "tunnelWork", "kind": "research", "field": "explore", "stage": 1, "region": "start"},
-    {"id": "baseExpansion", "kind": "practice", "field": "building", "stage": 1, "region": "start", "name": "새 지역 개척",
-      "desc": "마정석 광맥을 열면 익혀요. 확장이든 탐사든 같아요.", "discover": ["item:steel"], "learn": ["site:manaVein"]},
-
-    {"id": "alloyWork", "kind": "practice", "field": "metal", "stage": 2, "name": "마법 합금",
-      "desc": "마법 합금을 처음 만들면 익혀요.", "discover": ["site:manaVein"], "learn": ["item:alloy"]},
-    {"id": "manaFuel", "kind": "study", "field": "metal", "stage": 2, "region": "start", "name": "마정 연탄",
+    {
+      "id": "veinClaim",
+      "kind": "practice",
+      "field": "mining",
+      "stage": 1,
+      "region": "start",
+      "name": "광맥 확보",
+      "desc": "광맥을 처음 확보하면 익혀요.",
+      "learn": [
+        "vein"
+      ]
+    },
+    {
+      "id": "steelSmelting",
+      "kind": "practice",
+      "field": "craft",
+      "stage": 1,
+      "region": "start",
+      "name": "강철 제련",
+      "desc": "철광석과 석탄으로 강철을 처음 만들면 익혀요.",
+      "learn": [
+        "item:steel"
+      ]
+    },
+    {
+      "id": "workshopBuild",
+      "kind": "research",
+      "field": "building",
+      "stage": 1,
+      "region": "start"
+    },
+    {
+      "id": "autoCraftDevice",
+      "kind": "research",
+      "field": "power",
+      "stage": 1,
+      "region": "start"
+    },
+    {
+      "id": "deliveryContract",
+      "kind": "research",
+      "field": "transport",
+      "stage": 1,
+      "region": "start"
+    },
+    {
+      "id": "tunnelWork",
+      "kind": "research",
+      "field": "transport",
+      "stage": 1,
+      "region": "start"
+    },
+    {
+      "id": "herbGarden",
+      "kind": "practice",
+      "field": "life",
+      "stage": 1,
+      "region": "start",
+      "name": "허브 텃밭",
+      "desc": "마을 텃밭에서 허브를 처음 거두면 익혀요.",
+      "learn": [
+        "life:herbs"
+      ]
+    },
+    {
+      "id": "pondFishing",
+      "kind": "practice",
+      "field": "life",
+      "stage": 1,
+      "region": "start",
+      "name": "연못 낚시",
+      "desc": "마을 연못에서 물고기를 낚으면 익혀요.",
+      "learn": [
+        "life:fish"
+      ]
+    },
+    {
+      "id": "homeCooking",
+      "kind": "practice",
+      "field": "life",
+      "stage": 2,
+      "region": "start",
+      "name": "생선구이",
+      "desc": "잡은 물고기로 요리를 하면 익혀요.",
+      "discover": [
+        "life:fish"
+      ],
+      "learn": [
+        "life:meal"
+      ]
+    },
+    {
+      "id": "restfulSleep",
+      "kind": "practice",
+      "field": "life",
+      "stage": 2,
+      "region": "start",
+      "name": "푹 쉬기",
+      "desc": "숙소에서 세 시간 넘게 쉬어 활력을 얻으면 익혀요.",
+      "learn": [
+        "life:vigor"
+      ]
+    },
+    {
+      "id": "baseExpansion",
+      "kind": "practice",
+      "field": "building",
+      "stage": 1,
+      "region": "start",
+      "name": "새 지역 개척",
+      "desc": "마정석 광맥을 열면 익혀요. 확장이든 탐사든 같아요.",
+      "discover": [
+        "item:steel"
+      ],
+      "learn": [
+        "site:manaVein"
+      ]
+    },
+    {
+      "id": "alloyWork",
+      "kind": "practice",
+      "field": "craft",
+      "stage": 2,
+      "name": "마법 합금",
+      "desc": "마법 합금을 처음 만들면 익혀요.",
+      "discover": [
+        "site:manaVein"
+      ],
+      "learn": [
+        "item:alloy"
+      ]
+    },
+    {
+      "id": "manaFuel",
+      "kind": "study",
+      "field": "craft",
+      "stage": 2,
+      "region": "start",
+      "name": "마정 연탄",
       "desc": "남는 마정석을 연료로 눌러 석탄 벽돌을 만들어요. 석탄을 아낄 수 있어요.",
-      "discover": ["item:mana"], "requires": ["steelSmelting"],
-      "cost": {"gold": 1500, "products": {"coalBrick": 2}}, "variant": "manaBrick"},
-    {"id": "manaFluxSmelting", "kind": "study", "field": "metal", "stage": 2, "region": "start", "name": "마정 제련",
+      "discover": [
+        "item:mana"
+      ],
+      "requires": [
+        "steelSmelting"
+      ],
+      "cost": {
+        "gold": 1500,
+        "products": {
+          "coalBrick": 2
+        }
+      },
+      "variant": "manaBrick"
+    },
+    {
+      "id": "manaFluxSmelting",
+      "kind": "study",
+      "field": "craft",
+      "stage": 2,
+      "region": "start",
+      "name": "마정 제련",
       "desc": "석탄 대신 마정석으로 불을 지펴 강철을 만들어요.",
-      "discover": ["item:alloy"], "requires": ["alloyWork"],
-      "cost": {"gold": 4000, "products": {"alloy": 4, "manaLamp": 1}}, "variant": "manaFluxSteel"},
-    {"id": "crystalBonding", "kind": "study", "field": "metal", "stage": 2, "region": "starlight", "name": "결정 접합",
+      "discover": [
+        "item:alloy"
+      ],
+      "requires": [
+        "alloyWork"
+      ],
+      "cost": {
+        "gold": 4000,
+        "products": {
+          "alloy": 4,
+          "manaLamp": 1
+        }
+      },
+      "variant": "manaFluxSteel"
+    },
+    {
+      "id": "crystalBonding",
+      "kind": "study",
+      "field": "craft",
+      "stage": 2,
+      "region": "starlight",
+      "name": "결정 접합",
       "desc": "결정 가루로 철을 이어 붙여, 적은 철광석으로 강철을 만들어요.",
-      "discover": ["item:crystalLens", "item:crystalAlloy"], "requires": ["alloyWork"],
-      "cost": {"gold": 6000, "products": {"crystalLens": 2, "crystalAlloy": 1}}, "variant": "crystalBondSteel"},
-    {"id": "explorationGear", "kind": "research", "field": "mining", "stage": 2},
-    {"id": "tunnelOpened", "kind": "practice", "field": "explore", "stage": 2, "name": "터널 개통",
-      "desc": "터널이 뚫리면 익혀요.", "discover": ["research:tunnelWork"], "learn": ["tunnel"], "requires": ["tunnelWork"]},
-    {"id": "appraisal", "kind": "practice", "field": "study", "stage": 2, "region": "start", "name": "유물 감정",
-      "desc": "마을 감정소를 다시 열면 익혀요.", "learn": ["village:appraiser"]},
-
-    {"id": "gearWork", "kind": "practice", "field": "machine", "stage": 3, "name": "기어 가공",
-      "desc": "제작소에서 강철 기어를 처음 만들면 익혀요.", "discover": ["research:workshopBuild"], "learn": ["item:steelGear"]},
-    {"id": "geologicalSurvey", "kind": "research", "field": "mining", "stage": 3, "requires": ["tunnelWork"]},
-    {"id": "workshopExpansion", "kind": "research", "field": "building", "stage": 3, "requires": ["workshopBuild"]},
-    {"id": "tradeExpansion", "kind": "research", "field": "life", "stage": 3, "requires": ["deliveryContract"]},
-    {"id": "fastTrade", "kind": "research", "field": "life", "stage": 3, "requires": ["tradeExpansion"]},
-    {"id": "previewDynamo", "kind": "research", "field": "machine", "stage": 3, "discover": ["large"]},
-    {"id": "museum", "kind": "practice", "field": "study", "stage": 3, "region": "start", "name": "박물관 정리",
-      "desc": "마을 박물관을 다시 열면 익혀요.", "discover": ["node:appraisal"], "learn": ["village:museum"]},
-    {"id": "swampDrainage", "kind": "practice", "field": "life", "stage": 3, "region": "mist", "name": "배수기 정비",
-      "desc": "안개 늪지의 배수기를 다시 돌리면 익혀요.", "discover": ["story:pump"], "learn": ["story:repaired"]},
-    {"id": "forestWaterway", "kind": "practice", "field": "explore", "stage": 3, "region": "moss", "name": "장인의 수로",
-      "desc": "이끼숲의 숨은 숲길을 찾으면 익혀요.", "discover": ["expedition:marks"], "learn": ["expedition:forest_path"]},
-    {"id": "canyonFreight", "kind": "practice", "field": "explore", "stage": 3, "region": "canyon", "name": "광산 운반로",
-      "desc": "협곡의 광산 운반소에 가 보면 익혀요.", "discover": ["large"], "learn": ["stop:canyon"]},
-
-    {"id": "manaEngineWork", "kind": "practice", "field": "machine", "stage": 4, "name": "마정 엔진",
-      "desc": "마정 엔진을 처음 만들면 익혀요.", "discover": ["node:gearWork"], "learn": ["item:manaEngine"]},
-    {"id": "precisionWork", "kind": "practice", "field": "machine", "stage": 4, "name": "정밀 기계",
-      "desc": "정밀 기계를 처음 만들면 익혀요.", "discover": ["item:precisionPart"], "learn": ["item:precisionMachine"]},
-    {"id": "previewHeatCooker", "kind": "research", "field": "life", "stage": 4, "region": "volcano", "discover": ["large"], "requires": ["previewDynamo"]},
-    {"id": "previewArchiveLens", "kind": "research", "field": "study", "stage": 4, "region": "starlight", "discover": ["large"], "requires": ["previewDynamo"]},
-    {"id": "frostPreserve", "kind": "practice", "field": "life", "stage": 4, "region": "frost", "name": "산장 보존",
-      "desc": "서리 고원 산장의 문을 다시 세우면 익혀요.", "discover": ["stop:frost"], "learn": ["lodge"]},
-    {"id": "volcanoHeat", "kind": "practice", "field": "metal", "stage": 4, "region": "volcano", "name": "지열 제련 터",
-      "desc": "화산의 지열 제련 터에 가 보면 익혀요.", "discover": ["large"], "learn": ["stop:volcano"]},
-    {"id": "crystalResonance", "kind": "practice", "field": "explore", "stage": 4, "region": "starlight", "name": "수정 공명",
-      "desc": "별빛 수정 지대의 공명을 안정시키면 익혀요.", "discover": ["expedition:signal"], "learn": ["expedition:crystal_open"]},
-
-    {"id": "oldWorkshopRecord", "kind": "practice", "field": "study", "stage": 5, "region": "moss", "name": "옛 장인의 탁본",
-      "desc": "이끼숲 옛 공방의 기록을 펼치면 익혀요.", "discover": ["story:tracks"], "learn": ["story:ledger"]},
-    {"id": "jointResearch", "kind": "practice", "field": "study", "stage": 5, "name": "공동 연구대",
-      "desc": "구조한 과학자와 두 반이 함께 연구대를 열면 익혀요.", "discover": ["expedition:rescued"], "learn": ["expedition:research"]},
-    {"id": "ancientCore", "kind": "practice", "field": "machine", "stage": 5, "name": "고대 동력 복원",
-      "desc": "퀀텀 코어나 플라즈마 코어를 처음 만들면 익혀요.", "discover": ["node:precisionWork"], "learn": ["item:quantumCore|item:plasmaCore"]},
-    {"id": "deepVeins", "kind": "practice", "field": "mining", "stage": 5, "name": "깊은 광맥",
-      "desc": "우주 정거장을 열면 익혀요.", "discover": ["research:geologicalSurvey"], "learn": ["site:spaceStation"]},
-    {"id": "ancientMasonry", "kind": "practice", "field": "building", "stage": 5, "name": "고대 석조",
-      "desc": "고대 유적을 열면 익혀요.", "discover": ["site:manaVein"], "learn": ["site:ruins"]},
-    {"id": "templeEcho", "kind": "practice", "field": "explore", "stage": 5, "name": "봉인 회로",
-      "desc": "고대 사원의 회로를 지나 돌아오면 익혀요. 사원은 언제 가도 돼요.", "discover": ["expedition:accord"], "learn": ["expedition:mirror|expedition:pillar"]}
+      "discover": [
+        "item:crystalLens",
+        "item:crystalAlloy"
+      ],
+      "requires": [
+        "alloyWork"
+      ],
+      "cost": {
+        "gold": 6000,
+        "products": {
+          "crystalLens": 2,
+          "crystalAlloy": 1
+        }
+      },
+      "variant": "crystalBondSteel"
+    },
+    {
+      "id": "explorationGear",
+      "kind": "research",
+      "field": "mining",
+      "stage": 2
+    },
+    {
+      "id": "tunnelOpened",
+      "kind": "practice",
+      "field": "transport",
+      "stage": 2,
+      "name": "터널 개통",
+      "desc": "터널이 뚫리면 익혀요.",
+      "discover": [
+        "research:tunnelWork"
+      ],
+      "learn": [
+        "tunnel"
+      ],
+      "requires": [
+        "tunnelWork"
+      ]
+    },
+    {
+      "id": "appraisal",
+      "kind": "practice",
+      "field": "ancient",
+      "stage": 2,
+      "region": "start",
+      "name": "유물 감정",
+      "desc": "마을 감정소를 다시 열면 익혀요.",
+      "learn": [
+        "village:appraiser"
+      ]
+    },
+    {
+      "id": "gearWork",
+      "kind": "practice",
+      "field": "craft",
+      "stage": 3,
+      "name": "기어 가공",
+      "desc": "제작소에서 강철 기어를 처음 만들면 익혀요.",
+      "discover": [
+        "research:workshopBuild"
+      ],
+      "learn": [
+        "item:steelGear"
+      ]
+    },
+    {
+      "id": "geologicalSurvey",
+      "kind": "research",
+      "field": "mining",
+      "stage": 3,
+      "requires": [
+        "tunnelWork"
+      ]
+    },
+    {
+      "id": "workshopExpansion",
+      "kind": "research",
+      "field": "building",
+      "stage": 3,
+      "requires": [
+        "workshopBuild"
+      ]
+    },
+    {
+      "id": "tradeExpansion",
+      "kind": "research",
+      "field": "transport",
+      "stage": 3,
+      "requires": [
+        "deliveryContract"
+      ]
+    },
+    {
+      "id": "fastTrade",
+      "kind": "research",
+      "field": "transport",
+      "stage": 3,
+      "requires": [
+        "tradeExpansion"
+      ]
+    },
+    {
+      "id": "previewDynamo",
+      "kind": "research",
+      "field": "power",
+      "stage": 3,
+      "discover": [
+        "large"
+      ]
+    },
+    {
+      "id": "museum",
+      "kind": "practice",
+      "field": "ancient",
+      "stage": 3,
+      "region": "start",
+      "name": "박물관 정리",
+      "desc": "마을 박물관을 다시 열면 익혀요.",
+      "discover": [
+        "node:appraisal"
+      ],
+      "learn": [
+        "village:museum"
+      ]
+    },
+    {
+      "id": "swampDrainage",
+      "kind": "practice",
+      "field": "power",
+      "stage": 3,
+      "region": "mist",
+      "name": "배수기 정비",
+      "desc": "안개 늪지의 배수기를 다시 돌리면 익혀요.",
+      "discover": [
+        "story:pump"
+      ],
+      "learn": [
+        "story:repaired"
+      ]
+    },
+    {
+      "id": "forestWaterway",
+      "kind": "practice",
+      "field": "ancient",
+      "stage": 3,
+      "region": "moss",
+      "name": "장인의 수로",
+      "desc": "이끼숲의 숨은 숲길을 찾으면 익혀요.",
+      "discover": [
+        "expedition:marks"
+      ],
+      "learn": [
+        "expedition:forest_path"
+      ]
+    },
+    {
+      "id": "canyonFreight",
+      "kind": "practice",
+      "field": "transport",
+      "stage": 3,
+      "region": "canyon",
+      "name": "광산 운반로",
+      "desc": "협곡의 광산 운반소에 가 보면 익혀요.",
+      "discover": [
+        "large"
+      ],
+      "learn": [
+        "stop:canyon"
+      ]
+    },
+    {
+      "id": "bicycle",
+      "kind": "study",
+      "field": "transport",
+      "stage": 3,
+      "region": "canyon",
+      "name": "자전거",
+      "desc": "지상 길에서 걷기보다 빠르게 달려요. 연구하면 마을 탭에서 타고 내릴 수 있어요.",
+      "discover": [
+        "node:gearWork"
+      ],
+      "requires": [
+        "gearWork"
+      ],
+      "effect": "bike",
+      "cost": {
+        "gold": 2500,
+        "products": {
+          "steelGear": 2,
+          "ironTool": 2
+        }
+      }
+    },
+    {
+      "id": "railCart",
+      "kind": "study",
+      "field": "transport",
+      "stage": 3,
+      "region": "canyon",
+      "name": "광차 선로",
+      "desc": "터널에 선로를 깔아 광차를 타고 빠르게 지나가요.",
+      "discover": [
+        "node:tunnelOpened"
+      ],
+      "requires": [
+        "tunnelOpened",
+        "gearWork"
+      ],
+      "effect": "rail",
+      "cost": {
+        "gold": 5000,
+        "products": {
+          "steel": 10,
+          "steelGear": 4
+        }
+      }
+    },
+    {
+      "id": "manaEngineWork",
+      "kind": "practice",
+      "field": "power",
+      "stage": 4,
+      "name": "마정 엔진",
+      "desc": "마정 엔진을 처음 만들면 익혀요.",
+      "discover": [
+        "node:gearWork"
+      ],
+      "learn": [
+        "item:manaEngine"
+      ]
+    },
+    {
+      "id": "precisionWork",
+      "kind": "practice",
+      "field": "craft",
+      "stage": 4,
+      "name": "정밀 기계",
+      "desc": "정밀 기계를 처음 만들면 익혀요.",
+      "discover": [
+        "item:precisionPart"
+      ],
+      "learn": [
+        "item:precisionMachine"
+      ]
+    },
+    {
+      "id": "previewHeatCooker",
+      "kind": "research",
+      "field": "life",
+      "stage": 4,
+      "region": "volcano",
+      "discover": [
+        "large"
+      ],
+      "requires": [
+        "previewDynamo"
+      ]
+    },
+    {
+      "id": "previewArchiveLens",
+      "kind": "research",
+      "field": "ancient",
+      "stage": 4,
+      "region": "starlight",
+      "discover": [
+        "large"
+      ],
+      "requires": [
+        "previewDynamo"
+      ]
+    },
+    {
+      "id": "frostPreserve",
+      "kind": "practice",
+      "field": "life",
+      "stage": 4,
+      "region": "frost",
+      "name": "산장 보존",
+      "desc": "서리 고원 산장의 문을 다시 세우면 익혀요.",
+      "discover": [
+        "stop:frost"
+      ],
+      "learn": [
+        "lodge"
+      ]
+    },
+    {
+      "id": "volcanoHeat",
+      "kind": "practice",
+      "field": "craft",
+      "stage": 4,
+      "region": "volcano",
+      "name": "지열 제련 터",
+      "desc": "화산의 지열 제련 터에 가 보면 익혀요.",
+      "discover": [
+        "large"
+      ],
+      "learn": [
+        "stop:volcano"
+      ]
+    },
+    {
+      "id": "crystalResonance",
+      "kind": "practice",
+      "field": "ancient",
+      "stage": 4,
+      "region": "starlight",
+      "name": "수정 공명",
+      "desc": "별빛 수정 지대의 공명을 안정시키면 익혀요.",
+      "discover": [
+        "expedition:signal"
+      ],
+      "learn": [
+        "expedition:crystal_open"
+      ]
+    },
+    {
+      "id": "crystalSeparator",
+      "kind": "study",
+      "field": "ancient",
+      "stage": 4,
+      "region": "starlight",
+      "name": "결정 분리 장치",
+      "desc": "공동 연구로 과학자를 감싼 결정을 떼어 낼 장치를 만들어요. 방호문 너머 생존을 확인하면 나타나요.",
+      "discover": [
+        "expedition:alive"
+      ],
+      "requires": [
+        "crystalResonance"
+      ],
+      "effect": "rescue",
+      "cost": {
+        "gold": 6000,
+        "products": {
+          "crystalLens": 2,
+          "manaLamp": 2,
+          "precisionPart": 2
+        }
+      }
+    },
+    {
+      "id": "oldWorkshopRecord",
+      "kind": "practice",
+      "field": "ancient",
+      "stage": 5,
+      "region": "moss",
+      "name": "옛 장인의 탁본",
+      "desc": "이끼숲 옛 공방의 기록을 펼치면 익혀요.",
+      "discover": [
+        "story:tracks"
+      ],
+      "learn": [
+        "story:ledger"
+      ]
+    },
+    {
+      "id": "jointResearch",
+      "kind": "practice",
+      "field": "ancient",
+      "stage": 5,
+      "name": "공동 연구대",
+      "desc": "구조한 과학자와 두 반이 함께 연구대를 열면 익혀요.",
+      "discover": [
+        "expedition:rescued"
+      ],
+      "learn": [
+        "expedition:research"
+      ]
+    },
+    {
+      "id": "ancientCore",
+      "kind": "practice",
+      "field": "power",
+      "stage": 5,
+      "name": "고대 동력 복원",
+      "desc": "퀀텀 코어나 플라즈마 코어를 처음 만들면 익혀요.",
+      "discover": [
+        "node:precisionWork"
+      ],
+      "learn": [
+        "item:quantumCore|item:plasmaCore"
+      ]
+    },
+    {
+      "id": "deepVeins",
+      "kind": "practice",
+      "field": "mining",
+      "stage": 5,
+      "name": "깊은 광맥",
+      "desc": "우주 정거장을 열면 익혀요.",
+      "discover": [
+        "research:geologicalSurvey"
+      ],
+      "learn": [
+        "site:spaceStation"
+      ]
+    },
+    {
+      "id": "ancientMasonry",
+      "kind": "practice",
+      "field": "building",
+      "stage": 5,
+      "name": "고대 석조",
+      "desc": "고대 유적을 열면 익혀요.",
+      "discover": [
+        "site:manaVein"
+      ],
+      "learn": [
+        "site:ruins"
+      ]
+    },
+    {
+      "id": "templeEcho",
+      "kind": "practice",
+      "field": "ancient",
+      "stage": 5,
+      "name": "봉인 회로",
+      "desc": "고대 사원의 회로를 지나 돌아오면 익혀요. 사원은 언제 가도 돼요.",
+      "discover": [
+        "expedition:accord"
+      ],
+      "learn": [
+        "expedition:mirror|expedition:pillar"
+      ]
+    }
   ],
   "variants": {
-    "manaBrick": {"name": "마정 연탄", "product": "coalBrick", "need": {"mana": 3}, "out": 1},
-    "manaFluxSteel": {"name": "마정 제련 강철", "product": "steel", "need": {"iron": 2, "mana": 2}, "out": 1},
-    "crystalBondSteel": {"name": "결정 접합 강철", "product": "steel", "need": {"iron": 1, "coal": 1, "crystal": 3}, "out": 1}
+    "manaBrick": {
+      "name": "마정 연탄",
+      "product": "coalBrick",
+      "need": {
+        "mana": 3
+      },
+      "out": 1
+    },
+    "manaFluxSteel": {
+      "name": "마정 제련 강철",
+      "product": "steel",
+      "need": {
+        "iron": 2,
+        "mana": 2
+      },
+      "out": 1
+    },
+    "crystalBondSteel": {
+      "name": "결정 접합 강철",
+      "product": "steel",
+      "need": {
+        "iron": 1,
+        "coal": 1,
+        "crystal": 3
+      },
+      "out": 1
+    }
+  },
+  "effects": {
+    "bike": "travel by bicycle on the surface (state.travel_mode = bike)",
+    "rail": "ride the mine cart along the tunnel line",
+    "rescue": "the crystal separator lets the scientist be freed (expedition rescued)"
   }
 }

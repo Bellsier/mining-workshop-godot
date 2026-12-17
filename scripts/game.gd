@@ -11,6 +11,8 @@ var _web_window = null
 var _trace_path := ""
 var _trace_at := 0
 var workshop: Node
+## Music, ambience and effects (scripts/audio/audio_director.gd).
+var audio: Node
 var _hud: CanvasLayer
 var _world: Node2D
 var _context := ""
@@ -53,6 +55,9 @@ func leave_expedition() -> void:
 
 func _ready() -> void:
 	if get_node_or_null("/root/Game") == self:
+		audio = preload("res://scripts/audio/audio_director.gd").new()
+		audio.name = "Audio"
+		add_child(audio)
 		workshop = preload("res://scripts/workshop.gd").new()
 		workshop.name = "WorkshopEconomy"
 		workshop.world_replaced.connect(_reload_world)
@@ -198,6 +203,10 @@ func _notification(what: int) -> void:
 
 ## Publishes the player state for tests: window.__trial_* on the web, position-trace.txt with --trace-position.
 func report(scene_name: String, pos: Vector2, facing: String) -> void:
+	if is_instance_valid(audio) and is_instance_valid(workshop) and workshop.world != null:
+		var at := pos / 64.0
+		var place: Dictionary = workshop.world.place_at(at) if scene_name == "WorldMap" else {}
+		audio.enter(audio.region_for(scene_name, place, at))
 	if _trace_path != "" and Time.get_ticks_msec() - _trace_at >= 200:
 		_trace_at = Time.get_ticks_msec()
 		var f := FileAccess.open(_trace_path, FileAccess.WRITE)

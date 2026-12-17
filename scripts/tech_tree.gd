@@ -62,6 +62,7 @@ static func met(condition: String, facts: Dictionary) -> bool:
 			"tunnel": ok = facts.tunnel
 			"vein": ok = facts.vein
 			"large": ok = facts.large
+			"life": ok = facts.get("life", {}).has(value)
 		if ok:
 			return true
 	return false
@@ -125,12 +126,15 @@ static func problems(recipes: Dictionary, research: Dictionary, preview: Diction
 			"study":
 				if research.has(id) or preview.has(id) or not row.get("cost") is Dictionary:
 					found.append("study clashes with a research or has no cost: " + id)
+				# A study opens exactly one thing: an alternative recipe, or one effect named in "effects".
 				var variant: String = row.get("variant", "")
-				if not tree().variants.has(variant):
-					found.append("study unlocks nothing: " + id)
-				elif rewarded.has(variant):
-					found.append("variant given twice: " + variant)
-				rewarded[variant] = true
+				var effect: String = row.get("effect", "")
+				if tree().variants.has(variant) == tree().get("effects", {}).has(effect):
+					found.append("study must unlock exactly one variant or effect: " + id)
+				var reward := variant if not variant.is_empty() else "effect:" + effect
+				if rewarded.has(reward):
+					found.append("reward given twice: " + reward)
+				rewarded[reward] = true
 				for item: String in row.cost.get("products", {}):
 					if not recipes.has(item):
 						found.append("cost item unknown: %s %s" % [id, item])

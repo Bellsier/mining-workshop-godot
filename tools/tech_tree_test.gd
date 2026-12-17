@@ -52,7 +52,8 @@ func _run() -> void:
 
 	# 2. Every field ends in the normal world: with every normal-world fact true, each field's last stage is learned.
 	var everything := {"items": {}, "research": {}, "sites": {}, "story": {}, "expedition": {}, "village": {},
-		"stops": {}, "lodge": false, "tunnel": true, "vein": true, "large": false}
+		"stops": {}, "lodge": false, "tunnel": true, "vein": true, "large": false,
+		"life": {"herbs": true, "fish": true, "meal": true, "vigor": true}}
 	for row: Dictionary in game.data.recipes + game.data.resources:
 		everything.items[row.key] = true
 	for row: Dictionary in TechTree.tree().nodes:

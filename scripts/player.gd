@@ -4,6 +4,7 @@ extends CharacterBody2D
 ## web BALANCE.world.PLAYER_SPEED: 3 world units (64 px each) per second.
 @export var speed := 192.0
 var mounted := false
+var biking := false
 var facing := "down"
 @onready var sprite: AnimatedSprite2D = $Sprite
 
@@ -13,12 +14,18 @@ func _physics_process(_delta: float) -> void:
 	var vigor: int = game.workshop.vigor_level() if is_instance_valid(game.workshop) else 0
 	var multiplier := 1.05 if vigor == 2 else (1.02 if vigor == 1 else 1.0)
 	var scene := get_tree().current_scene
-	var riding: bool = is_instance_valid(game.workshop) and game.workshop.state.get("travel_mode") == "horse" and scene != null and scene.scene_file_path == "res://scenes/world/world_map.tscn"
-	if mounted != riding:
+	var on_map: bool = is_instance_valid(game.workshop) and scene != null and scene.scene_file_path == "res://scenes/world/world_map.tscn"
+	var riding: bool = on_map and game.workshop.state.get("travel_mode") == "horse"
+	var cycling: bool = on_map and game.workshop.state.get("travel_mode") == "bike"
+	if mounted != riding or biking != cycling:
+		if mounted != riding:
+			sprite.position.y += -5 if riding else 5
 		mounted = riding
-		sprite.position.y += -5 if mounted else 5
+		biking = cycling
 		queue_redraw()
-	velocity = dir * speed * multiplier * (1.6 if mounted else 1.0)
+	# The map's world unit is 64 px; the workshop decides the speed there (horse, bicycle, mine cart in the tunnel).
+	var travel: float = game.workshop.travel_speed(global_position.x / 64.0, global_position.y / 64.0) if on_map else 1.0
+	velocity = dir * speed * multiplier * travel
 	move_and_slide()
 	if dir.length() > 0.01:
 		# Four directions: the larger axis decides which way the character faces.
@@ -33,6 +40,14 @@ func _physics_process(_delta: float) -> void:
 		game.report(get_tree().current_scene.name, global_position, facing)
 
 func _draw() -> void:
+	if biking:
+		# Placeholder bicycle (two wheels and a frame) until a sprite exists.
+		var metal := Color("#3d4b5c")
+		draw_arc(Vector2(-6, 9), 4, 0, TAU, 12, metal, 1.5)
+		draw_arc(Vector2(6, 9), 4, 0, TAU, 12, metal, 1.5)
+		draw_line(Vector2(-6, 9), Vector2(0, 4), metal, 1.5)
+		draw_line(Vector2(0, 4), Vector2(6, 9), metal, 1.5)
+		return
 	if not mounted:
 		return
 	var coat := Color("#976943")

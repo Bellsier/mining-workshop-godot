@@ -60,6 +60,8 @@ var objects: Node2D
 ## The scenery as last drawn (the sway layer draws its trees and grass from it every frame).
 var scenery_now: Array = []
 var landmarks: Node2D
+## Village residents (their own layer, redrawn a few times a second).
+var residents: Node2D
 var floats: Node2D
 
 func _exit_tree() -> void:
@@ -109,6 +111,10 @@ func _ready() -> void:
 	landmarks = preload("res://scripts/world/story_landmarks.gd").new()
 	landmarks.world = state
 	add_child(landmarks)
+	residents = preload("res://scripts/world/residents_layer.gd").new()
+	residents.name = "Residents"
+	add_child(residents)
+	residents.setup(_economy(), player)
 	floats = WorldFloats.new()
 	floats.name = "Floats"
 	add_child(floats)
@@ -377,6 +383,11 @@ func mine_near_vein() -> bool:
 	interact(context_id(_target))
 	return true
 
+func _sfx(kind: String) -> void:
+	var audio: Node = get_node_or_null("/root/Game/Audio")
+	if audio != null:
+		audio.play_sfx(kind)
+
 func show_toast(text: String) -> void:
 	_toast.text = text
 	_toast_left = 2.5
@@ -591,6 +602,11 @@ func find_target(at: Vector2, facing: String) -> Dictionary:
 			found.t = t
 			found.d = score
 	var fv: Vector2 = {"up": Vector2(0, -1), "down": Vector2(0, 1), "left": Vector2(-1, 0), "right": Vector2(1, 0)}.get(facing, Vector2.ZERO)
+	if is_instance_valid(residents):
+		for r: Dictionary in residents.outdoors():
+			var where: Vector2 = r.at
+			consider.call({"type": "villager", "id": r.id, "x": where.x, "y": where.y, "label": "%s와 대화" % r.name},
+				at.distance_to(where), _facing_bonus(at, fv, where))
 	if state.seeded.get("size") == 1024:
 		if economy != null:
 			for rid: String in economy.NPC_RESIDENTS:
@@ -782,6 +798,11 @@ func interact(id: String) -> String:
 					show_toast(str(reply.text)))
 			if economy.npc_talk.is_busy(npc_id):
 				show_toast("%s가 생각하는 중… (%s: 멈추기)" % [info.name, _key_name()])
+		"villager":
+			var said: String = economy.talk_resident(str(t.id))
+			if not said.is_empty():
+				show_toast(said)
+				_sfx("talk")
 		"frontier":
 			var already_open: bool = economy.state.get("village_life", {}).get("lodge_open", false)
 			show_toast(economy.visit_frontier(str(t.id)))
@@ -802,6 +823,7 @@ func interact(id: String) -> String:
 				"mine":
 					var vein: Dictionary = state.mine_by_id(str(t.id))
 					if economy.mine_vein(str(t.id)):
+						_sfx("mine")
 						var amount: float = float(vein.miningPower) * float(economy._multiplier())
 						var name: String = WorldData.resource_name(vein.resource)
 						floats.add("+%s %s" % [WorldFloats._format(amount), name], to_px(Vector2(t.x, t.y)), WorldFloats.OK_COLOR, 24.0, name, amount)

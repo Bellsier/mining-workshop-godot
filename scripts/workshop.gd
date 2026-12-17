@@ -17,6 +17,7 @@ const Delivery = preload("res://scripts/workshop_delivery.gd")
 const Village = preload("res://scripts/workshop_village.gd")
 const CraftHuts = preload("res://scripts/craft_huts.gd")
 const TechTree = preload("res://scripts/tech_tree.gd")
+const Residents = preload("res://scripts/world/village_residents.gd")
 const VillageLayout = preload("res://scripts/village_layout.gd")
 const Hud = preload("res://scripts/workshop_hud.gd")
 const WorldTerrainScript = preload("res://scripts/world/world_terrain.gd")
@@ -629,7 +630,7 @@ func _restore(source: Dictionary, mark_changes := true) -> void:
 			world_data[key] = legacy_world[key]
 	world = World.from_dict(world_data) if world_data.has("mines") else World.new_game()
 	if not world_data.has("mines"):
-		world.workshops = CraftHuts.sanitize(world_data.get("workshops", []), _tables.recipes, world.is_seeded(), int(world.seeded.get("size", World.SEEDED_SIZE)))
+		world.workshops = CraftHuts.sanitize(world_data.get("workshops", []), _hut_recipe_keys(), world.is_seeded(), int(world.seeded.get("size", World.SEEDED_SIZE)))
 		world.torches = World.sanitize_torches(world_data.get("torches", []), world.is_seeded(), int(world.seeded.get("size", World.SEEDED_SIZE)))
 		world.tunnel_contract = {} if world.tunnel_unlocked else World.sanitize_contract(world_data.get("tunnelContract"))
 	# Builds before the wall-clock job counted the tunnel down in play time (tunnel_remaining): that job
@@ -695,7 +696,7 @@ func expedition_action(region: String, id: String) -> String:
 	if not world.tunnel_unlocked or input_frozen() or not World.Expeditions.allowed(region, world.story, world.expedition):
 		return ""
 	var before: Dictionary = world.expedition.duplicate(true)
-	var result := World.Expeditions.act(region, id, world.expedition)
+	var result := World.Expeditions.act(region, id, world.expedition, state.completed_research.get("crystalSeparator", false) == true)
 	if before != world.expedition:
 		_record_world()
 		changed.emit()
@@ -710,6 +711,12 @@ func record_temple(checkpoint: Dictionary, endings: Array[String]) -> void:
 		if not world.expedition.has(ending):
 			world.expedition[ending] = true
 			new_ending = true
+	# 23.4.8: the real history (A 백미러 / B 돌기둥) is settled once per game when the temple story first
+	# happens, kept in the save and never changed by replaying the temple. The large world settles it at
+	# creation from its seed; the normal world, whose map is the same for everyone, settles it here.
+	if new_ending and not str(state.get("historic_event", "")) in ["mirror", "pillar"]:
+		state["historic_event"] = "mirror" if randi() % 2 == 0 else "pillar"
+		_mark_dirty()
 	if new_ending or world.expedition.get("temple") != checkpoint:
 		world.expedition["temple"] = checkpoint
 		_record_world()
@@ -948,7 +955,7 @@ func upgrade_hut(id: String) -> bool:
 func set_hut_recipe(id: String, recipe_id: String) -> bool:
 	var hut := hut_by_id(id)
 	var key: Variant = null if recipe_id.is_empty() else recipe_id
-	if hut.is_empty() or (key != null and not _tables.recipes.has(key)):
+	if hut.is_empty() or (key != null and _hut_recipe(key).is_empty()):
 		return false
 	if hut.progress != null:
 		return _reject("제작 중에는 레시피를 바꿀 수 없어요.")
@@ -984,10 +991,32 @@ func craft_hut(id: String) -> bool:
 	_record_world()
 	return _updated("%s %s" % [_label(hut.recipeKey), "제작 시작" if hut.progress != null else "제작 완료"])
 
+## What a hut set to `key` makes: a catalog recipe, or an alternative recipe from a finished study (the tree's
+## variants), shaped like a recipe: key = the product it adds, need = its own inputs, the product's craft time.
+## A variant whose study is not done gives {} (the hut stands idle until it is).
+func _hut_recipe(key: Variant) -> Dictionary:
+	if not key is String:
+		return {}
+	if _tables.recipes.has(key):
+		return _tables.recipes[key]
+	var v := TechTree.variant_of(key)
+	if v.is_empty() or state.completed_research.get(TechTree.study_for_variant(key).get("id", ""), false) != true:
+		return {}
+	var base: Dictionary = _tables.recipes.get(str(v.product), {})
+	return {"key": str(v.product), "need": v.need, "out": v.out, "craftTime": base.get("craftTime", 0)}
+
+## Recipe keys a saved hut may hold: the catalog's and every alternative recipe (kept even before its study is
+## done, so loading never drops a choice).
+func _hut_recipe_keys() -> Dictionary:
+	var keys: Dictionary = _tables.recipes.duplicate()
+	for id: String in TechTree.tree().variants:
+		keys[id] = true
+	return keys
+
 func _start_hut(hut: Dictionary) -> bool:
 	if hut.progress != null:
 		return false
-	var recipe: Dictionary = _tables.recipes.get(hut.recipeKey, {}) if hut.recipeKey is String else {}
+	var recipe: Dictionary = _hut_recipe(hut.recipeKey)
 	if recipe.is_empty() or not _has(recipe.need):
 		return false
 	_consume(recipe.need)
@@ -1006,7 +1035,7 @@ func _tick_huts() -> bool:
 		if hut.progress == null:
 			continue
 		mutated = true
-		var recipe: Dictionary = _tables.recipes.get(hut.recipeKey, {}) if hut.recipeKey is String else {}
+		var recipe: Dictionary = _hut_recipe(hut.recipeKey)
 		if recipe.is_empty():
 			hut.progress = null
 			continue
@@ -1018,7 +1047,7 @@ func _tick_huts() -> bool:
 		for hut: Dictionary in world.workshops:
 			if hut.auto != true or hut.progress != null:
 				continue
-			if hut.recipeKey is String and _at_craft_target(hut.recipeKey):
+			if hut.recipeKey is String and _at_craft_target(str(_hut_recipe(hut.recipeKey).get("key", hut.recipeKey))):
 				continue
 			mutated = _start_hut(hut) or mutated
 	return mutated
@@ -1028,9 +1057,9 @@ func _at_craft_target(id: String) -> bool:
 	return target > 0 and float(state.inventory.get(id, 0)) >= target
 
 func hut_status(hut: Dictionary) -> Dictionary:
-	var recipe: Dictionary = _tables.recipes.get(hut.recipeKey, {}) if hut.recipeKey is String else {}
+	var recipe: Dictionary = _hut_recipe(hut.recipeKey)
 	return CraftHuts.status(hut, recipe, state.inventory, state.completed_research.get("autoCraftDevice", false) == true,
-		int(state.automation.target.get(str(hut.recipeKey), 0)))
+		int(state.automation.target.get(str(_hut_recipe(hut.recipeKey).get("key", hut.recipeKey)), 0)))
 
 func _huts_snapshot() -> Dictionary:
 	var list: Array = []
@@ -1321,13 +1350,37 @@ func visit_frontier(zone: String) -> String:
 	changed.emit()
 	return line
 
+## Provisional speeds (B.1/23.7 leave them open): horse x1.6 (large world stable), bicycle x1.35 on the
+## surface once researched, mine cart x1.8 along the tunnel line once 광차 선로 is researched.
+const TRAVEL_SPEED := {"walk": 1.0, "horse": 1.6, "bike": 1.35}
+const RAIL_SPEED := 1.8
+
+func travel_modes() -> Array:
+	var modes := ["walk"]
+	if world.seeded.get("size") == World.LARGE_SEEDED_SIZE:
+		modes.append("horse")
+	if state.completed_research.get("bicycle", false) == true:
+		modes.append("bike")
+	return modes
+
 func change_travel(mode: String) -> bool:
-	if world.seeded.get("size") != World.LARGE_SEEDED_SIZE or input_frozen() or state.has("rest"):
+	if input_frozen() or state.has("rest"):
 		return false
-	if mode not in ["walk", "horse"] or mode == state.get("travel_mode", "walk"):
+	if mode not in travel_modes() or mode == state.get("travel_mode", "walk"):
 		return false
+	var before: String = state.get("travel_mode", "walk")
 	state["travel_mode"] = mode
-	return _updated("말에서 내렸어요." if mode == "walk" else "말을 탔어요.")
+	var line: String = {"horse": "말을 탔어요.", "bike": "자전거를 탔어요."}.get(mode, "말에서 내렸어요." if before == "horse" else "자전거에서 내렸어요.")
+	return _updated(line)
+
+## How fast the player moves at (x, y) in world units on the surface map: the travel mode, or the mine cart
+## inside the tunnel. A mode that is no longer allowed (a save from another world) counts as walking.
+func travel_speed(x: float, y: float) -> float:
+	if world.tunnel_unlocked and state.completed_research.get("railCart", false) == true \
+			and WorldTerrainScript.region_at(x, y) == "tunnel":
+		return RAIL_SPEED
+	var mode: String = state.get("travel_mode", "walk")
+	return float(TRAVEL_SPEED.get(mode, 1.0)) if mode in travel_modes() else 1.0
 
 ## Catalogue samples without spending ore or duplicating a museum award.
 func record_ore_sample(ore: String) -> bool:
@@ -1390,7 +1443,9 @@ func complete_historic_followup(_id := "") -> bool:
 	return _updated("생존자의 회복을 도왔어요.")
 
 func _historic_notes() -> Array:
-	if not state.completed_research.get("previewArchiveLens", false):
+	# The record is read with the large world's 기록 렌즈, or in the normal world once the scientist works at the
+	# joint research table (expedition "research").
+	if not state.completed_research.get("previewArchiveLens", false) and not world.expedition.get("research", false):
 		return []
 	if not world.expedition.get("mirror", false) and not world.expedition.get("pillar", false):
 		return []
@@ -1764,6 +1819,70 @@ func _learn_study(id: String) -> bool:
 	_record_tech()
 	return _updated("기술 습득 · " + str(view.row.name))
 
+# --- village residents (23.9, B.4; provisional names and lines in data/residents.json) ---------------------
+
+func _resident_facts() -> Dictionary:
+	var village := {}
+	for id: String in data.village.FACILITIES:
+		if Village.is_open(data, state.village, id):
+			village[id] = true
+	return {"village": village, "expedition": world.expedition, "followup": state.get("historic_followup_done", false) == true}
+
+## Places residents go, in world units: the plaza and garden of the village district, the workshop, and the
+## doors of the restored facilities. A place not laid out yet is left out (residents use the plaza instead).
+func resident_anchors() -> Dictionary:
+	var out := {"workshop": Vector2(world.base) + Vector2(0.9, 0.95)}
+	var village: Dictionary = state.get("village", {})
+	if village.get("district") is Dictionary:
+		var parts: Dictionary = VillageLayout.district_parts(village.district)
+		out["plaza"] = Vector2(parts.plaza.x, parts.plaza.y) + Vector2(0.0, 0.5)
+		out["garden"] = Vector2(parts.garden.x, parts.garden.y + parts.garden.hh + 0.35)
+	var sites: Dictionary = village.get("sites", {}) if village.get("sites") is Dictionary else {}
+	for id: String in sites:
+		if sites[id] is Dictionary and Village.is_open(data, village, id):
+			out[id] = Vector2(float(sites[id].x), float(sites[id].y) + 0.75)
+	return out
+
+## Residents in the village now: id, name, job, color, bond and where they stand (null = indoors).
+func residents_view() -> Array:
+	var out: Array = []
+	var facts := _resident_facts()
+	var anchors := resident_anchors()
+	var hour := Residents.hour_of(float(state.active_seconds))
+	var bonds: Dictionary = state.get("residents", {})
+	for r: Dictionary in Residents.roster():
+		if not Residents.present(r, facts):
+			continue
+		var days := int(bonds.get(r.id, {}).get("days", 0))
+		out.append({"id": r.id, "name": r.name, "job": r.job, "color": r.color, "temp_name": r.get("temp_name", false),
+			"at": Residents.position(r, hour, anchors), "bond": Residents.bond_name(Residents.bond_stage(days))})
+	return out
+
+## Talks to a resident who is in the village; counts the day for the bond (at most once a day) and returns
+## the line, or "" when they are not here. Nothing else in the game changes.
+func talk_resident(id: String) -> String:
+	var r := Residents.find(id)
+	if r.is_empty() or input_frozen() or not Residents.present(r, _resident_facts()):
+		return ""
+	var bonds: Dictionary = state.get("residents", {}).duplicate(true)
+	var b: Dictionary = bonds.get(id, {"days": 0, "last": -1, "talks": 0})
+	var today := Residents.day_of(float(state.active_seconds))
+	var stage_before := Residents.bond_stage(int(b.days))
+	if int(b.last) != today:
+		b.days = int(b.days) + 1
+		b.last = today
+	var said := Residents.line(r, stage_before, int(b.talks), world.expedition)
+	b.talks = int(b.talks) + 1
+	bonds[id] = b
+	state["residents"] = bonds
+	_mark_dirty()
+	changed.emit()
+	var stage := Residents.bond_stage(int(b.days))
+	var title: String = "%s(%s)" % [r.name, r.job]
+	if stage > stage_before:
+		return "%s · %s  [%s]" % [title, said, Residents.bond_name(stage)]
+	return "%s · %s" % [title, said]
+
 ## Facts the technology tree reads; nothing here is stored by the tree itself.
 func tech_facts() -> Dictionary:
 	var items := {}
@@ -1781,7 +1900,18 @@ func tech_facts() -> Dictionary:
 		"story": world.story, "expedition": world.expedition, "village": village,
 		"stops": life.get("stops", {}) if life.get("stops") is Dictionary else {}, "lodge": life.get("lodge_open", false) == true,
 		"tunnel": world.tunnel_unlocked, "vein": world.mines.any(func(m: Dictionary) -> bool: return m.get("developmentState") == "secured"),
-		"large": world.seeded.get("size") == World.LARGE_SEEDED_SIZE}
+		"large": world.seeded.get("size") == World.LARGE_SEEDED_SIZE, "life": _life_facts(life)}
+
+## Village life done at least once: the activity's own counter exists (it stays at 0 once used), and "vigor"
+## once a rest gave vigor (vigor_until stays in the save).
+func _life_facts(life: Dictionary) -> Dictionary:
+	var out := {}
+	for key: String in ["herbs", "fish", "meal", "tea", "charge", "freight"]:
+		if life.has(key):
+			out[key] = true
+	if state.has("vigor_until"):
+		out["vigor"] = true
+	return out
 
 func tech_rows() -> Array:
 	return TechTree.evaluate(tech_facts(), {})
@@ -2674,7 +2804,7 @@ func _valid_save_state(imported: Dictionary) -> bool:
 				return false
 	if imported.has("guide_company") and not imported.guide_company is bool:
 		return false
-	if imported.has("travel_mode") and imported.travel_mode not in ["walk", "horse"]:
+	if imported.has("travel_mode") and imported.travel_mode not in ["walk", "horse", "bike"]:
 		return false
 	if imported.has("hut_plan"):
 		var plan: Variant = imported.hut_plan
@@ -2834,6 +2964,8 @@ func _auto_sell_cost(row: Dictionary) -> int:
 	return Delivery.permit_cost(data, row)
 
 func _label(id: String) -> String:
+	if TechTree.tree().variants.has(id):
+		return "%s(대체)" % TechTree.variant_of(id).name
 	return id.trim_prefix("ore:") if World.Ores.is_new_ore(id) else str(_tables.resources.get(id, _tables.recipes.get(id, {})).get("name", id))
 
 func _quantity(value: float) -> String:
@@ -2857,6 +2989,9 @@ func _reject(message: String) -> bool:
 ## set), like the queue's. Left in, a single one stopped every tick half way: no crafts, trade or auto-sell.
 ## Valid values are kept exactly as they are.
 func _clean_values() -> void:
+	# Village residents' bonds (optional key): unknown residents and bad counts are dropped.
+	if state.has("residents"):
+		state["residents"] = Residents.clean(state.residents)
 	for key in ["completed_research", "unlocked_sites"]:
 		state[key] = _only(state[key], func(v: Variant) -> bool: return v is bool)
 	# The first area is never locked: without it there is nothing to mine and nobody to hire.

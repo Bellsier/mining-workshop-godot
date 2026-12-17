@@ -279,4 +279,5 @@ func _setup_audio() -> void:
 	echo = AudioStreamPlayer.new()
 	echo.stream = wave
 	echo.volume_db = -17.0
+	echo.bus = "Sfx"
 	add_child(echo)

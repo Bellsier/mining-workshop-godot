@@ -74,20 +74,20 @@ static func _crystal(s: Dictionary, p: Dictionary) -> Dictionary:
 		var site := "west" if p.get("west", 0) != 1 else "east"
 		return _inside("crystal", site, "반사판 맞추기", "위쪽 반사판을 맞추세요." if site == "west" else "아래쪽 반사판을 맞추세요.", site)
 	if not p.has("alive"): return _inside("crystal", "alive", "방호문에서 생존 확인", "안정된 통로를 건너 오른쪽 방호문을 조사하세요.", "shutter")
-	return _inside("crystal", "rescue", "과학자 구조", "오른쪽 방호문 손잡이를 다시 당기세요.", "shutter")
+	return _inside("crystal", "rescue", "과학자 구조", "공방 연구 탭에서 결정 분리 장치를 연구한 뒤 오른쪽 방호문을 다시 조사하세요.", "shutter")
 
 
 static func _village(p: Dictionary) -> Dictionary:
 	if p.has("calibration"): return {}
 	if not p.has("drainage") and p.has("swamp_path"):
-		return _inside("village", "drainage", "배수반과 공동 수로 복구", "마을 위쪽에서 배수반과 수로를 복구하세요.", "drainage")
+		return _inside("village", "drainage", "늪지 주민과 공동 수로 복구", "마을 위쪽에서 안개 늪지 주민과 수로를 복구하세요.", "drainage")
 	if not p.has("observatory") and p.has("crystal_open"):
-		return _inside("village", "observatory", "관측반과 관측소 복구", "마을 아래쪽에서 관측반과 관측소를 복구하세요.", "observatory")
+		return _inside("village", "observatory", "이끼숲 주민과 관측대 복구", "마을 아래쪽에서 이끼숲 주민과 관측대를 복구하세요.", "observatory")
 	if not p.has("drainage"):
 		return _goal("village", "village_plan", "공용 수로 도면 찾기", "지상으로 나가 안개 늪지의 수문실에서 물을 빼고 배수로 끝을 조사하세요.")
 	if not p.has("observatory"):
 		return _goal("village", "village_angles", "공명 각도 찾기", "지상에서 수정 지대의 입구를 찾고 반사판을 맞추세요. " + CRYSTAL_DIRECTIONS)
-	if not p.has("accord"): return _inside("village", "accord", "두 반과 공동 회의", "마을 중앙 회의탁자로 오세요.", "table")
+	if not p.has("accord"): return _inside("village", "accord", "두 마을 주민과 공동 회의", "마을 중앙 회의탁자로 오세요.", "table")
 	if not p.has("rescued"): return _goal("village", "village_scientist", "공동 연구에 필요한 과학자 구조", CRYSTAL_DIRECTIONS)
 	if not p.has("research"): return _inside("village", "research", "과학자를 공동 연구대로 맞이하기", "마을 오른쪽 공동 연구대로 가세요.", "lab")
 	return _inside("village", "calibration", "첫 공동 관측 진행", "공동 연구대를 다시 조사하세요.", "lab")
