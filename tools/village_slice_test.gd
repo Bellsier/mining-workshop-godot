@@ -203,11 +203,18 @@ func _places() -> void:
 	Manifest.clear()
 
 
+## What E does around the village. Residents walk with the clock, so they are left out: pictures must not change
+## what stands still.
 func _answers() -> Array:
 	var out: Array = []
+	var people: Array = map.residents.view if is_instance_valid(map.residents) else []
+	if is_instance_valid(map.residents):
+		map.residents.view = []
 	for y in range(-16, 8):
 		for x in range(-4, 20):
 			out.append(map.context_at(Vector2(x, y) * 32.0))
+	if is_instance_valid(map.residents):
+		map.residents.view = people
 	return out
 
 
