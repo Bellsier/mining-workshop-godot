@@ -387,6 +387,7 @@ static func layer(id: String) -> Dictionary:
 
 static func clear() -> void:
 	_slice = {}
+	_astra_kept = []
 	_terrain = {}
 	_groups = {}
 	_env = false
@@ -458,7 +459,7 @@ static func summary() -> Dictionary:
 		"sprites": _sprites.keys(), "ground": _ground.keys(), "characters": _characters.keys(),
 		"terrain": _terrain.size(), "layers": _layers.keys(), "env": _env, "groups": _groups.keys(), "errors": _errors.duplicate(),
 		"slice": {"file": _slice.file, "hero": has_hero(), "walk": hero_walk(), "props": slice_props().size(),
-			"places": _slice.places.keys()} if not _slice.is_empty() else {}}
+			"places": _slice.places.keys(), "astra_kept": _astra_kept.duplicate()} if not _slice.is_empty() else {}}
 
 
 # --- start village slice --------------------------------------------------------------------------------------------
@@ -561,13 +562,38 @@ static func load_slice(path := SLICE_PATH) -> int:
 	return _sprites.size()
 
 
-static func load_astra() -> void:
-	const PATH := "res://art/lab/astra18/catalog.json"
-	if not has_slice() or not FileAccess.file_exists(PATH):
+const ASTRA_PATH := "res://art/lab/astra18/catalog.json"
+## Slots the Astra catalog left to an earlier picture (round 2 or the slice), as "sprites.<key>" / "places.<id>".
+static var _astra_kept: Array[String] = []
+
+## Astra candidate pictures fill only slots that have no earlier picture yet. A slot already drawn from the round 2
+## hand-off or the slice keeps that picture unless the catalog lists it under "override" (an array of
+## "sprites.<key>" / "places.<id>"; a missing field is an empty list).
+static func load_astra(path := ASTRA_PATH) -> void:
+	_astra_kept = []
+	if not has_slice() or not FileAccess.file_exists(path):
 		return
-	var catalog := _dict(JSON.parse_string(FileAccess.get_file_as_string(PATH)))
-	_read_sprites(catalog, PATH.get_base_dir())
-	_read_places(catalog, PATH.get_base_dir())
+	var catalog := _dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	var allowed: Array = catalog.get("override") if catalog.get("override") is Array else []
+	var sprites := {}
+	for key: String in _dict(catalog.get("sprites")):
+		if _sprites.has(key) and not allowed.has("sprites." + key):
+			_astra_kept.append("sprites." + key)
+		else:
+			sprites[key] = catalog.sprites[key]
+	var places := {}
+	for id: String in _dict(catalog.get("places")):
+		if _dict(_slice.get("places")).has(id) and not allowed.has("places." + id):
+			_astra_kept.append("places." + id)
+		else:
+			places[id] = catalog.places[id]
+	_read_sprites({"sprites": sprites}, path.get_base_dir())
+	_read_places({"places": places}, path.get_base_dir())
+
+
+## Slots where an earlier picture was kept over the Astra candidate.
+static func astra_kept() -> Array[String]:
+	return _astra_kept.duplicate()
 
 
 static func _read_places(m: Dictionary, dir: String) -> void:
