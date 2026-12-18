@@ -1,4 +1,5 @@
 {
+  "override": [],
   "sprites": {
     "stop:moss": {
       "file": "stop-moss.png",

@@ -1,7 +1,8 @@
 // Original miniature scenery. Run with Node + Playwright (Chrome) from the project root.
 const {chromium}=require('playwright'),fs=require('node:fs');
 async function paint(){
- const files={}, catalog={sprites:{},places:{}};
+ // No Canvas drawing is approved to replace an existing slot.
+ const files={}, catalog={override:[],sprites:{},places:{}};
  let c,g,W,H,seed=186;
  const rnd=()=> (seed=seed*16807%2147483647)/2147483647;
  const ink='#49332b', oak='#a5683c',gold='#e4b56a',metal='#627577',leaf='#668048',cream='#eadbb8';
