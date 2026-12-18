@@ -13,6 +13,8 @@ async function paint(){
   let im=d.getImageData(0,0,W,H);
   for(let i=0;i<im.data.length;i+=4){let grain=16*(rnd()-.5);for(let j=0;j<3;j++)im.data[i+j]+=grain}
   d.putImageData(im,0,0);files[name]=a.toDataURL().split(',')[1];
+  // Keep these studies in the archive, outside the active catalog even on older loaders.
+  if(id==='ore:iron:discovered'||id==='ore:coal:discovered')return;
   if(place)catalog.places[id]={file:name};else catalog.sprites[id]={file:name,texel_scale:scale};
  }
  function finish(color,b=1){if(color){g.fillStyle=color;g.fill()}if(b){g.strokeStyle=ink;g.lineWidth=b;g.stroke()}}
