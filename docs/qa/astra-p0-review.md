@@ -45,3 +45,6 @@ None of these comes from the new pictures:
   - The starlight zone shows square steps in tone.
   - Graphics-1 has separate ground candidates for both zones. They are not applied here.
 - Night (`light_test=night`, darkness 0.34) is only a mild tint.
+- Interaction borders, designer check. The reference is seed 42 at 09:12, with the merchant at (6, -3.8). Both results match the earlier build:
+  - At (-19, +10) logical px from the merchant, E picks `villager:merchant`.
+  - At (+19, +10) logical px from the merchant, E picks `garden:8`.
