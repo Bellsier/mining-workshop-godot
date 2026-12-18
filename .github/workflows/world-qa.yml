@@ -124,6 +124,7 @@ jobs:
           tools/run_godot_qa.sh 600 "$QA_LOG_DIR/landscape-lab.log" 'LANDSCAPE LAB PASS' godot --headless --path . --script res://tools/landscape_lab_test.gd
           tools/run_godot_qa.sh 120 "$QA_LOG_DIR/hud-compass.log" 'HUD COMPASS PASS' godot --headless --path . --fixed-fps 60 --script res://tools/hud_compass_test.gd
           tools/run_godot_qa.sh 200 "$QA_LOG_DIR/village-slice.log" 'VILLAGE SLICE PASS' godot --headless --path . --fixed-fps 60 --script res://tools/village_slice_test.gd
+          tools/run_godot_qa.sh 120 "$QA_LOG_DIR/astra.log" 'ASTRA PASS' godot --headless --path . --fixed-fps 60 --script res://tools/astra18_test.gd
       - name: Economy stage A keeps every permit, delivery and trade number
         shell: bash
         run: tools/run_godot_qa.sh 120 "$QA_LOG_DIR/economy-stage-a.log" 'ECONOMY STAGE A PASS' godot --headless --path . --script res://tools/economy_stage_a_test.gd

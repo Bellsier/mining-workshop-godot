@@ -147,6 +147,9 @@ func enter(region: String) -> void:
 		return
 	_region = region
 	var pair: Array = REGIONS[region]
+	if preload("res://scripts/lab/gfx_lab.gd").astra():
+		var variants := {"canyon": "rail", "underground": "cistern", "village": "yard"}
+		pair = [pair[0], variants.get(region, pair[1])]
 	history.append([region, pair[0], pair[1]])
 	_crossfade(_music, _stream("music", str(pair[0])))
 	_crossfade(_ambient, _stream("ambient", str(pair[1])))
@@ -253,6 +256,18 @@ static func ambient_wave(kind: String) -> AudioStreamWAV:
 		low += (noise - low) * smooth
 		var v := 0.0
 		match kind:
+			"rail":
+				var hit := fmod(time, 2.0)
+				v = low * 0.8 + 0.11 * exp(-5.0 * hit) * (sin(TAU * 423.0 * hit) + 0.4 * sin(TAU * 854.0 * hit))
+			"cistern":
+				var drop := fmod(time, 2.0)
+				v = low * 0.35 + 0.09 * exp(-2.8 * drop) * (sin(TAU * 311.0 * drop) + sin(TAU * 465.0 * drop))
+			"yard":
+				v = low * 0.32
+				for strike in [0.4, 0.78, 2.6]:
+					var age := time - float(strike)
+					if age >= 0.0:
+						v += 0.105 * sin(TAU * 593.0 * age) * exp(-13.0 * age)
 			"wind": v = low * (0.5 + 0.5 * sin(TAU * 0.25 * time)) * 1.6
 			"water": v = low * 0.9
 			"drip": v = low * 0.3 + (0.3 * sin(TAU * 1200.0 * time) * exp(-40.0 * fmod(time, 1.3)) if fmod(time, 1.3) < 0.15 else 0.0)

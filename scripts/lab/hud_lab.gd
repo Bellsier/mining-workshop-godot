@@ -37,6 +37,8 @@ static func _parse() -> void:
 		for part in str(JavaScriptBridge.eval("location.search", true)).trim_prefix("?").split("&", false):
 			var pair := part.split("=", true, 1)
 			found[pair[0].uri_decode()] = pair[1].uri_decode() if pair.size() > 1 else ""
+	if found.get("astra", "") == "1":
+		found["slice"] = "1"
 	if found.get("slice", "") == "1" and not found.has("hud"):
 		found["hud"] = "lab" # the start village slice uses this HUD
 	if found.get("hud", "") == "lab":

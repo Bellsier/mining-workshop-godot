@@ -12,11 +12,52 @@ var economy: Node
 var player: Node2D
 var view: Array = []
 var _wait := 0.0
+var _selected := ""
+var _routes := preload("res://scripts/lab/astra_routes.gd").new()
+const Lab := preload("res://scripts/lab/gfx_lab.gd")
+const Schedule := preload("res://scripts/world/village_residents.gd")
+
+
+func highlight(id: String) -> void:
+	if id != _selected:
+		_selected = id
+		queue_redraw()
+
+
+func _route_view() -> void:
+	var anchors: Dictionary = economy.resident_anchors()
+	var walls: Array[Rect2] = []
+	for path in ["../Obstacles", "../Objects/VillageBodies"]:
+		var group := get_node_or_null(path)
+		if group == null:
+			continue
+		for body in group.get_children():
+			if body.is_queued_for_deletion() or body.get_child_count() == 0:
+				continue
+			var shape := body.get_child(0) as CollisionShape2D
+			if shape != null and shape.shape is RectangleShape2D:
+				var size: Vector2 = shape.shape.size / UNIT
+				walls.append(Rect2(to_local(shape.global_position) / UNIT - size * 0.5, size))
+	var trees := get_node_or_null("../LabGrove/GroveBodies")
+	if trees != null:
+		for shape: CollisionShape2D in trees.get_children():
+			if shape.shape is RectangleShape2D and not shape.disabled:
+				var size: Vector2 = shape.shape.size / UNIT
+				walls.append(Rect2(to_local(shape.global_position) / UNIT - size * 0.5, size))
+	_routes.update(anchors, walls)
+	var hour := Schedule.hour_of(float(economy.state.active_seconds))
+	for r: Dictionary in view:
+		var person := Schedule.find(str(r.id))
+		if not person.is_empty():
+			r.at = _routes.position(person, hour, anchors)
 
 func setup(game_economy: Node, walker: Node2D) -> void:
 	economy = game_economy
 	player = walker
 	_refresh()
+	if Lab.astra():
+		_refresh.call_deferred()
+
 
 func _process(delta: float) -> void:
 	_wait -= delta
@@ -28,6 +69,8 @@ func _refresh() -> void:
 	if economy == null or not economy.has_method("residents_view"):
 		return
 	view = economy.residents_view()
+	if Lab.astra():
+		_route_view()
 	queue_redraw()
 
 ## Residents standing outdoors: [{id, name, at (world units)}].
@@ -54,6 +97,10 @@ func _draw() -> void:
 			draw_rect(Rect2(at + Vector2(-4, -9), Vector2(8, 9)), coat)
 			draw_circle(at + Vector2(0, -12), 4, Color("#e8cdb0"))
 			draw_rect(Rect2(at + Vector2(-4, -17), Vector2(8, 2)), coat.darkened(0.35))
+		if Lab.astra():
+			if r.id == _selected:
+				draw_arc(at, 6, 0, TAU, 20, Color("ffd688"), 1.0)
+			continue
 		if r.id == nearest:
 			var tag := "%s · %s" % [r.name, r.job]
 			var w := FONT.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x

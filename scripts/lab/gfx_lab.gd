@@ -99,6 +99,8 @@ static func _parse() -> void:
 		for part in str(query).trim_prefix("?").split("&", false):
 			var pair := part.split("=", true, 1)
 			found[pair[0].uri_decode()] = pair[1].uri_decode() if pair.size() > 1 else ""
+	if found.get("astra", "") == "1":
+		found["slice"] = "1"
 	if found.get("slice", "") == "1":
 		found = slice_defaults(found)
 	if found.get("lab", "") != "1":
@@ -137,6 +139,14 @@ static func slice_defaults(given: Dictionary) -> Dictionary:
 	var out := {"lab": "1", "gfx": "B", "zoom": "72", "char": "hero", "land": "B", "grove": "mid", "panel": "off"}
 	out.merge(given, true)
 	return out
+
+static func astra() -> bool:
+	return slice() and _options.get("astra") == "1"
+
+
+static func astra_light() -> float:
+	return float({"day": 0.1, "night": 0.34}.get(_options.get("light_test", ""), -1.0))
+
 
 static func slice() -> bool:
 	return active() and art_on() and str(_options.get("slice", "")) == "1"

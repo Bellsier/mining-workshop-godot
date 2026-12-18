@@ -285,6 +285,13 @@ func _draw_names() -> void:
 		var text: String = o.name[1]
 		var width := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 		var area := Rect2(at - Vector2(width / 2.0, 9), Vector2(width, 11))
+		if preload("res://scripts/lab/gfx_lab.gd").astra():
+			var screen: Rect2 = names.get_global_transform_with_canvas() * area
+			var bounds := get_viewport_rect().size
+			if area.intersects(body) or screen.end.y > bounds.y * 0.77:
+				continue
+			if screen.position.y < bounds.y * 0.23 and (screen.position.x < bounds.x * 0.41 or screen.end.x > bounds.x * 0.72):
+				continue
 		var alpha := 0.25 if area.intersects(body) else 1.0
 		names.draw_string_outline(FONT, at - Vector2(width / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color(Color("241b19"), alpha))
 		names.draw_string(FONT, at - Vector2(width / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(Color("f7e1b8"), alpha))
@@ -306,6 +313,9 @@ func _draw_cabin(base: Vector2) -> void:
 		return
 	var cabin := Sprites.base()
 	Sprites.draw(_c, cabin, base, Sprites.ANCHOR.base)
+	if preload("res://scripts/lab/gfx_lab.gd").astra():
+		_c.draw_rect(Rect2(base + Vector2(-5, -19), Vector2(10, 17)), Color("211b23a8"))
+		_c.draw_line(base + Vector2(-5, -1), base + Vector2(5, -1), Color("f8cc87"), 1.0)
 
 
 

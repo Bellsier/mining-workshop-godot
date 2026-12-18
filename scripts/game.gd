@@ -66,6 +66,8 @@ func _ready() -> void:
 			preload("res://scripts/lab/art_manifest.gd").load_manifest(lab.manifest_path())
 			if lab.slice():
 				preload("res://scripts/lab/art_manifest.gd").load_slice()
+				if lab.astra():
+					preload("res://scripts/lab/art_manifest.gd").load_astra()
 		workshop = preload("res://scripts/workshop.gd").new()
 		workshop.name = "WorkshopEconomy"
 		workshop.world_replaced.connect(_reload_world)

@@ -112,6 +112,8 @@ func _ready() -> void:
 	objects.name = "Objects"
 	add_child(objects)
 	objects.setup(_economy(), state, player)
+	if GfxLab.astra():
+		objects.light.force_darkness = GfxLab.astra_light()
 	sway.setup(self, objects.light)
 	landmarks = preload("res://scripts/world/story_landmarks.gd").new()
 	landmarks.world = state
@@ -520,8 +522,14 @@ func _draw() -> void:
 				draw_rect(Rect2(animal + Vector2(2, -9), Vector2(3, 7)), coat)
 				draw_rect(Rect2(animal + Vector2(5, -8), Vector2(2, 3)), Color("#47372b"))
 			# Art slot stop:<zone> (the frost stop's is the snowy lodge); the name stays drawn above it.
-			var stop_art := Sprites.art("stop:" + zone)
-			if not _draw_art("stop:" + zone, point, Sprites.ANCHOR.stop):
+			var stop_key := "stop:" + zone
+			if GfxLab.astra() and _economy() != null:
+				var visit: Dictionary = _economy().state.get("village_life", {})
+				var lit: bool = visit.get("lodge_open", false) if zone == "frost" else visit.get("stops", {}).has(zone)
+				if lit and Sprites.art(stop_key + "_lit") != null:
+					stop_key += "_lit"
+			var stop_art := Sprites.art(stop_key)
+			if not _draw_art(stop_key, point, Sprites.ANCHOR.stop):
 				draw_rect(Rect2(point + Vector2(-1, -14), Vector2(3, 15)), Color("#705440"))
 				draw_rect(Rect2(point + Vector2(-10, -20), Vector2(22, 9)), Color("#e1cc9f"))
 			var name_at := point + stop_label_offset(stop_art)
@@ -594,6 +602,8 @@ static func context_id(t: Dictionary) -> String:
 func context_at(point: Vector2) -> String:
 	var facing := str(player.get("facing")) if is_instance_valid(player) else "down"
 	_target = find_target(to_units(point), facing)
+	if GfxLab.astra() and is_instance_valid(residents):
+		residents.highlight(str(_target.id) if _target.get("type") == "villager" else "")
 	var vein: Dictionary = state.mine_by_id(str(_target.id)) if _target.get("type") == "mine" else {}
 	if vein != _near_vein:
 		_near_vein = vein
@@ -821,6 +831,7 @@ func interact(id: String) -> String:
 		"frontier":
 			var already_open: bool = economy.state.get("village_life", {}).get("lodge_open", false)
 			show_toast(economy.visit_frontier(str(t.id)))
+			queue_redraw()
 			if t.id == "frost" and already_open:
 				return "village"
 		"expedition":

@@ -557,6 +557,20 @@ static func load_slice(path := SLICE_PATH) -> int:
 		pic.image.generate_mipmaps()
 		_slice.props.append({"id": id, "anchor": str(spec.anchor), "at": _vec(spec.offset), "layer": {"file": pic.file,
 			"texture": ImageTexture.create_from_image(pic.image), "size": size, "pivot": Vector2(size.x / 2.0, size.y), "offset": Vector2.ZERO}})
+	_read_places(m, dir)
+	return _sprites.size()
+
+
+static func load_astra() -> void:
+	const PATH := "res://art/lab/astra18/catalog.json"
+	if not has_slice() or not FileAccess.file_exists(PATH):
+		return
+	var catalog := _dict(JSON.parse_string(FileAccess.get_file_as_string(PATH)))
+	_read_sprites(catalog, PATH.get_base_dir())
+	_read_places(catalog, PATH.get_base_dir())
+
+
+static func _read_places(m: Dictionary, dir: String) -> void:
 	for id: String in _dict(m.get("places")):
 		var pic := _handoff_picture(dir, "places." + id, str(_dict(m.places[id]).get("file", "")))
 		if pic.is_empty():
@@ -567,7 +581,6 @@ static func load_slice(path := SLICE_PATH) -> int:
 		pic.image.fix_alpha_edges()
 		pic.image.generate_mipmaps()
 		_slice.places[id] = {"texture": ImageTexture.create_from_image(pic.image), "size": Vector2(pic.image.get_size()) / 2.0, "file": pic.file}
-	return _sprites.size()
 
 
 ## The slice's picture of a place ({texture, size in logical px, file}), or {} to paint it as the game does.

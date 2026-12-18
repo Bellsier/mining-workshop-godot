@@ -12,6 +12,7 @@ const { serve, ready, untilSaved } = require('../visual/browser.cjs');
 const store = require('./store.cjs');
 
 const out = path.resolve(process.env.SAVE_QA_OUTPUT || 'results', 'village-slice');
+const trial = process.env.ASTRA_QA === '1' ? '?astra=1' : '?slice=1';
 const look = page => page.evaluate(() => { window.__trial_compass(); return JSON.parse(window.__trial_compass_out); });
 const middle = r => [r[0] + r[2] / 2, r[1] + r[3] / 2];
 const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -124,7 +125,7 @@ async function main() {
     for (const touch of [false, true]) {
       const viewport = touch ? { width: 568, height: 320 } : { width: 960, height: 540 };
       const name = touch ? 'phone' : 'desktop';
-      const { context, page, errors, press } = await open(browser, server.origin, '?slice=1', viewport, touch);
+      const { context, page, errors, press } = await open(browser, server.origin, trial, viewport, touch);
       const shot = what => page.screenshot({ path: path.join(out, `${name}-${what}.png`) });
       let s = await until(page, r => r.rects.map, 'the HUD is up');
       const r = await lab(page);
@@ -182,6 +183,8 @@ async function main() {
         assert.equal(s.goal, '', 'home: ' + JSON.stringify(s.player));
         // The needle is stowed within 1.2 cells, where another thing may be nearer: go on to the door step.
         const door = s.targets.find(t => t.id === 'house');
+        // Approach the front first when the compass stops beside the wall.
+        if (s.player[1] < door.y + 0.15) await walkTo(page, s.player[0], door.y + 0.55, 0.24);
         await walkTo(page, door.x, door.y + 0.3);
         await shot('home');
         await page.keyboard.press('KeyE');
@@ -206,7 +209,7 @@ async function main() {
     assert.equal(await page.evaluate(() => typeof window.__trial_lab), 'undefined', 'the normal game has no lab');
     await page.goto(server.origin + '/__qa_fixture');
     const before = JSON.stringify(await store.read(page));
-    await page.goto(server.origin + '/?slice=1');
+    await page.goto(server.origin + '/' + trial);
     await ready(page);
     await delay(6000);
     await page.goto(server.origin + '/__qa_fixture');

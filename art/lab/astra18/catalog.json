@@ -1,0 +1,217 @@
+{
+  "sprites": {
+    "stop:moss": {
+      "file": "stop-moss.png",
+      "texel_scale": 2
+    },
+    "stop:moss_lit": {
+      "file": "stop-moss_lit.png",
+      "texel_scale": 2
+    },
+    "stop:mist": {
+      "file": "stop-mist.png",
+      "texel_scale": 2
+    },
+    "stop:mist_lit": {
+      "file": "stop-mist_lit.png",
+      "texel_scale": 2
+    },
+    "stop:frost": {
+      "file": "stop-frost.png",
+      "texel_scale": 2
+    },
+    "stop:frost_lit": {
+      "file": "stop-frost_lit.png",
+      "texel_scale": 2
+    },
+    "stop:canyon": {
+      "file": "stop-canyon.png",
+      "texel_scale": 2
+    },
+    "stop:canyon_lit": {
+      "file": "stop-canyon_lit.png",
+      "texel_scale": 2
+    },
+    "stop:volcano": {
+      "file": "stop-volcano.png",
+      "texel_scale": 2
+    },
+    "stop:volcano_lit": {
+      "file": "stop-volcano_lit.png",
+      "texel_scale": 2
+    },
+    "stop:starlight": {
+      "file": "stop-starlight.png",
+      "texel_scale": 2
+    },
+    "stop:starlight_lit": {
+      "file": "stop-starlight_lit.png",
+      "texel_scale": 2
+    },
+    "npc:merchant": {
+      "file": "npc-merchant.png",
+      "texel_scale": 4
+    },
+    "npc:gardener": {
+      "file": "npc-gardener.png",
+      "texel_scale": 4
+    },
+    "npc:smith": {
+      "file": "npc-smith.png",
+      "texel_scale": 4
+    },
+    "npc:appraiser_keeper": {
+      "file": "npc-appraiser_keeper.png",
+      "texel_scale": 4
+    },
+    "npc:moss_crafter": {
+      "file": "npc-moss_crafter.png",
+      "texel_scale": 4
+    },
+    "npc:mist_engineer": {
+      "file": "npc-mist_engineer.png",
+      "texel_scale": 4
+    },
+    "npc:scientist": {
+      "file": "npc-scientist.png",
+      "texel_scale": 4
+    },
+    "npc:survivor": {
+      "file": "npc-survivor.png",
+      "texel_scale": 4
+    },
+    "ore:undiscovered": {
+      "file": "ore-undiscovered.png",
+      "texel_scale": 2
+    },
+    "ore:mana:secured": {
+      "file": "ore-mana-secured.png",
+      "texel_scale": 2
+    },
+    "ore:mana:discovered": {
+      "file": "ore-mana-discovered.png",
+      "texel_scale": 2
+    },
+    "ore:rareMetal:secured": {
+      "file": "ore-rareMetal-secured.png",
+      "texel_scale": 2
+    },
+    "ore:rareMetal:discovered": {
+      "file": "ore-rareMetal-discovered.png",
+      "texel_scale": 2
+    },
+    "ore:iron:discovered": {
+      "file": "ore-iron-discovered.png",
+      "texel_scale": 2
+    },
+    "ore:coal:discovered": {
+      "file": "ore-coal-discovered.png",
+      "texel_scale": 2
+    },
+    "prop:oldShaftEntrance": {
+      "file": "prop-oldShaftEntrance.png",
+      "texel_scale": 2
+    },
+    "prop:timberSupport": {
+      "file": "prop-timberSupport.png",
+      "texel_scale": 2
+    },
+    "prop:mineCart": {
+      "file": "prop-mineCart.png",
+      "texel_scale": 2
+    },
+    "prop:exposedVein": {
+      "file": "prop-exposedVein.png",
+      "texel_scale": 2
+    },
+    "prop:crystal": {
+      "file": "prop-crystal.png",
+      "texel_scale": 2
+    },
+    "prop:diggingMarks": {
+      "file": "prop-diggingMarks.png",
+      "texel_scale": 2
+    },
+    "prop:clearing": {
+      "file": "prop-clearing.png",
+      "texel_scale": 2
+    }
+  },
+  "places": {
+    "appraiser:0": {
+      "file": "appraiser-0.png"
+    },
+    "appraiser:1": {
+      "file": "appraiser-1.png"
+    },
+    "appraiser:2": {
+      "file": "appraiser-2.png"
+    },
+    "museum:0": {
+      "file": "museum-0.png"
+    },
+    "museum:1": {
+      "file": "museum-1.png"
+    },
+    "museum:2": {
+      "file": "museum-2.png"
+    },
+    "board": {
+      "file": "board.png"
+    },
+    "garden": {
+      "file": "garden.png"
+    },
+    "room": {
+      "file": "room.png"
+    },
+    "rug": {
+      "file": "rug.png"
+    },
+    "bed": {
+      "file": "bed.png"
+    },
+    "shelf": {
+      "file": "shelf.png"
+    },
+    "table": {
+      "file": "table.png"
+    },
+    "stool": {
+      "file": "stool.png"
+    },
+    "decor:bench": {
+      "file": "decor-bench.png"
+    },
+    "stove": {
+      "file": "stove.png"
+    },
+    "chest": {
+      "file": "chest.png"
+    },
+    "plant": {
+      "file": "plant.png"
+    },
+    "decor:flowerPot": {
+      "file": "decor-flowerPot.png"
+    },
+    "decor:shrub": {
+      "file": "decor-shrub.png"
+    },
+    "torch": {
+      "file": "torch.png"
+    },
+    "decor:lantern": {
+      "file": "decor-lantern.png"
+    },
+    "decor:oreStatue": {
+      "file": "decor-oreStatue.png"
+    },
+    "decor:crystalFountain": {
+      "file": "decor-crystalFountain.png"
+    },
+    "decor:goldenPick": {
+      "file": "decor-goldenPick.png"
+    }
+  }
+}
