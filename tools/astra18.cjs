@@ -1,7 +1,8 @@
 // Original miniature scenery. Run with Node + Playwright (Chrome) from the project root.
 const {chromium}=require('playwright'),fs=require('node:fs');
 async function paint(){
- const files={}, catalog={sprites:{},places:{}};
+ // No Canvas drawing is approved to replace an existing slot.
+ const files={}, catalog={override:[],sprites:{},places:{}};
  let c,g,W,H,seed=186;
  const rnd=()=> (seed=seed*16807%2147483647)/2147483647;
  const ink='#49332b', oak='#a5683c',gold='#e4b56a',metal='#627577',leaf='#668048',cream='#eadbb8';
@@ -12,6 +13,8 @@ async function paint(){
   let im=d.getImageData(0,0,W,H);
   for(let i=0;i<im.data.length;i+=4){let grain=16*(rnd()-.5);for(let j=0;j<3;j++)im.data[i+j]+=grain}
   d.putImageData(im,0,0);files[name]=a.toDataURL().split(',')[1];
+  // Keep these studies in the archive, outside the active catalog even on older loaders.
+  if(id==='ore:iron:discovered'||id==='ore:coal:discovered')return;
   if(place)catalog.places[id]={file:name};else catalog.sprites[id]={file:name,texel_scale:scale};
  }
  function finish(color,b=1){if(color){g.fillStyle=color;g.fill()}if(b){g.strokeStyle=ink;g.lineWidth=b;g.stroke()}}

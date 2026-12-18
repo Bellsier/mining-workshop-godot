@@ -1,4 +1,5 @@
 {
+  "override": [],
   "sprites": {
     "stop:moss": {
       "file": "stop-moss.png",
@@ -98,14 +99,6 @@
     },
     "ore:rareMetal:discovered": {
       "file": "ore-rareMetal-discovered.png",
-      "texel_scale": 2
-    },
-    "ore:iron:discovered": {
-      "file": "ore-iron-discovered.png",
-      "texel_scale": 2
-    },
-    "ore:coal:discovered": {
-      "file": "ore-coal-discovered.png",
       "texel_scale": 2
     },
     "prop:oldShaftEntrance": {
