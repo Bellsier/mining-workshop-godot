@@ -13,12 +13,12 @@
   "adults": {
     "note": "관계 시스템은 성인 사이에서만 열린다. 모든 주민은 성인으로 설정되어 있으며, 확정 전까지 후보다.",
     "merchant": true, "gardener": true, "smith": true, "appraiser_keeper": true,
-    "moss_crafter": true, "mist_engineer": true, "scientist": true, "survivor": true, "newcomer_a": true
+    "moss_crafter": true, "mist_engineer": true, "scientist": true, "survivor": true, "new_lead": true
   },
   "open": {
     "note": "연애 선택지를 보여 줄지(후보). 과학자와 생존자는 회복·구출 서사와 겹쳐 총괄 검토 전까지 닫아 둔다.",
     "merchant": true, "gardener": true, "smith": true, "appraiser_keeper": true,
-    "moss_crafter": true, "mist_engineer": true, "scientist": false, "survivor": false, "newcomer_a": true
+    "moss_crafter": true, "mist_engineer": true, "scientist": false, "survivor": false, "new_lead": true
   },
   "dates": [
     {"id": "walk", "name": "광장 산책", "needs": ""},

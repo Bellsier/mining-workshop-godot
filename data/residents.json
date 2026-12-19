@@ -126,7 +126,7 @@
       "context": {}
     },
     {
-      "id": "newcomer_a", "name": "새 이주민(가칭)", "temp_name": true, "job": "미정(후보)", "group": "village",
+      "id": "new_lead", "name": "새 이주민(가칭)", "temp_name": true, "job": "미정(후보)", "group": "village",
       "candidate": true,
       "note": "신규 주요 인물 후보. 독자 캐릭터이며 이름·외형·직업·과거·기존 인물과의 관계는 모두 미확정, 총괄 검토 대상.",
       "color": "#9a6b7c", "appear": "always",

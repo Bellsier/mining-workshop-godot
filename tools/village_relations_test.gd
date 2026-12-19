@@ -102,6 +102,12 @@ func _run() -> void:
 		block.since = 3
 		_check(Relations.act(block, "smith", "step_back", 5, 9, facts).rel.stage == "", "step back from " + stage)
 
+	# the new lead candidate keeps a spot of their own around every place
+	var spot := func(id: String) -> Vector2: return Residents._anchor("plaza", {"plaza": Vector2.ZERO}, Residents.find(id))
+	for person: Dictionary in Residents.roster():
+		if person.id != "new_lead":
+			_check(spot.call("new_lead").distance_to(spot.call(person.id)) > 0.3, "new_lead does not stand on " + str(person.id))
+
 	# 3. saves
 	_fresh()
 	var plain: Dictionary = JSON.parse_string(game.export_save())
