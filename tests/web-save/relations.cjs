@@ -38,26 +38,43 @@ async function spotOf(page, id) {
 }
 
 async function walk(page, tx, ty) {
-  for (let i = 0; i < 80; i++) {
+  let stuck = 0;
+  for (let i = 0; i < 90; i++) {
     const p = await pos(page);
     const dx = tx - p.x, dy = ty - p.y;
-    if (Math.hypot(dx, dy) < 0.15) return;
+    if (Math.hypot(dx, dy) < 0.15) return true;
     const key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
     await page.keyboard.down(key);
     await delay(Math.max(30, Math.min(300, Math.max(Math.abs(dx), Math.abs(dy)) * 300)));
     await page.keyboard.up(key);
     await delay(40);
+    const q = await pos(page);
+    if (Math.hypot(q.x - p.x, q.y - p.y) < 0.02) {
+      // Blocked: step aside (across the way we were going) and try again.
+      stuck++;
+      const aside = /Left|Right/.test(key) ? [ 'ArrowUp', 'ArrowDown' ] : [ 'ArrowLeft', 'ArrowRight' ];
+      await page.keyboard.down(aside[stuck % 2]); await delay(250 + 80 * (stuck % 3)); await page.keyboard.up(aside[stuck % 2]);
+      await delay(40);
+    }
   }
+  return false;
 }
 
-/// Stands just right of a resident, facing them.
+/// Stands beside a resident (right, left or below, whichever can be reached), facing them, until the action
+/// button names them.
 async function approach(page, id) {
-  const r = await spotOf(page, id);
-  await walk(page, r.x + 0.45, r.y);
-  await page.keyboard.down('ArrowLeft'); await delay(40); await page.keyboard.up('ArrowLeft');
-  await delay(300);
-  const action = (await hud(page, 'hud')).find(c => c.id === 'action');
-  console.log('approach', id, JSON.stringify({ target: r, at: await pos(page), now: await spotOf(page, id), action: action && action.text }));
+  for (const [ ox, oy, face ] of [ [ 0.45, 0, 'ArrowLeft' ], [ -0.45, 0, 'ArrowRight' ], [ 0, 0.45, 'ArrowUp' ] ]) {
+    const r = await spotOf(page, id);
+    await walk(page, r.x + ox, r.y + oy);
+    await page.keyboard.down(face); await delay(40); await page.keyboard.up(face);
+    await delay(300);
+    const action = (await hud(page, 'hud')).find(c => c.id === 'action');
+    console.log('approach', id, JSON.stringify({ target: r, at: await pos(page), action: action && action.text }));
+    // Done when the action is a talk and this resident is the one nearest the player.
+    const me = await pos(page);
+    const nearest = (await hud(page, 'residents')).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
+    if (action && /대화/.test(action.text) && nearest && nearest.id === id) return;
+  }
 }
 
 async function fixture(browser, origin, viewport, touch) {
