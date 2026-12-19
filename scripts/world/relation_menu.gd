@@ -28,7 +28,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	offset_left = 8
 	offset_right = -8
-	offset_top = -150
+	offset_top = -170
 	offset_bottom = -8
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.09, 0.08, 0.07, 0.94)
@@ -153,5 +153,6 @@ func _button(text: String, action: Callable) -> Button:
 	b.text = text
 	b.add_theme_font_override("font", FONT)
 	b.add_theme_font_size_override("font_size", 9)
+	b.custom_minimum_size = Vector2(0, 24) # about 28 px on a 568x320 phone: big enough to tap
 	b.pressed.connect(action)
 	return b

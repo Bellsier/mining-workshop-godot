@@ -56,6 +56,8 @@ async function approach(page, id) {
   await walk(page, r.x + 0.45, r.y);
   await page.keyboard.down('ArrowLeft'); await delay(40); await page.keyboard.up('ArrowLeft');
   await delay(300);
+  const action = (await hud(page, 'hud')).find(c => c.id === 'action');
+  console.log('approach', id, JSON.stringify({ target: r, at: await pos(page), now: await spotOf(page, id), action: action && action.text }));
 }
 
 async function fixture(browser, origin, viewport, touch) {
@@ -67,9 +69,16 @@ async function fixture(browser, origin, viewport, touch) {
   await ready(page);
   const fresh = await untilSaved(page, s => s.world && s.gold === 0, 'fresh save');
   const state = JSON.parse(JSON.stringify(fresh));
-  state.active_seconds = 900 * 6 + 150; // day 6, 10 o'clock: everyone is out
+  state.active_seconds = 900 * 6 + 116; // day 6, 9:06: the gardener is at the garden till 11 (an hour is 37.5 s), others are out
   state.residents = { gardener: { days: 5, last: 5, talks: 9 } };
   state.position = fresh.position;
+  await prepareSave(page, origin, state);
+  // Then once more, starting right beside the gardener where the game itself puts them at that hour (read once
+  // the loaded save has reached the residents layer, which redraws four times a second).
+  await until(async () => (await readSave(page)).residents?.gardener?.days === 5);
+  await delay(1200);
+  const g = await spotOf(page, 'gardener');
+  state.position = { scene: fresh.position.scene || 'res://scenes/world/world_map.tscn', x: (g.x + 0.45) * UNIT, y: g.y * UNIT };
   await prepareSave(page, origin, state);
   await delay(600);
   await approach(page, 'gardener');
@@ -98,12 +107,16 @@ async function desktop(browser, origin) {
   await page.keyboard.down('ArrowRight'); await delay(300); await page.keyboard.up('ArrowRight');
   const moved = await pos(page);
   check(Math.hypot(moved.x - after.x, moved.y - after.y) > 0.05, 'PC: walking works again after closing');
-  // A plain friend: the merchant gets the one-line talk, no menu.
-  await approach(page, 'merchant');
+  // A plain friend (the nearest other resident out at this hour) gets the one-line talk, no menu.
+  const me = await pos(page);
+  const others = (await hud(page, 'residents')).filter(r => r.id !== 'gardener')
+    .sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
+  const friend = others[0] && others[0].id;
+  if (friend) await approach(page, friend);
   await page.keyboard.press('KeyE');
   await delay(500);
-  const talked = await untilSaved(page, s => s.residents && s.residents.merchant, 'merchant talk saved');
-  check((await hud(page, 'relations')) === null && talked.residents.merchant.talks >= 1, 'PC: a new friend gets the plain talk (no menu)');
+  const talked = friend && await untilSaved(page, s => s.residents && s.residents[friend], friend + ' talk saved').catch(() => null);
+  check(talked && (await hud(page, 'relations')) === null && talked.residents[friend].talks >= 1, 'PC: a new friend gets the plain talk (no menu)', friend);
   await page.reload();
   await ready(page);
   await delay(800);
@@ -118,11 +131,15 @@ async function phone(browser, origin) {
   const action = await until(async () => (await hud(page, 'hud')).find(c => c.id === 'action' && /솔/.test(c.text)));
   check(action, 'phone: the action button names the gardener', action && action.text);
   if (action) await page.touchscreen.tap(...middle(action.rect));
-  let menu = await until(() => hud(page, 'relations'));
+  await until(() => hud(page, 'relations'));
+  await delay(500); // the menu lays its buttons out on the next frames: read where they are after that
+  let menu = await hud(page, 'relations');
   check(menu, 'phone: a tap on the action button opens the relation menu', menu && menu.buttons.map(b => b.text));
   const confess = menu && menu.buttons.find(b => b.text === '마음 전하기');
   if (confess) await page.touchscreen.tap(...middle(confess.rect));
   menu = await until(async () => { const m = await hud(page, 'relations'); return m && m.title.includes('연인') ? m : null; });
+  await delay(500);
+  menu = await hud(page, 'relations');
   const walkButton = menu && menu.buttons.find(b => b.text === '광장 산책');
   check(walkButton && !walkButton.disabled, 'phone: a tap confesses and dates open', menu && menu.buttons.map(b => b.text));
   if (walkButton) await page.touchscreen.tap(...middle(walkButton.rect));
