@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "status": "후보 데이터: 연애 가능 여부, 대사, 데이트·취미 목록, 신규 인물은 모두 가안이다. 확정 설정은 총괄 검토 뒤에 정한다.",
+  "rules": {
+    "note": "모두 선택형이다. 호감은 떨어지지 않고, 매일 할 일이나 미혼 불이익이 없다. 거절과 관계 정리에도 불이익이 없다.",
+    "confess_bond_days": 5,
+    "retry_after_days": 1,
+    "propose_after_days": 3,
+    "propose_after_dates": 3,
+    "wedding_after_days": 1,
+    "anniversary_every_days": 28
+  },
+  "adults": {
+    "note": "관계 시스템은 성인 사이에서만 열린다. 모든 주민은 성인으로 설정되어 있으며, 확정 전까지 후보다.",
+    "merchant": true, "gardener": true, "smith": true, "appraiser_keeper": true,
+    "moss_crafter": true, "mist_engineer": true, "scientist": true, "survivor": true, "newcomer_a": true
+  },
+  "open": {
+    "note": "연애 선택지를 보여 줄지(후보). 과학자와 생존자는 회복·구출 서사와 겹쳐 총괄 검토 전까지 닫아 둔다.",
+    "merchant": true, "gardener": true, "smith": true, "appraiser_keeper": true,
+    "moss_crafter": true, "mist_engineer": true, "scientist": false, "survivor": false, "newcomer_a": true
+  },
+  "dates": [
+    {"id": "walk", "name": "광장 산책", "needs": ""},
+    {"id": "picnic", "name": "정원 소풍", "needs": "garden"},
+    {"id": "stars", "name": "밤하늘 보기", "needs": "night"},
+    {"id": "trip", "name": "외곽 거점 여행", "needs": "stop"}
+  ],
+  "hobbies": [
+    {"id": "garden", "name": "함께 정원 가꾸기"},
+    {"id": "craft", "name": "함께 소품 만들기"},
+    {"id": "records", "name": "함께 마을 기록 정리"}
+  ],
+  "lines": {
+    "confess_yes": "…나도 같은 마음이었어. 천천히, 우리 속도로 가자.",
+    "confess_not_yet": "고마워. 그런데 지금은 좋은 친구로 지내고 싶어. 그래도 우리 사이는 그대로야.",
+    "propose_yes": "응. 같이 살자. 내 일도, 네 공방도 그대로 지키면서.",
+    "wedding": "광장에 마을 사람들이 모였다. 오늘부터 한집에 산다.",
+    "date": "함께한 시간이 하나 더 쌓였다.",
+    "hobby": "둘만의 취미가 조금 더 익숙해졌다.",
+    "anniversary": "오늘은 우리가 함께한 날을 기념하는 날이야.",
+    "step_back": "알겠어. 서운하지 않아. 우리 사이는 친구로 이어 가자.",
+    "home": "다녀왔어? 내 자리도 정리해 뒀어."
+  },
+  "events": {
+    "note": "삽화 이벤트 칸. 그림이 없으면 대체 카드(제목과 대사)를 보여 준다. 그림 규격은 docs/art/relations-illustration-slots.md.",
+    "confess": "고백",
+    "first_date": "첫 데이트",
+    "propose": "청혼",
+    "wedding": "결혼식",
+    "anniversary": "기념일",
+    "trip": "함께한 여행"
+  }
+}

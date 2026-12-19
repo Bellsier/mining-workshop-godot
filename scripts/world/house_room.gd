@@ -15,6 +15,12 @@ var player: Node2D
 var _leaving := false
 ## START VILLAGE SLICE: furniture drawn as pictures, [{sprite, foot}]; one south of the player's feet is over them.
 var pictures: Array = []
+## LIFE AND RELATIONS (candidate): the spouse's own corner (room units) and whether they are home now. Their job
+## and routine go on outside; at their home hours they are here. Nothing here is saved.
+const PARTNER_CORNER := Vector2(3.6, 1.45)
+var partner_id := ""
+## The spouse's last greeting (tests).
+var greeting := ""
 
 
 func _ready() -> void:
@@ -44,7 +50,21 @@ func _ready() -> void:
 		cam.limit_right = int((w + 1.0) * UNIT)
 		cam.limit_bottom = int((h + 1.0) * UNIT)
 	_place_pictures()
+	_place_partner()
 	queue_redraw()
+
+
+func _place_partner() -> void:
+	var game := get_node_or_null("/root/Game")
+	var eco: Node = game.workshop if game != null and is_instance_valid(game.get("workshop")) else null
+	if eco == null or not eco.has_method("house_partner"):
+		return
+	var id: String = eco.house_partner()
+	var Residents := preload("res://scripts/world/village_residents.gd")
+	var r := Residents.find(id)
+	if r.is_empty() or str(Residents.slot(r, Residents.hour_of(float(eco.state.active_seconds)))[0]) != "home":
+		return
+	partner_id = id
 
 
 func _place_pictures() -> void:
@@ -98,6 +118,8 @@ func leave() -> void:
 
 func context_at(point: Vector2) -> String:
 	var at := point / UNIT
+	if not partner_id.is_empty() and at.distance_to(PARTNER_CORNER) <= 0.9:
+		return "home:partner"
 	for furniture: Dictionary in H.FURNITURE:
 		if furniture.key in ["bed", "stove"] and at.distance_to(Vector2(furniture.x, furniture.y)) <= 1.1:
 			return "home:" + str(furniture.key)
@@ -105,10 +127,20 @@ func context_at(point: Vector2) -> String:
 
 
 func action_label(id: String) -> String:
+	if id == "home:partner":
+		return "%s와 이야기" % str(preload("res://scripts/world/village_residents.gd").find(partner_id).get("name", ""))
 	return {"home:bed": "수면 시간 선택", "home:stove": "요리하기", "homeDoor:door": "밖으로 나가기"}.get(id, "")
 
 
 func interact(id: String) -> String:
+	if id == "home:partner":
+		var line := str(preload("res://scripts/world/village_relations.gd").data().lines.home)
+		var name := str(preload("res://scripts/world/village_residents.gd").find(partner_id).get("name", ""))
+		greeting = "%s · %s" % [name, line]
+		var game := get_node_or_null("/root/Game")
+		if game != null and is_instance_valid(game.get("workshop")):
+			game.workshop.feedback.emit(greeting)
+		return ""
 	if id in ["home:bed", "home:stove"]:
 		return "village"
 	if id == "homeDoor:door":
@@ -128,6 +160,7 @@ func _draw() -> void:
 		if not ArtManifest.draw_place(self, "rug", rug_foot):
 			_draw_rug(rug)
 		_draw_painted_furniture()
+		_draw_partner()
 		return
 	draw_rect(Rect2(-float(H.SIDE_PX), -float(H.BACK_PX), w + 2.0 * H.SIDE_PX, h + H.BACK_PX + H.BOTTOM_PX), Color8(118, 86, 60))
 	draw_rect(Rect2(-float(H.SIDE_PX), -float(H.BACK_PX), w + 2.0 * H.SIDE_PX, float(H.BACK_PX)), Color8(196, 170, 136))
@@ -139,6 +172,23 @@ func _draw() -> void:
 	if not ArtManifest.draw_place(self, "rug", rug_foot):
 		_draw_rug(rug)
 	_draw_painted_furniture()
+	_draw_partner()
+
+
+## The spouse at their corner: a small mat (their own space) and their picture, or the painted figure.
+func _draw_partner() -> void:
+	if partner_id.is_empty():
+		return
+	var at := PARTNER_CORNER * UNIT
+	draw_rect(Rect2(at + Vector2(-14, -4), Vector2(28, 8)), Color8(96, 120, 150, 200))
+	var Sprites := preload("res://scripts/world/world_sprites.gd")
+	var picture: Texture2D = Sprites.art("npc:" + partner_id)
+	if picture != null:
+		Sprites.draw(self, picture, at, Sprites.ANCHOR.npc)
+		return
+	var coat := Color(str(preload("res://scripts/world/village_residents.gd").find(partner_id).get("color", "#8d6a4f")))
+	draw_rect(Rect2(at + Vector2(-4, -9), Vector2(8, 9)), coat)
+	draw_circle(at + Vector2(0, -12), 4, Color("#e8cdb0"))
 
 
 func _draw_rug(rug: Dictionary) -> void:

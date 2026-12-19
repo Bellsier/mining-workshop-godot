@@ -18,6 +18,7 @@ const Village = preload("res://scripts/workshop_village.gd")
 const CraftHuts = preload("res://scripts/craft_huts.gd")
 const TechTree = preload("res://scripts/tech_tree.gd")
 const Residents = preload("res://scripts/world/village_residents.gd")
+const Relations = preload("res://scripts/world/village_relations.gd")
 const VillageLayout = preload("res://scripts/village_layout.gd")
 const Hud = preload("res://scripts/workshop_hud.gd")
 const WorldTerrainScript = preload("res://scripts/world/world_terrain.gd")
@@ -1885,6 +1886,50 @@ func talk_resident(id: String) -> String:
 		return "%s · %s  [%s]" % [title, said, Residents.bond_name(stage)]
 	return "%s · %s" % [title, said]
 
+# --- life and relations (candidate, scripts/world/village_relations.gd) ----------------------------------
+
+## The saved relationship block, cleaned (a save without one has none).
+func relations() -> Dictionary:
+	return Relations.clean(state.get("relations", {}))
+
+func _relation_facts() -> Dictionary:
+	var hour := Residents.hour_of(float(state.active_seconds))
+	var stops: Variant = state.get("village_life", {}).get("stops", {})
+	return {"garden": state.get("village", {}).get("district") is Dictionary, "night": hour >= 19.0 or hour < 5.0,
+		"stops": (stops as Dictionary).keys() if stops is Dictionary else []}
+
+## What can be chosen with a resident who is in the village now ([] when they are not here).
+func relation_options(id: String) -> Array:
+	var r := Residents.find(id)
+	if r.is_empty() or not Residents.present(r, _resident_facts()):
+		return []
+	var days := int(state.get("residents", {}).get(id, {}).get("days", 0))
+	return Relations.options(relations(), id, days, Residents.day_of(float(state.active_seconds)), _relation_facts())
+
+## Does one relationship choice: {ok, line, event, card, why}. "talk" is the ordinary talk (talk_resident).
+func relation_act(id: String, action: String) -> Dictionary:
+	if input_frozen():
+		return {"ok": false, "line": "", "event": "", "card": {}, "why": ""}
+	if action == "talk":
+		var said := talk_resident(id)
+		return {"ok": not said.is_empty(), "line": said, "event": "", "card": {}, "why": ""}
+	var r := Residents.find(id)
+	if r.is_empty() or not Residents.present(r, _resident_facts()):
+		return {"ok": false, "line": "", "event": "", "card": {}, "why": "지금은 마을에 없어요"}
+	var days := int(state.get("residents", {}).get(id, {}).get("days", 0))
+	var done := Relations.act(relations(), id, action, days, Residents.day_of(float(state.active_seconds)), _relation_facts())
+	if not done.ok:
+		return {"ok": false, "line": "", "event": "", "card": {}, "why": done.why}
+	state["relations"] = done.rel
+	_mark_dirty()
+	changed.emit()
+	var card: Dictionary = Relations.event_card(done.event, id) if not str(done.event).is_empty() else {}
+	return {"ok": true, "line": "%s · %s" % [r.name, done.line], "event": done.event, "card": card, "why": ""}
+
+## The spouse living in the house, or "" (their own job and routine go on; at home hours they are indoors).
+func house_partner() -> String:
+	return Relations.spouse(relations())
+
 ## Facts the technology tree reads; nothing here is stored by the tree itself.
 func tech_facts() -> Dictionary:
 	var items := {}
@@ -2994,6 +3039,9 @@ func _clean_values() -> void:
 	# Village residents' bonds (optional key): unknown residents and bad counts are dropped.
 	if state.has("residents"):
 		state["residents"] = Residents.clean(state.residents)
+	# Life and relations (optional key): anything impossible becomes no relationship, valid memories stay.
+	if state.has("relations"):
+		state["relations"] = Relations.clean(state.relations)
 	for key in ["completed_research", "unlocked_sites"]:
 		state[key] = _only(state[key], func(v: Variant) -> bool: return v is bool)
 	# The first area is never locked: without it there is nothing to mine and nobody to hire.

@@ -208,6 +208,8 @@ func workshop_is_open() -> bool:
 	return _hud != null and _hud.is_workshop_open()
 
 func dialog_is_open() -> bool:
+	if is_instance_valid(_world) and _world.get("relation_menu") != null and is_instance_valid(_world.relation_menu) and _world.relation_menu.is_open():
+		return true
 	return is_instance_valid(_world) and _world.get("dialog") != null and is_instance_valid(_world.dialog) and _world.dialog.is_open()
 
 ## HUD LAB: its map window is modal like the menu. Always false outside the lab.

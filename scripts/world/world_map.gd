@@ -51,6 +51,8 @@ var _region_label: Label
 var _toast: Label
 ## The conversation window for residents that have one (DIALOG_RESIDENTS); others keep the one-line toast.
 var dialog: PanelContainer
+## LIFE AND RELATIONS (candidate): the choices with a resident once there is more than talking.
+var relation_menu: PanelContainer
 const DIALOG_RESIDENTS := ["ui"]
 ## Running talk request per resident id (workshop NPC_RESIDENTS).
 var _talk_ids := {}
@@ -465,6 +467,12 @@ func _build_ui() -> void:
 	dialog.closed.connect(func() -> void: _set_dialog_shown(false, blocker))
 	dialog.setup(_economy(), func() -> String:
 		return str(state.place_at(to_units(player.position)).label) if is_instance_valid(player) else "")
+	relation_menu = preload("res://scripts/world/relation_menu.gd").new()
+	relation_menu.name = "RelationMenu"
+	modal.add_child(relation_menu)
+	relation_menu.opened.connect(func() -> void: _set_dialog_shown(true, blocker))
+	relation_menu.closed.connect(func() -> void: _set_dialog_shown(false, blocker))
+	relation_menu.setup(_economy())
 
 func _set_dialog_shown(shown: bool, blocker: Control) -> void:
 	blocker.visible = shown
@@ -824,7 +832,12 @@ func interact(id: String) -> String:
 			if economy.npc_talk.is_busy(npc_id):
 				show_toast("%s가 생각하는 중… (%s: 멈추기)" % [info.name, _key_name()])
 		"villager":
-			var said: String = economy.talk_resident(str(t.id))
+			var vid := str(t.id)
+			if relation_menu != null and economy.has_method("relation_options") \
+					and relation_menu.wanted(economy.relation_options(vid), economy.relations(), vid):
+				relation_menu.open(vid)
+				return ""
+			var said: String = economy.talk_resident(vid)
 			if not said.is_empty():
 				show_toast(said)
 				_sfx("talk")

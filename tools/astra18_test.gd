@@ -19,6 +19,10 @@ func _run() -> void:
 	for id: String in Manifest.PLACES:
 		_check(not Manifest.place(id).is_empty(), id)
 	for person: Dictionary in People.roster():
+		# A candidate whose look is not decided yet (LIFE AND RELATIONS newcomer) has no picture: the painted figure.
+		if person.get("candidate", false):
+			_check(Sprites.art("npc:" + str(person.id)) == null, person.id + " candidate stays unpainted")
+			continue
 		_check(Sprites.art("npc:" + str(person.id)) != null, person.id)
 	for zone in ["moss", "mist", "canyon", "starlight", "frost", "volcano"]:
 		for suffix in ["", "_lit"]:
