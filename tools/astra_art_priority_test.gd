@@ -89,10 +89,10 @@ func _init() -> void:
 				_check(now.get(part + "." + key) == str(catalog[part][key].file), "candidate fills empty slot " + key)
 	_check(filled + kept.size() == keys, "every candidate is either drawn or kept out")
 
-	for zone in ["frost", "starlight"]:
+	for zone in ["frost", "starlight", "moss", "mist", "canyon", "volcano"]:
 		var tile := Manifest.ground_image("ground__" + zone, 2)
 		_check(tile != null and tile.get_size() == Manifest.GROUND * 2, "zone ground from the catalog: " + zone)
-	_check(Manifest.ground_image("ground__moss", 2) == null, "zones without a picture keep the painted ground")
+	_check(Manifest.ground_image("ground", 2) == null, "the main meadow keeps the painted ground")
 
 	# 2. No "override" field at all reads as an empty list.
 	run = _load(Lab.manifest_path(), _catalog_copy(null))

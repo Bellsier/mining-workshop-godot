@@ -82,3 +82,12 @@ was seen.
   - Frame rate: 54.0-60.3 fps. The 1024 world measured about 54 fps.
   - Keyboard: D walked the person from the workshop door to the iron vein.
   - Touch: a tap on the action button opened the workshop.
+
+## Four more zones (moss, mist, canyon, volcano)
+- `ground__moss`, `ground__mist`, `ground__canyon` and `ground__volcano` (128x192 @2) are now in the catalog's
+  `ground` section. They come from `workshop-main-art-review/ground`, which graphics-1 made and the designer
+  reviewed in 48 render pairs. All six frontier zones now have a ground picture, and the main meadow stays painted.
+- Before and after: `screens-astra-p0/ground-four-zones-before-after.jpg`.
+- `astra_art_priority_test` checks all six zones: 140 checks pass.
+- Left for later, as the designer advised: the diagonal repeat in the moss ground, the horizontal bands in the mist
+  ground, and the angular ore in the volcano and starlight zones.

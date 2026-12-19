@@ -215,6 +215,22 @@
     "ground__starlight": {
       "file": "ground__starlight.png",
       "texel_scale": 2
+    },
+    "ground__moss": {
+      "file": "ground__moss.png",
+      "texel_scale": 2
+    },
+    "ground__mist": {
+      "file": "ground__mist.png",
+      "texel_scale": 2
+    },
+    "ground__canyon": {
+      "file": "ground__canyon.png",
+      "texel_scale": 2
+    },
+    "ground__volcano": {
+      "file": "ground__volcano.png",
+      "texel_scale": 2
     }
   }
 }
