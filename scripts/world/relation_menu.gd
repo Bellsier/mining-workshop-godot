@@ -2,7 +2,8 @@ extends PanelContainer
 ## LIFE AND RELATIONS (candidate): the choices with one resident - talk, and once the path is open, a date, a
 ## shared hobby, confessing, proposing, the wedding, an anniversary or stepping back. Everything is optional;
 ## a choice that cannot be made yet shows why, greyed. An event (confession, first date, proposal, wedding,
-## anniversary, trip) shows its illustration, or until there is one a title card (VillageRelations.event_card).
+## anniversary, trip) shows its illustration - the resident's own, else the shared one - or with neither a title
+## card (VillageRelations.event_card). A choice with two events (a first date that is the first trip) shows both.
 ## Keyboard (arrows, Enter, Esc), mouse and touch all work. It only calls the workshop's relation_act().
 
 signal closed
@@ -13,11 +14,13 @@ const Relations := preload("res://scripts/world/village_relations.gd")
 
 var economy: Node
 var resident_id := ""
-## The last result (tests): {ok, line, event, card, why}.
+## The last result (tests): {ok, line, event, events, card, cards, why}.
 var last: Dictionary = {}
 var _title: Label
 var _text: Label
 var _card: Label
+## The event picture, shown only when one exists (16:9, above the text).
+var picture: TextureRect
 var _choices: GridContainer
 var close_button: Button
 
@@ -30,6 +33,8 @@ func _ready() -> void:
 	offset_right = -8
 	offset_top = -170
 	offset_bottom = -8
+	# A picture makes the panel taller: it grows upwards, never off the bottom edge.
+	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.09, 0.08, 0.07, 0.94)
 	style.border_color = Color("#c9b48a")
@@ -53,6 +58,12 @@ func _ready() -> void:
 	_card = _label(10, Color("#ffd688"))
 	_card.visible = false
 	column.add_child(_card)
+	picture = TextureRect.new()
+	picture.custom_minimum_size = Vector2(0, 72)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.visible = false
+	column.add_child(picture)
 	_text = _label(9, Color("#f4e4c2"))
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_text)
@@ -82,6 +93,7 @@ func open(rid: String) -> void:
 	last = {}
 	_text.text = ""
 	_card.visible = false
+	picture.visible = false
 	_refresh()
 	visible = true
 	opened.emit()
@@ -101,11 +113,18 @@ func choose(action: String) -> Dictionary:
 	last = economy.relation_act(resident_id, action)
 	if last.get("ok", false):
 		_text.text = str(last.line)
-		var card: Dictionary = last.get("card", {})
-		_card.visible = not card.is_empty()
-		if not card.is_empty():
-			# No illustration is registered yet: the fallback is this title card.
-			_card.text = "[%s] %s" % [card.title, card.with]
+		var cards: Array = last.get("cards", [])
+		_card.visible = not cards.is_empty()
+		picture.visible = false
+		if not cards.is_empty():
+			var titles: Array = cards.map(func(c: Dictionary) -> String: return str(c.title))
+			_card.text = "[%s] %s" % [" · ".join(titles), cards[0].with]
+			# The first card with a picture shows it; with none the title card above is the fallback.
+			for c: Dictionary in cards:
+				if not str(c.picture).is_empty():
+					picture.texture = load(str(c.picture)) as Texture2D
+					picture.visible = picture.texture != null
+					break
 	else:
 		_text.text = str(last.get("why", ""))
 	_refresh()

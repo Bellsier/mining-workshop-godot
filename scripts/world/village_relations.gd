@@ -11,14 +11,20 @@ extends RefCounted
 ##   relations = {"partner": "<resident id>" or "", "stage": "" | "dating" | "engaged" | "married",
 ##                "since": day the stage began, "married_day": day or -1, "dates": whole, "last_date": day or -1,
 ##                "hobbies": {hobby id: whole}, "waits": {resident id: first day to ask again},
-##                "memories": [{"day": d, "kind": event key, "with": id}] (the last 30)}
+##                "trips": whole (trips with this partner), "memories": [{"day": d, "kind": event key, "with": id}]}
 ## There is one partner at most: the shape itself rules out two marriages.
+##
+## Memories: an event is written once (the same kind, day and resident never twice). The milestones (confess,
+## first_date, propose, wedding, the first trip) are kept; past MEMORY_CAP the oldest repeatable ones
+## (anniversaries) go first, so a long marriage never pushes out how it began.
 
 const Residents := preload("res://scripts/world/village_residents.gd")
 const DATA_PATH := "res://data/relations.json"
 const STAGES := ["", "dating", "engaged", "married"]
 const STAGE_NAMES := {"": "친구", "dating": "연인", "engaged": "약혼", "married": "배우자"}
 const MEMORY_CAP := 30
+## Events written once per relationship; they are never pushed out by repeatable ones.
+const MILESTONES := ["confess", "first_date", "propose", "wedding", "trip"]
 
 static var _data: Dictionary = {}
 
@@ -29,7 +35,7 @@ static func data() -> Dictionary:
 
 static func empty() -> Dictionary:
 	return {"partner": "", "stage": "", "since": -1, "married_day": -1, "dates": 0, "last_date": -1, "hobbies": {},
-		"waits": {}, "memories": []}
+		"waits": {}, "trips": 0, "memories": []}
 
 static func _rule(key: String) -> int:
 	return int(data().rules[key])
@@ -82,7 +88,7 @@ static func options(rel: Dictionary, id: String, bond_days: int, day: int, facts
 			elif stage == "engaged":
 				var ready := day - int(rel.since) >= _rule("wedding_after_days")
 				out.append({"action": "wedding", "label": "결혼식 올리기", "ok": ready, "why": "" if ready else "내일 광장에서"})
-			if anniversary(rel, day):
+			if anniversary(rel, day) and not _remembered(rel, "anniversary", day, id):
 				out.append({"action": "anniversary", "label": "기념일 보내기", "ok": true, "why": ""})
 			out.append({"action": "step_back", "label": "친구로 돌아가기" if stage != "married" else "따로 지내기", "ok": true, "why": ""})
 	return out
@@ -94,8 +100,15 @@ static func _date_need(d: Dictionary, facts: Dictionary) -> String:
 		"stop": return "" if not (facts.get("stops", []) as Array).is_empty() else "외곽 거점을 다녀오면"
 	return ""
 
-## Does one choice. Returns {ok, rel (a new block), line, event ("" or an event key), why}. The input is not
-## changed; a refused choice returns the block as it was.
+static func _remembered(rel: Dictionary, kind: String, day: int, id: String) -> bool:
+	for m: Dictionary in rel.memories:
+		if m.kind == kind and int(m.day) == day and m.with == id:
+			return true
+	return false
+
+## Does one choice. Returns {ok, rel (a new block), line, event ("" or the first event key), events (every event
+## key in order: a first date that is also the first trip is both), why}. The input is not changed; a refused
+## choice returns the block as it was.
 static func act(rel: Dictionary, id: String, action: String, bond_days: int, day: int, facts: Dictionary) -> Dictionary:
 	var next := rel.duplicate(true)
 	var found: Dictionary = {}
@@ -103,34 +116,39 @@ static func act(rel: Dictionary, id: String, action: String, bond_days: int, day
 		if o.action == action:
 			found = o
 	if found.is_empty() or not found.ok:
-		return {"ok": false, "rel": next, "line": "", "event": "", "why": str(found.get("why", "지금은 할 수 없어요"))}
+		return {"ok": false, "rel": next, "line": "", "event": "", "events": [], "why": str(found.get("why", "지금은 할 수 없어요"))}
 	var lines: Dictionary = data().lines
-	var event := ""
+	var events: Array = []
 	var line := ""
 	match action.get_slice(":", 0):
 		"talk":
-			return {"ok": true, "rel": next, "line": "", "event": "", "why": ""}
+			return {"ok": true, "rel": next, "line": "", "event": "", "events": [], "why": ""}
 		"confess":
 			# Consent is the resident's: open, adult, a close friend, nobody else. Below that the option is not
 			# offered at all, so the answer here is yes; a "not yet" comes from the rule below only.
 			if Residents.bond_stage(bond_days) < 2:
 				next.waits[id] = day + _rule("retry_after_days")
-				return {"ok": true, "rel": next, "line": str(lines.confess_not_yet), "event": "", "why": ""}
+				return {"ok": true, "rel": next, "line": str(lines.confess_not_yet), "event": "", "events": [], "why": ""}
 			next.partner = id
 			next.stage = "dating"
 			next.since = day
 			next.dates = 0
 			next.last_date = -1
 			next.hobbies = {}
+			next.trips = 0
 			next.waits.erase(id)
-			event = "confess"
+			events.append("confess")
 			line = str(lines.confess_yes)
 		"date":
-			var first := int(next.dates) == 0
+			if int(next.dates) == 0:
+				events.append("first_date")
 			if int(next.last_date) != day:
 				next.dates = int(next.dates) + 1
 				next.last_date = day
-			event = "first_date" if first else ("trip" if action == "date:trip" else "")
+			if action == "date:trip":
+				if int(next.get("trips", 0)) == 0:
+					events.append("trip")
+				next.trips = int(next.get("trips", 0)) + 1
 			line = str(lines.date)
 		"hobby":
 			var hid := action.get_slice(":", 1)
@@ -139,16 +157,16 @@ static func act(rel: Dictionary, id: String, action: String, bond_days: int, day
 		"propose":
 			next.stage = "engaged"
 			next.since = day
-			event = "propose"
+			events.append("propose")
 			line = str(lines.propose_yes)
 		"wedding":
 			next.stage = "married"
 			next.since = day
 			next.married_day = day
-			event = "wedding"
+			events.append("wedding")
 			line = str(lines.wedding)
 		"anniversary":
-			event = "anniversary"
+			events.append("anniversary")
 			line = str(lines.anniversary)
 		"step_back":
 			var keep: Dictionary = next.duplicate(true)
@@ -156,23 +174,50 @@ static func act(rel: Dictionary, id: String, action: String, bond_days: int, day
 			next.memories = keep.memories
 			next.waits = keep.waits
 			line = str(lines.step_back)
-	if not event.is_empty():
-		var memories: Array = next.memories
-		memories.append({"day": day, "kind": event, "with": id})
-		while memories.size() > MEMORY_CAP:
-			memories.pop_front()
-	return {"ok": true, "rel": next, "line": line, "event": event, "why": ""}
+	for event: String in events:
+		if not _remembered(next, event, day, id):
+			(next.memories as Array).append({"day": day, "kind": event, "with": id})
+	next.memories = _trim(next.memories)
+	return {"ok": true, "rel": next, "line": line, "event": str(events[0]) if not events.is_empty() else "", "events": events, "why": ""}
 
-## The event's illustration (a picture file in art/lab/relations/, not registered yet) or its fallback card.
-static func event_card(event: String, id: String) -> Dictionary:
+## At most MEMORY_CAP memories, in the order given: the oldest repeatable ones go first, milestones only when
+## nothing else is left to drop.
+static func _trim(memories: Array) -> Array:
+	var out := memories.duplicate(true)
+	while out.size() > MEMORY_CAP:
+		var drop := 0
+		for i in out.size():
+			if str(out[i].kind) not in MILESTONES:
+				drop = i
+				break
+		out.remove_at(drop)
+	return out
+
+## The event's illustration or its fallback. The picture is looked up for this resident first
+## (art/lab/relations/event-<event>-<resident>.png), then the shared one (event-<event>.png); with neither the card
+## is the title and the line (picture ""). "source" says which: "resident", "shared" or "fallback".
+## exists (tests) replaces the file check: a Callable taking the path, returning bool.
+static func event_card(event: String, id: String, exists := Callable()) -> Dictionary:
 	var title := str(data().events.get(event, event))
 	var r := Residents.find(id)
-	var path := "res://art/lab/relations/event-%s.png" % event
-	return {"title": title, "with": str(r.get("name", id)), "picture": path if ResourceLoader.exists(path) else ""}
+	var card := {"event": event, "title": title, "with": str(r.get("name", id)), "picture": "", "source": "fallback"}
+	for pair: Array in [[picture_path(event, id), "resident"], [picture_path(event, ""), "shared"]]:
+		if (exists.call(str(pair[0])) if exists.is_valid() else ResourceLoader.exists(str(pair[0]))):
+			card.picture = str(pair[0])
+			card.source = str(pair[1])
+			break
+	return card
+
+## Where an event picture goes: for one resident (id) or shared by all (id "").
+static func picture_path(event: String, id: String) -> String:
+	return "res://art/lab/relations/event-%s%s.png" % [event, ("-" + id) if not id.is_empty() else ""]
 
 ## Cleans a saved block. Anything unknown or out of range is dropped; an impossible combination (a partner
 ## nobody knows, a stage without a partner) becomes no relationship, keeping the memories that are valid.
-static func clean(raw: Variant) -> Dictionary:
+## today (the game day, or -1 when unknown) also drops what lies ahead of it: a stage that began after today is
+## no relationship, later memories and a later last date go, a wedding day after the stage began becomes that
+## day, a wait longer than the retry rule is shortened. Memories come back in day order, without repeats.
+static func clean(raw: Variant, today := -1) -> Dictionary:
 	var out := empty()
 	if not raw is Dictionary:
 		return out
@@ -180,28 +225,35 @@ static func clean(raw: Variant) -> Dictionary:
 	if raw.get("memories") is Array:
 		for m: Variant in raw.memories:
 			if m is Dictionary and _day(m.get("day")) >= 0 and data().events.has(str(m.get("kind"))) and m.get("kind") != "note" \
-					and not Residents.find(str(m.get("with"))).is_empty():
-				memories.append({"day": _day(m.day), "kind": str(m.kind), "with": str(m.with)})
-	while memories.size() > MEMORY_CAP:
-		memories.pop_front()
-	out.memories = memories
+					and not Residents.find(str(m.get("with"))).is_empty() and (today < 0 or _day(m.get("day")) <= today):
+				var entry := {"day": _day(m.day), "kind": str(m.kind), "with": str(m.with)}
+				if not memories.has(entry):
+					memories.append(entry)
+	memories.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.day) < int(b.day))
+	out.memories = _trim(memories)
 	if raw.get("waits") is Dictionary:
 		for id: Variant in raw.waits:
 			if id is String and not Residents.find(id).is_empty() and _day(raw.waits[id]) >= 0:
-				out.waits[id] = _day(raw.waits[id])
+				var wait := _day(raw.waits[id])
+				out.waits[id] = wait if today < 0 else mini(wait, today + _rule("retry_after_days"))
 	var partner: Variant = raw.get("partner", "")
 	var stage: Variant = raw.get("stage", "")
 	if not partner is String or not stage is String or stage not in STAGES or partner == "" or stage == "" or not eligible(partner):
 		return out
 	var since := _day(raw.get("since"))
-	if since < 0:
+	if since < 0 or (today >= 0 and since > today):
 		return out
 	out.partner = partner
 	out.stage = stage
 	out.since = since
-	out.married_day = _day(raw.get("married_day")) if stage == "married" and _day(raw.get("married_day")) >= 0 else (since if stage == "married" else -1)
+	if stage == "married":
+		# The wedding began the married stage: it cannot come after it.
+		var wed := _day(raw.get("married_day"))
+		out.married_day = wed if wed >= 0 and wed <= since else since
 	out.dates = maxi(0, _day(raw.get("dates")))
-	out.last_date = _day(raw.get("last_date"))
+	out.trips = mini(maxi(0, _day(raw.get("trips"))), out.dates)
+	var last := _day(raw.get("last_date"))
+	out.last_date = last if last >= 0 and (today < 0 or last <= today) else -1
 	if raw.get("hobbies") is Dictionary:
 		for h: Dictionary in data().hobbies:
 			var n := _day(raw.hobbies.get(h.id))

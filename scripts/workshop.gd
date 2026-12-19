@@ -1890,7 +1890,7 @@ func talk_resident(id: String) -> String:
 
 ## The saved relationship block, cleaned (a save without one has none).
 func relations() -> Dictionary:
-	return Relations.clean(state.get("relations", {}))
+	return Relations.clean(state.get("relations", {}), Residents.day_of(float(state.get("active_seconds", 0.0))))
 
 func _relation_facts() -> Dictionary:
 	var hour := Residents.hour_of(float(state.active_seconds))
@@ -1919,12 +1919,15 @@ func relation_act(id: String, action: String) -> Dictionary:
 	var days := int(state.get("residents", {}).get(id, {}).get("days", 0))
 	var done := Relations.act(relations(), id, action, days, Residents.day_of(float(state.active_seconds)), _relation_facts())
 	if not done.ok:
-		return {"ok": false, "line": "", "event": "", "card": {}, "why": done.why}
+		return {"ok": false, "line": "", "event": "", "events": [], "card": {}, "cards": [], "why": done.why}
 	state["relations"] = done.rel
 	_mark_dirty()
 	changed.emit()
-	var card: Dictionary = Relations.event_card(done.event, id) if not str(done.event).is_empty() else {}
-	return {"ok": true, "line": "%s · %s" % [r.name, done.line], "event": done.event, "card": card, "why": ""}
+	var cards: Array = []
+	for event: String in done.events:
+		cards.append(Relations.event_card(event, id))
+	return {"ok": true, "line": "%s · %s" % [r.name, done.line], "event": done.event, "events": done.events,
+		"card": cards[0] if not cards.is_empty() else {}, "cards": cards, "why": ""}
 
 ## The spouse living in the house, or "" (their own job and routine go on; at home hours they are indoors).
 func house_partner() -> String:
@@ -3041,7 +3044,7 @@ func _clean_values() -> void:
 		state["residents"] = Residents.clean(state.residents)
 	# Life and relations (optional key): anything impossible becomes no relationship, valid memories stay.
 	if state.has("relations"):
-		state["relations"] = Relations.clean(state.relations)
+		state["relations"] = Relations.clean(state.relations, Residents.day_of(float(state.get("active_seconds", 0.0))) if _is_count(state.get("active_seconds")) else -1)
 	for key in ["completed_research", "unlocked_sites"]:
 		state[key] = _only(state[key], func(v: Variant) -> bool: return v is bool)
 	# The first area is never locked: without it there is nothing to mine and nobody to hire.

@@ -81,9 +81,28 @@ static func _anchor(place: String, anchors: Dictionary, r: Dictionary) -> Varian
 	var at: Variant = anchors.get(place, anchors.get("plaza", anchors.get("workshop")))
 	if at == null:
 		return null
-	# Each resident keeps its own spot around a place so they do not stand on one another.
-	var h := absi(hash(str(r.id)))
-	return (at as Vector2) + Vector2(float(h % 7 - 3) * 0.32, float((h / 7) % 5 - 2) * 0.26)
+	return (at as Vector2) + spot(str(r.id))
+
+static var _spots: Dictionary = {}
+
+## Each resident's own offset around a place (a 7 x 5 grid) so they never stand on one another. The cell comes
+## from the id; when an earlier resident in the roster already has it, the next free cell is taken, so only the
+## later of two colliding residents moves and everyone else keeps the spot they always had.
+static func spot(id: String) -> Vector2:
+	if _spots.is_empty():
+		var used := {}
+		var ids: Array = roster().map(func(r: Dictionary) -> String: return str(r.id))
+		for rid: String in ids:
+			var h := absi(hash(rid))
+			var cell := (h % 7) + 7 * ((h / 7) % 5)
+			while used.has(cell):
+				cell = (cell + 1) % 35
+			used[cell] = true
+			_spots[rid] = Vector2(float(cell % 7 - 3) * 0.32, float(cell / 7 - 2) * 0.26)
+	if _spots.has(id):
+		return _spots[id]
+	var h := absi(hash(id))
+	return Vector2(float(h % 7 - 3) * 0.32, float((h / 7) % 5 - 2) * 0.26)
 
 ## Bond stage index for a number of days talked.
 static func bond_stage(days: int) -> int:

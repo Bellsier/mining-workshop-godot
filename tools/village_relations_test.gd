@@ -102,11 +102,12 @@ func _run() -> void:
 		block.since = 3
 		_check(Relations.act(block, "smith", "step_back", 5, 9, facts).rel.stage == "", "step back from " + stage)
 
-	# the new lead candidate keeps a spot of their own around every place
+	# every resident keeps a spot of their own around every place (the merchant and moss_crafter shared one)
 	var spot := func(id: String) -> Vector2: return Residents._anchor("plaza", {"plaza": Vector2.ZERO}, Residents.find(id))
-	for person: Dictionary in Residents.roster():
-		if person.id != "new_lead":
-			_check(spot.call("new_lead").distance_to(spot.call(person.id)) > 0.3, "new_lead does not stand on " + str(person.id))
+	var people: Array = Residents.roster()
+	for i in people.size():
+		for j in range(i + 1, people.size()):
+			_check(spot.call(people[i].id).distance_to(spot.call(people[j].id)) > 0.25, "%s does not stand on %s" % [people[i].id, people[j].id])
 
 	# 3. saves
 	_fresh()
@@ -145,6 +146,7 @@ func _run() -> void:
 	many.append({"day": 1, "kind": "unknown", "with": "smith"})
 	many.append({"day": -1, "kind": "confess", "with": "smith"})
 	mixed["relations"] = {"partner": "smith", "stage": "married", "since": 4, "married_day": 4, "memories": many, "waits": {"smith": 2, "x": 1}}
+	mixed["active_seconds"] = 900 * 60
 	_fresh(mixed)
 	var clean: Dictionary = game.relations()
 	_check(clean.stage == "married" and clean.memories.size() == Relations.MEMORY_CAP and clean.waits.keys() == ["smith"], "bad entries dropped, the rest kept")
