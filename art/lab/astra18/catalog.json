@@ -232,5 +232,14 @@
       "file": "ground__volcano.png",
       "texel_scale": 2
     }
+  },
+  "characters": {
+    "npc:merchant": {
+      "file": "npc-merchant-walk.png",
+      "texel_scale": 4,
+      "frame": [16, 24],
+      "frames": 4,
+      "fps": 8
+    }
   }
 }

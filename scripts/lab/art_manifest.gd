@@ -84,6 +84,11 @@ static func load_manifest(path := "") -> int:
 	var dir := path.get_base_dir()
 	_read_sprites(m, dir)
 	_read_ground(m, dir)
+	_read_characters(m, dir)
+	return _sprites.size() + _ground.size() + _characters.size()
+
+## The "characters" part of a manifest: walk sheets (frames across, rows down/left/right/up), each refused alone.
+static func _read_characters(m: Dictionary, dir: String) -> void:
 	for key: String in _dict(m.get("characters")):
 		var spec := _dict(m.characters[key])
 		var entry := _picture(dir, "characters." + key, spec)
@@ -109,7 +114,6 @@ static func load_manifest(path := "") -> int:
 		entry["frames"] = frames
 		entry["fps"] = fps
 		_characters[key] = entry
-	return _sprites.size() + _ground.size() + _characters.size()
 
 ## The "sprites" part of a manifest: slot pictures, each refused alone when its key or size is wrong.
 static func _read_sprites(m: Dictionary, dir: String) -> void:
@@ -573,7 +577,8 @@ static var _astra_kept: Array[String] = []
 ## Astra candidate pictures fill only slots that have no earlier picture yet. A slot already drawn from the round 2
 ## hand-off or the slice keeps that picture unless the catalog lists it under "override" (an array of
 ## "sprites.<key>" / "places.<id>" / "ground.<key>"; a missing field is an empty list). Its "ground" section fills
-## the 1024 world's zone ground (ground__<zone>, 64x96 logical) the same way.
+## the 1024 world's zone ground (ground__<zone>, 64x96 logical) the same way; its "characters" section adds
+## resident walk sheets (npc:<id>, the manifest's characters format: 16x24 frames, rows down/left/right/up).
 static func load_astra(path := ASTRA_PATH) -> void:
 	_astra_kept = []
 	if not has_slice() or not FileAccess.file_exists(path):
@@ -598,8 +603,18 @@ static func load_astra(path := ASTRA_PATH) -> void:
 			_astra_kept.append("ground." + key)
 		else:
 			ground[key] = catalog.ground[key]
+	# Resident walk sheets ("characters", npc:<id> only): a walk the slice already has is kept the same way.
+	var characters := {}
+	for key: String in _dict(catalog.get("characters")):
+		if not key.begins_with("npc:"):
+			continue
+		if _characters.has(key) and not allowed.has("characters." + key):
+			_astra_kept.append("characters." + key)
+		else:
+			characters[key] = catalog.characters[key]
 	_read_sprites({"sprites": sprites}, path.get_base_dir())
 	_read_ground({"ground": ground}, path.get_base_dir())
+	_read_characters({"characters": characters}, path.get_base_dir())
 	_read_places({"places": places}, path.get_base_dir())
 
 
