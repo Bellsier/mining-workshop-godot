@@ -131,6 +131,15 @@
     }
   },
   "places": {
+    "life:herbLogs": {
+      "file": "life-herb-and-logs.png"
+    },
+    "life:repairTray": {
+      "file": "life-repair-tray.png"
+    },
+    "life:linenJars": {
+      "file": "life-linen-and-jars.png"
+    },
     "appraiser:0": {
       "file": "appraiser-0.png"
     },

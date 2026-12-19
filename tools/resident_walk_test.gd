@@ -2,7 +2,8 @@ extends SceneTree
 ## ?astra=1 resident walk sheets: the Astra catalog's "characters" section (npc:<id>, 16x24 frames, rows
 ## down/left/right/up). Loads the merchant's sheet without errors and without covering an earlier walk; a wrong
 ## sheet is refused alone; the residents layer shows a walk frame only while a resident moves, facing the way
-## they go, with the standing picture's ground point and size; standing still keeps the standing picture.
+## they go, with the standing picture's ground point and size; standing still keeps the standing picture. The
+## village life props (places life:*) load at their logical size.
 ##   godot --headless --path . --script res://tools/resident_walk_test.gd
 ## Prints "RESIDENT WALK PASS (<checks> checks)" and exits 0, or lists failures and exits 1.
 const Manifest := preload("res://scripts/lab/art_manifest.gd")
@@ -41,6 +42,10 @@ func _init() -> void:
 	_check(sheet.texture.get_size() == Vector2(256, 384) and int(sheet.texel_scale) == 4, "256x384 texels at 4 per pixel")
 	_check(Manifest.character("npc:gardener").is_empty(), "residents without a sheet have none")
 	_check(not Manifest.astra_kept().any(func(k: String) -> bool: return k.begins_with("characters.")), "no earlier walk was covered")
+	# Village life props: three pictures at 2 texels per pixel, places only (no slot, no wall box).
+	for prop: Array in [["life:herbLogs", Vector2(32, 26)], ["life:repairTray", Vector2(29, 17)], ["life:linenJars", Vector2(23, 22)]]:
+		var place := Manifest.place(prop[0])
+		_check(not place.is_empty() and place.size == prop[1], "%s is loaded at %s logical px (%s)" % [prop[0], prop[1], place.get("size")])
 	var standing := WorldSprites.art("npc:merchant")
 	_check(standing != null and WorldSprites.logical_size(standing) == Vector2(16, 24), "the standing picture is the same 16x24 size")
 

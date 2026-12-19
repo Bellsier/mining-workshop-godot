@@ -495,7 +495,10 @@ const PLACES := {"board": Vector2i(48, 56), "garden": Vector2i(320, 216), "torch
 	"table": Vector2i(96, 64), "stool": Vector2i(32, 36), "stove": Vector2i(72, 104), "chest": Vector2i(72, 56),
 	"plant": Vector2i(40, 60), "decor:flowerPot": Vector2i(32, 40), "decor:bench": Vector2i(56, 36),
 	"decor:lantern": Vector2i(28, 44), "decor:shrub": Vector2i(40, 40), "decor:oreStatue": Vector2i(36, 56),
-	"decor:crystalFountain": Vector2i(60, 60), "decor:goldenPick": Vector2i(40, 60)}
+	"decor:crystalFountain": Vector2i(60, 60), "decor:goldenPick": Vector2i(40, 60),
+	# Village life props (candidates, ?astra=1): pictures only, beside the workshop and house walls (world_objects.gd
+	# life_props); no wall box, no E, nothing saved.
+	"life:herbLogs": Vector2i(64, 52), "life:repairTray": Vector2i(58, 34), "life:linenJars": Vector2i(46, 44)}
 static var _slice := {}
 
 

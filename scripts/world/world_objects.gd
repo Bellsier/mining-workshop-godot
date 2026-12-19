@@ -40,6 +40,8 @@ var _split := 0
 var _c: CanvasItem = self
 ## {rect, foot, draw}: each building's drawn area, its front wall line (world px) and how to draw it, north first.
 var _occluders: Array = []
+## Village life props drawn now ([{id, foot}], ?astra=1 candidates; see _life_prop_list).
+var life_props: Array = []
 ## GRAPHICS LAB only (scripts/lab/lab_ground.gd): the roads and the plaza are drawn as world cells under this layer.
 var lab_ground := false
 ## GRAPHICS LAB only (scripts/lab/gfx_lab.gd). Outside the lab these keep the game exactly as before:
@@ -166,6 +168,20 @@ func _occluder_list(village: Dictionary) -> Array:
 		out.append({"rect": Rect2(at + Vector2(-36, -64), Vector2(72, 58)), "foot": at.y - 6.0, "draw": _draw_house.bind(door),
 			"name": [at + Vector2(0, -68), "내 집"]})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.foot) < float(b.foot))
+	life_props = _life_prop_list(village, base, base.y + float(boxes.base.maxY) * UNIT)
+	return out
+
+
+## Village life props (candidates, only when their pictures are loaded): [{id, foot (px)}], standing just in front
+## of a wall corner, clear of the doors in the middle. Pictures only: no wall box, no E, nothing saved.
+func _life_prop_list(village: Dictionary, base: Vector2, base_wall: float) -> Array:
+	var out: Array = []
+	for spot: Array in [["life:herbLogs", Vector2(base.x - 30.0, base_wall + 3.0)], ["life:repairTray", Vector2(base.x + 28.0, base_wall + 3.0)]]:
+		if not ArtManifest.place(spot[0]).is_empty():
+			out.append({"id": spot[0], "foot": spot[1]})
+	if village.get("district") is Dictionary and not ArtManifest.place("life:linenJars").is_empty():
+		var door: Dictionary = Layout.district_parts(village.district).house
+		out.append({"id": "life:linenJars", "foot": to_px(door.x, door.y) + Vector2(27.0, -4.0)})
 	return out
 
 
@@ -199,6 +215,9 @@ func _sort_standing() -> void:
 	for i in _occluders.size():
 		var o: Dictionary = _occluders[i]
 		items.append({"foot": float(o.foot), "draw": o.draw, "kind": "building", "id": i})
+	for prop: Dictionary in life_props:
+		var foot: Vector2 = prop.foot
+		items.append({"foot": foot.y, "draw": func(c: CanvasItem) -> void: ArtManifest.draw_place(c, str(prop.id), foot), "kind": "life_prop", "id": prop.id})
 	var board := _board_picture_foot()
 	if board.is_finite():
 		items.append({"foot": board.y, "draw": func(c: CanvasItem) -> void: ArtManifest.draw_place(c, "board", board), "kind": "board", "id": "board"})
