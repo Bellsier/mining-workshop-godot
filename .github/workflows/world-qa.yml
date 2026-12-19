@@ -128,6 +128,8 @@ jobs:
           tools/run_godot_qa.sh 120 "$QA_LOG_DIR/astra-priority.log" 'ASTRA ART PRIORITY PASS \([0-9]+ checks\)' godot --headless --path . --script res://tools/astra_art_priority_test.gd
           tools/run_godot_qa.sh 120 "$QA_LOG_DIR/village-relations.log" 'VILLAGE RELATIONS PASS \([0-9]+ checks\)' godot --headless --path . --script res://tools/village_relations_test.gd
           tools/run_godot_qa.sh 180 "$QA_LOG_DIR/relations-scene.log" 'RELATIONS SCENE PASS \([0-9]+ checks\)' godot --headless --path . --fixed-fps 60 --script res://tools/relations_scene_test.gd
+          tools/run_godot_qa.sh 120 "$QA_LOG_DIR/relations-integrity.log" 'RELATIONS INTEGRITY PASS \([0-9]+ checks\)' godot --headless --path . --script res://tools/relations_integrity_test.gd
+          tools/run_godot_qa.sh 120 "$QA_LOG_DIR/resident-walk.log" 'RESIDENT WALK PASS \([0-9]+ checks\)' godot --headless --path . --script res://tools/resident_walk_test.gd
       - name: Economy stage A keeps every permit, delivery and trade number
         shell: bash
         run: tools/run_godot_qa.sh 120 "$QA_LOG_DIR/economy-stage-a.log" 'ECONOMY STAGE A PASS' godot --headless --path . --script res://tools/economy_stage_a_test.gd

@@ -299,22 +299,43 @@ func _draw_layer(front: bool) -> void:
 ## Building names on top, faint where they cross the player's picture (16 x 24 above the feet).
 func _draw_names() -> void:
 	var body := body_rect()
-	for o: Dictionary in _occluders:
-		var at: Vector2 = o.name[0]
+	for i in _occluders.size():
+		var o: Dictionary = _occluders[i]
 		var text: String = o.name[1]
 		var width := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		var at := name_spot(i)
+		if not at.is_finite():
+			continue
 		var area := Rect2(at - Vector2(width / 2.0, 9), Vector2(width, 11))
-		if preload("res://scripts/lab/gfx_lab.gd").astra():
-			var screen: Rect2 = names.get_global_transform_with_canvas() * area
-			var bounds := get_viewport_rect().size
-			# a name the top edge would cut (a restored facility close above a short screen) is left out whole
-			if area.intersects(body) or screen.end.y > bounds.y * 0.77 or screen.position.y < 1.0:
-				continue
-			if screen.position.y < bounds.y * 0.23 and (screen.position.x < bounds.x * 0.41 or screen.end.x > bounds.x * 0.72):
-				continue
 		var alpha := 0.25 if area.intersects(body) else 1.0
 		names.draw_string_outline(FONT, at - Vector2(width / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color(Color("241b19"), alpha))
 		names.draw_string(FONT, at - Vector2(width / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(Color("f7e1b8"), alpha))
+
+
+## Where a building's name is drawn now (its baseline centre, world px), or INF when it is not drawn. Above the
+## building as always; in the Astra view a name the top edge would cut, or one that would sit under the top HUD
+## corners, moves below the building's front wall where it can be read, and is left out only when neither place
+## is clear (the bottom HUD, the player's picture).
+func name_spot(index: int) -> Vector2:
+	if index >= _occluders.size():
+		return Vector2.INF
+	var o: Dictionary = _occluders[index]
+	var at: Vector2 = o.name[0]
+	if not preload("res://scripts/lab/gfx_lab.gd").astra():
+		return at
+	var width := FONT.get_string_size(str(o.name[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var body := body_rect()
+	var bounds := get_viewport_rect().size
+	var to_screen: Transform2D = names.get_global_transform_with_canvas() if names != null else get_global_transform_with_canvas()
+	for spot: Vector2 in [at, Vector2(at.x, float(o.foot) + 12.0)]:
+		var area := Rect2(spot - Vector2(width / 2.0, 9), Vector2(width, 11))
+		var screen: Rect2 = to_screen * area
+		if area.intersects(body) or screen.end.y > bounds.y * 0.77 or screen.position.y < 1.0:
+			continue
+		if screen.position.y < bounds.y * 0.23 and (screen.position.x < bounds.x * 0.41 or screen.end.x > bounds.x * 0.72):
+			continue
+		return spot
+	return Vector2.INF
 
 
 ## Whether the name is drawn faint now (for tests): the building's index.

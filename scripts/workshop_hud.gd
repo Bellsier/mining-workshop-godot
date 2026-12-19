@@ -137,7 +137,10 @@ func _ready() -> void:
 ##   "hud":      the world screen's own controls shown (action, bag, bar, torch, garden, hint card, save state);  "open": opens the tab named by the argument.
 ##   "relations": the relation menu (LIFE AND RELATIONS) when open: {title, text, card, buttons [{text, disabled, rect}]},
 ##               or null;
-##   "residents": residents standing outdoors on the world map now: [{id, x, y}] in world units.
+##   "residents": residents standing outdoors on the world map now: [{id, x, y, walk}] in world units; walk is the
+##                walk frame shown ({row, column}) or {} (standing picture or painted figure);
+##   "names": building names drawn now: [{text, x, y, below}] (x, y the baseline centre in window px; below when
+##            moved under the building to stay readable); "props": village life props drawn ([{id, x, y}], window px).
 var _qa_callback: JavaScriptObject
 
 func _qa_hook(args: Array) -> void:
@@ -198,7 +201,22 @@ func _qa_hook(args: Array) -> void:
 			var layer: Node = get_tree().root.find_child("Residents", true, false)
 			if layer != null and layer.has_method("outdoors"):
 				for r: Dictionary in layer.outdoors():
-					out.append({"id": r.id, "x": (r.at as Vector2).x, "y": (r.at as Vector2).y})
+					out.append({"id": r.id, "x": (r.at as Vector2).x, "y": (r.at as Vector2).y, "walk": layer.walk_frame(str(r.id))})
+		"names", "props":
+			out = []
+			var objects: Node = get_tree().root.find_child("Objects", true, false)
+			if objects != null and objects.has_method("name_spot"):
+				var to_px: Transform2D = to_window * objects.names.get_global_transform_with_canvas()
+				if command == "names":
+					for i in objects._occluders.size():
+						var spot: Vector2 = objects.name_spot(i)
+						if spot.is_finite():
+							var p: Vector2 = to_px * spot
+							out.append({"text": objects._occluders[i].name[1], "x": p.x, "y": p.y, "below": spot != objects._occluders[i].name[0]})
+				else:
+					for prop: Dictionary in objects.life_props:
+						var p: Vector2 = to_px * (prop.foot as Vector2)
+						out.append({"id": prop.id, "x": p.x, "y": p.y})
 	JavaScriptBridge.get_interface("window").__trial_hud_out = JSON.stringify(out)
 
 func open_workshop() -> void:
