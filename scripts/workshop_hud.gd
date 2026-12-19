@@ -277,7 +277,7 @@ func action_text_for(label: String) -> String:
 func _place_action_detail() -> void:
 	if not is_instance_valid(_action_detail):
 		return
-	_action_detail.offset_bottom = -78.0 if _garden.visible else -58.0
+	_action_detail.offset_bottom = -94.0 if _garden.visible else -58.0
 	_action_detail.offset_top = _action_detail.offset_bottom - 1.0
 	_action_detail.visible = not _action_rest.is_empty() and _action.visible
 
@@ -380,7 +380,21 @@ func _update_hint() -> void:
 	if hint != _hint_text.text:
 		_hint_text.text = hint
 		_hint_card.reset_size()
-	_hint_card.visible = not hint.is_empty() and not is_workshop_open() and not _workshop.input_frozen()
+	_hint_card.visible = not hint.is_empty() and not is_workshop_open() and not _workshop.input_frozen() \
+		and not _hint_over_room()
+
+## Inside the house the slice's room picture fills the 480x270 view (at 960x540 and 568x320 alike), so the card
+## would sit on the bed: the next step is outdoors anyway, so it waits until the player is back outside.
+func _hint_over_room() -> bool:
+	if not preload("res://scripts/lab/gfx_lab.gd").slice():
+		return false
+	var walker: Variant = _workshop.get("player")
+	var node: Node = walker if walker is Node and is_instance_valid(walker) else null
+	while node != null:
+		if node.scene_file_path == "res://scenes/world/house.tscn":
+			return true
+		node = node.get_parent()
+	return false
 
 func _process(_delta: float) -> void:
 	if _hint_card == null or not _hint_card.visible or not is_instance_valid(_workshop):
@@ -429,10 +443,11 @@ func _build_bar(surface: Control) -> void:
 	_garden.hide()
 	surface.add_child(_garden)
 	_garden.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	# above the key hint line (-57..-40), so "[Q] 다음 장식" never sits on "E · 정원 ..." on a short screen
 	_garden.offset_left = -164
-	_garden.offset_top = -74
+	_garden.offset_top = -90
 	_garden.offset_right = -8
-	_garden.offset_bottom = -44
+	_garden.offset_bottom = -60
 	_torch = _button("횃불", func() -> void: if _torch_callback.is_valid(): _torch_callback.call())
 	_torch.hide()
 	surface.add_child(_torch)

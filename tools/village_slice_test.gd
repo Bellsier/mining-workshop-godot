@@ -194,12 +194,17 @@ func _places() -> void:
 	game.go("res://scenes/world/house.tscn", "Start")
 	await _arrive("House")
 	_check(map.pictures.size() == map.H.FURNITURE.size() - 1, "furniture pictures, the refused shelf painted")
+	await _frames(2)
+	_check(not game._hud._hint_card.visible, "the next-step card waits outside, off the bed")
 	var person: Node2D = current_scene.get_node("Player")
 	var table: Dictionary = map.pictures.filter(func(p: Dictionary) -> bool: return p.key == "table")[0]
 	for south: bool in [false, true]:
 		person.position = Vector2(2.25, 2.0 if south else 1.2) * 64.0
 		await _frames(2)
 		_check((table.sprite.z_index > person.z_index) != south, "the table is %s the person" % ("behind" if south else "in front of"))
+	game.go(game.SURFACE, "Start")
+	await _arrive("WorldMap")
+	_check(game._hud._hint_card.visible, "the next-step card is back outside")
 	Manifest.clear()
 
 

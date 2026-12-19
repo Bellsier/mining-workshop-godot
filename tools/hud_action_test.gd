@@ -82,6 +82,9 @@ func _run() -> void:
 						if c.visible:
 							_check(not _overlap(detail, c.get_global_rect()), "the rest is not under the %s: %s (%s / %s)" % [other[0], where, detail, c.get_global_rect()])
 				_check(not _overlap(button, hud._torch.get_global_rect()), "the action button does not cover the torch button: %s" % where)
+				if garden and hud._context_hint.visible:
+					_check(not _overlap(hud._garden.get_global_rect(), hud._context_hint.get_global_rect()), "the garden button is not on the key hint: %s (%s / %s)" % [where, hud._garden.get_global_rect(), hud._context_hint.get_global_rect()])
+					_check(screen.encloses(hud._garden.get_global_rect()), "the garden button stays on screen: %s" % where)
 				_check(str(hud._context_hint.text) == "E  ·  " + shown, "the key hint names the action: %s (%s)" % [where, hud._context_hint.text])
 				_check(hud.action_text_for(label) == shown, "the world's place line names the action as the button does: %s" % where)
 		hud._torch_callback = Callable()

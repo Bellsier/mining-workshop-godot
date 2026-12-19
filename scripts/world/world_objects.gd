@@ -288,7 +288,8 @@ func _draw_names() -> void:
 		if preload("res://scripts/lab/gfx_lab.gd").astra():
 			var screen: Rect2 = names.get_global_transform_with_canvas() * area
 			var bounds := get_viewport_rect().size
-			if area.intersects(body) or screen.end.y > bounds.y * 0.77:
+			# a name the top edge would cut (a restored facility close above a short screen) is left out whole
+			if area.intersects(body) or screen.end.y > bounds.y * 0.77 or screen.position.y < 1.0:
 				continue
 			if screen.position.y < bounds.y * 0.23 and (screen.position.x < bounds.x * 0.41 or screen.end.x > bounds.x * 0.72):
 				continue

@@ -116,6 +116,7 @@ func bind_level(level: Node2D, player: Node2D) -> void:
 	var old_hint := level.get_node_or_null("UI/Hint") as Label
 	if old_hint != null:
 		old_hint.hide()
+	_hud._update_hint() # the next-step card follows the place (it waits outside the house in the slice)
 	_world = level.get_node_or_null("World")
 	if level.name == "House" and preload("res://scripts/lab/gfx_lab.gd").slice():
 		preload("res://scripts/lab/gfx_lab.gd").dress_player(player) # the same person inside the house
