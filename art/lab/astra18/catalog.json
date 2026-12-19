@@ -206,5 +206,15 @@
     "decor:goldenPick": {
       "file": "decor-goldenPick.png"
     }
+  },
+  "ground": {
+    "ground__frost": {
+      "file": "ground__frost.png",
+      "texel_scale": 2
+    },
+    "ground__starlight": {
+      "file": "ground__starlight.png",
+      "texel_scale": 2
+    }
   }
 }

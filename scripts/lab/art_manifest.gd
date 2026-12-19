@@ -83,17 +83,7 @@ static func load_manifest(path := "") -> int:
 	_temporary = m.temporary
 	var dir := path.get_base_dir()
 	_read_sprites(m, dir)
-	for key: String in _dict(m.get("ground")):
-		var entry := _picture(dir, "ground." + key, _dict(m.ground[key]))
-		if entry.is_empty():
-			continue
-		if not (key == "ground" or key.begins_with("ground__")):
-			_errors.append("ground.%s: key must be ground or ground__<zone>" % key)
-			continue
-		if entry.logical != GROUND:
-			_errors.append("ground.%s: logical size must be %s (is %s)" % [key, GROUND, entry.logical])
-			continue
-		_ground[key] = entry
+	_read_ground(m, dir)
 	for key: String in _dict(m.get("characters")):
 		var spec := _dict(m.characters[key])
 		var entry := _picture(dir, "characters." + key, spec)
@@ -139,6 +129,20 @@ static func _read_sprites(m: Dictionary, dir: String) -> void:
 			_errors.append("sprites.%s: logical size at most %s (is %s)" % [key, MAX[kind], logical])
 			continue
 		_sprites[key] = entry
+
+static func _read_ground(m: Dictionary, dir: String) -> void:
+	for key: String in _dict(m.get("ground")):
+		var entry := _picture(dir, "ground." + key, _dict(m.ground[key]))
+		if entry.is_empty():
+			continue
+		if not (key == "ground" or key.begins_with("ground__")):
+			_errors.append("ground.%s: key must be ground or ground__<zone>" % key)
+			continue
+		if entry.logical != GROUND:
+			_errors.append("ground.%s: logical size must be %s (is %s)" % [key, GROUND, entry.logical])
+			continue
+		_ground[key] = entry
+
 
 static func _dict(v: Variant) -> Dictionary:
 	return v if v is Dictionary else {}
@@ -563,12 +567,13 @@ static func load_slice(path := SLICE_PATH) -> int:
 
 
 const ASTRA_PATH := "res://art/lab/astra18/catalog.json"
-## Slots the Astra catalog left to an earlier picture (round 2 or the slice), as "sprites.<key>" / "places.<id>".
+## Slots the Astra catalog left to an earlier picture (round 2 or the slice), as "sprites.<key>" / "places.<id>" / "ground.<key>".
 static var _astra_kept: Array[String] = []
 
 ## Astra candidate pictures fill only slots that have no earlier picture yet. A slot already drawn from the round 2
 ## hand-off or the slice keeps that picture unless the catalog lists it under "override" (an array of
-## "sprites.<key>" / "places.<id>"; a missing field is an empty list).
+## "sprites.<key>" / "places.<id>" / "ground.<key>"; a missing field is an empty list). Its "ground" section fills
+## the 1024 world's zone ground (ground__<zone>, 64x96 logical) the same way.
 static func load_astra(path := ASTRA_PATH) -> void:
 	_astra_kept = []
 	if not has_slice() or not FileAccess.file_exists(path):
@@ -587,7 +592,14 @@ static func load_astra(path := ASTRA_PATH) -> void:
 			_astra_kept.append("places." + id)
 		else:
 			places[id] = catalog.places[id]
+	var ground := {}
+	for key: String in _dict(catalog.get("ground")):
+		if _ground.has(key) and not allowed.has("ground." + key):
+			_astra_kept.append("ground." + key)
+		else:
+			ground[key] = catalog.ground[key]
 	_read_sprites({"sprites": sprites}, path.get_base_dir())
+	_read_ground({"ground": ground}, path.get_base_dir())
 	_read_places({"places": places}, path.get_base_dir())
 
 

@@ -24,6 +24,8 @@ func _files() -> Dictionary:
 			out["places." + id] = str(Manifest.place(id).file)
 	for key: String in Manifest.summary().layers:
 		out["layers." + key] = str(Manifest.layer(key).get("file", ""))
+	for key: String in Manifest.summary().ground:
+		out["ground." + key] = str(Manifest._ground[key].get("file", ""))
 	return out
 
 
@@ -60,7 +62,7 @@ func _init() -> void:
 	Lab.configure(Lab.slice_defaults({"slice": "1", "astra": "1"}))
 	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Manifest.ASTRA_PATH))
 	var keys := 0
-	for part in ["sprites", "places"]:
+	for part in ["sprites", "places", "ground"]:
 		keys += (catalog.get(part, {}) as Dictionary).size()
 	_check(catalog.get("override", []) is Array, "override is a list when present")
 
@@ -80,12 +82,17 @@ func _init() -> void:
 		_check(slice.has(slot), "kept only where an earlier picture exists: " + slot)
 	_check(Manifest.summary().slice.astra_kept == kept, "summary names the kept slots")
 	var filled := 0
-	for part in ["sprites", "places"]:
+	for part in ["sprites", "places", "ground"]:
 		for key: String in catalog.get(part, {}):
 			if not kept.has(part + "." + key):
 				filled += 1
 				_check(now.get(part + "." + key) == str(catalog[part][key].file), "candidate fills empty slot " + key)
 	_check(filled + kept.size() == keys, "every candidate is either drawn or kept out")
+
+	for zone in ["frost", "starlight"]:
+		var tile := Manifest.ground_image("ground__" + zone, 2)
+		_check(tile != null and tile.get_size() == Manifest.GROUND * 2, "zone ground from the catalog: " + zone)
+	_check(Manifest.ground_image("ground__moss", 2) == null, "zones without a picture keep the painted ground")
 
 	# 2. No "override" field at all reads as an empty list.
 	run = _load(Lab.manifest_path(), _catalog_copy(null))
@@ -106,6 +113,7 @@ func _init() -> void:
 	# 5. Not in the slice: the Astra catalog is not read at all.
 	Manifest.load_manifest(Lab.manifest_path())
 	Manifest.load_astra()
+	_check(Manifest.ground_image("ground__frost", 2) == null, "zone ground needs the slice too")
 	_check(Manifest.sprite("npc:merchant").is_empty() and Manifest.sprite("ore:iron:discovered").get("file") == "props/iron-sample.png", "astra needs the slice")
 
 	for file in DirAccess.get_files_at(TEMP):
