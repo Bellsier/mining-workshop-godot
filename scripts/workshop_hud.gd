@@ -136,7 +136,8 @@ func _ready() -> void:
 ##   "view":     {scroll, max, rect} of the list, the note under it (the menu's last message) and the tab open;
 ##   "hud":      the world screen's own controls shown (action, bag, bar, torch, garden, hint card, save state);  "open": opens the tab named by the argument.
 ##   "relations": the relation menu (LIFE AND RELATIONS) when open: {title, text, card, buttons [{text, disabled, rect}]},
-##               or null.
+##               or null;
+##   "residents": residents standing outdoors on the world map now: [{id, x, y}] in world units.
 var _qa_callback: JavaScriptObject
 
 func _qa_hook(args: Array) -> void:
@@ -192,6 +193,12 @@ func _qa_hook(args: Array) -> void:
 					if not b.is_queued_for_deletion():
 						buttons.append({"text": b.text, "disabled": b.disabled, "rect": rect_of.call(b)})
 				out = {"title": menu._title.text, "text": menu._text.text, "card": menu._card.text if menu._card.visible else "", "buttons": buttons}
+		"residents":
+			out = []
+			var layer: Node = get_tree().root.find_child("Residents", true, false)
+			if layer != null and layer.has_method("outdoors"):
+				for r: Dictionary in layer.outdoors():
+					out.append({"id": r.id, "x": (r.at as Vector2).x, "y": (r.at as Vector2).y})
 	JavaScriptBridge.get_interface("window").__trial_hud_out = JSON.stringify(out)
 
 func open_workshop() -> void:

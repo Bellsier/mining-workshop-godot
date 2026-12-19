@@ -30,10 +30,33 @@ async function until(test, timeout = 6000) {
   return last;
 }
 
-// Spots (village_residents.gd _anchor): with no village district every place falls back to the workshop anchor,
-// base + (0.9, 0.95), plus each resident's own offset.
-const SPOT = { gardener: [ -0.32, -0.26 ], merchant: [ 0.96, -0.26 ] };
-const spot = (base, id) => ({ x: base.x + 0.9 + SPOT[id][0], y: base.y + 0.95 + SPOT[id][1] });
+// Where a resident stands now, from the game itself (window.__trial_hud "residents").
+async function spotOf(page, id) {
+  const r = await until(async () => (await hud(page, 'residents')).find(p => p.id === id));
+  assert.ok(r, id + ' is out');
+  return r;
+}
+
+async function walk(page, tx, ty) {
+  for (let i = 0; i < 80; i++) {
+    const p = await pos(page);
+    const dx = tx - p.x, dy = ty - p.y;
+    if (Math.hypot(dx, dy) < 0.15) return;
+    const key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
+    await page.keyboard.down(key);
+    await delay(Math.max(30, Math.min(300, Math.max(Math.abs(dx), Math.abs(dy)) * 300)));
+    await page.keyboard.up(key);
+    await delay(40);
+  }
+}
+
+/// Stands just right of a resident, facing them.
+async function approach(page, id) {
+  const r = await spotOf(page, id);
+  await walk(page, r.x + 0.45, r.y);
+  await page.keyboard.down('ArrowLeft'); await delay(40); await page.keyboard.up('ArrowLeft');
+  await delay(300);
+}
 
 async function fixture(browser, origin, viewport, touch) {
   const context = await browser.newContext({ viewport, isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 });
@@ -44,20 +67,17 @@ async function fixture(browser, origin, viewport, touch) {
   await ready(page);
   const fresh = await untilSaved(page, s => s.world && s.gold === 0, 'fresh save');
   const state = JSON.parse(JSON.stringify(fresh));
-  const base = state.world.base;
-  const g = spot(base, 'gardener');
   state.active_seconds = 900 * 6 + 150; // day 6, 10 o'clock: everyone is out
   state.residents = { gardener: { days: 5, last: 5, talks: 9 } };
-  state.position = { x: (g.x + 0.42) * UNIT, y: g.y * UNIT }; // just right of the gardener
+  state.position = fresh.position;
   await prepareSave(page, origin, state);
   await delay(600);
-  return { context, page, errors, base };
+  await approach(page, 'gardener');
+  return { context, page, errors };
 }
 
 async function desktop(browser, origin) {
-  const { context, page, errors, base } = await fixture(browser, origin, { width: 960, height: 540 }, false);
-  await page.keyboard.down('ArrowLeft'); await delay(40); await page.keyboard.up('ArrowLeft'); // face the gardener
-  await delay(300);
+  const { context, page, errors } = await fixture(browser, origin, { width: 960, height: 540 }, false);
   await page.keyboard.press('KeyE');
   const menu = await until(() => hud(page, 'relations'));
   check(menu && menu.buttons.some(b => b.text === '마음 전하기' && !b.disabled), 'PC: E next to a close friend opens the relation menu', menu && menu.buttons.map(b => b.text));
@@ -79,10 +99,7 @@ async function desktop(browser, origin) {
   const moved = await pos(page);
   check(Math.hypot(moved.x - after.x, moved.y - after.y) > 0.05, 'PC: walking works again after closing');
   // A plain friend: the merchant gets the one-line talk, no menu.
-  const m = spot(base, 'merchant');
-  await walk(page, m.x + 0.42, m.y);
-  await page.keyboard.down('ArrowLeft'); await delay(40); await page.keyboard.up('ArrowLeft');
-  await delay(300);
+  await approach(page, 'merchant');
   await page.keyboard.press('KeyE');
   await delay(500);
   const talked = await untilSaved(page, s => s.residents && s.residents.merchant, 'merchant talk saved');
@@ -94,19 +111,6 @@ async function desktop(browser, origin) {
   check(again.relations && again.relations.partner === 'gardener', 'PC: a reload keeps the relationship');
   check(errors.length === 0, 'PC: no page errors', errors);
   await context.close();
-}
-
-async function walk(page, tx, ty) {
-  for (let i = 0; i < 60; i++) {
-    const p = await pos(page);
-    const dx = tx - p.x, dy = ty - p.y;
-    if (Math.hypot(dx, dy) < 0.12) return;
-    const key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
-    await page.keyboard.down(key);
-    await delay(Math.max(30, Math.min(300, Math.max(Math.abs(dx), Math.abs(dy)) * 300)));
-    await page.keyboard.up(key);
-    await delay(40);
-  }
 }
 
 async function phone(browser, origin) {
